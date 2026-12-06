@@ -72,6 +72,21 @@ describe('Modal', () => {
     expect(dialog.hasAttribute('open')).toBe(false);
   });
 
+  it('meldt niets aan de ouder als de ouder hem zelf sluit', async () => {
+    const { fixture, dialog } = await render();
+    fixture.componentInstance.open.set(true);
+    await fixture.whenStable();
+
+    fixture.componentInstance.open.set(false);
+    await fixture.whenStable();
+    // Het native close-event komt asynchroon binnen.
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+
+    expect(dialog.hasAttribute('open')).toBe(false);
+    expect(fixture.componentInstance.closedCount).toBe(0);
+  });
+
   it('opent en sluit opnieuw als de ouder dat wil', async () => {
     const { fixture, dialog } = await render();
 

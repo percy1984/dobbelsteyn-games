@@ -22,7 +22,7 @@ let nextId = 0;
   selector: 'dg-modal',
   styleUrl: './modal.scss',
   template: `
-    <dialog #dialog class="modal" [attr.aria-labelledby]="titleId" (close)="closed.emit()">
+    <dialog #dialog class="modal" [attr.aria-labelledby]="titleId" (close)="onClose()">
       <div class="modal__box">
         <header class="modal__header">
           <h2 class="modal__title" [id]="titleId">{{ title() }}</h2>
@@ -90,6 +90,17 @@ export class Modal {
     }
     if (el.hasAttribute('open')) {
       el.removeAttribute('open');
+      this.onClose();
+    }
+  }
+
+  /**
+   * Meldt `closed` alleen als de gebruiker de popup sloot. Sluit de ouder hem zelf (`open` werd
+   * false), dan komt er geen melding: anders zou een late melding de ouder in de war brengen,
+   * bijvoorbeeld een uitslagdialoog die daarna niet meer opent.
+   */
+  protected onClose(): void {
+    if (this.open()) {
       this.closed.emit();
     }
   }
