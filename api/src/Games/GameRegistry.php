@@ -30,6 +30,7 @@ final class GameRegistry
             new SuperTicTacToe(),
             new Mancala(),
             new FireAndIce(),
+            new SixthCard(),
         ]);
     }
 

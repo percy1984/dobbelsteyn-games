@@ -6,7 +6,7 @@ Het ontwerp staat in [docs/superpowers/specs/2026-11-10-games-platform-design.md
 
 ## Wat er nu is
 
-- Overzichtspagina met tegels voor 19 games (Nederlands en Engels, per speler te wisselen); **Tic-Tac-Toe, Mancala ([docs](docs/mancala.md)), 31-en ([docs](docs/31-en.md)), Nim ([docs](docs/nim.md)), Super-Tic-Tac-Toe ([docs](docs/super-tic-tac-toe.md)), Vuur en IJs ([docs](docs/vuur-en-ijs.md)) en Drie op een rij ([docs](docs/drie-op-een-rij.md)) zijn speelbaar**, de rest staat als "Binnenkort" tot de regels en ontwerpen er zijn.
+- Overzichtspagina met tegels voor 19 games (Nederlands en Engels, per speler te wisselen); **Tic-Tac-Toe, Mancala ([docs](docs/mancala.md)), 31-en ([docs](docs/31-en.md)), Nim ([docs](docs/nim.md)), Super-Tic-Tac-Toe ([docs](docs/super-tic-tac-toe.md)), Vuur en IJs ([docs](docs/vuur-en-ijs.md)), Zesde kaart ([docs](docs/zesde-kaart.md)) en Drie op een rij ([docs](docs/drie-op-een-rij.md)) zijn speelbaar**, de rest staat als "Binnenkort" tot de regels en ontwerpen er zijn.
 - Lobby's per game: aanmaken (openbaar of privé met PIN), joinen met een code of via een QR-link, lijst met spelersaantal en slotje, instellingen, beheerders, bots (niveau 1 t/m 10), start met 3-2-1-aftelling, chat, delen via QR, en wegvallen/terugkomen (wachten, vervangen door een bot, beëindigen).
 - PHP-API met MySQL (alleen PHP praat met de database), live updates door pollen, rate limiting en opruimen.
 - Het ontwerp staat in [docs/superpowers/specs/2026-11-10-games-platform-design.md](docs/superpowers/specs/2026-11-10-games-platform-design.md); [docs/game-contract.md](docs/game-contract.md) beschrijft hoe een nieuwe game wordt toegevoegd en [docs/deployment.md](docs/deployment.md) de deploy naar Hostinger.

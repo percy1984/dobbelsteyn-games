@@ -17,7 +17,7 @@ export const GAMES: readonly GameInfo[] = [
   { slug: 'nim', playable: true, image: 'images/games/nim.svg' },
   { slug: 'tic-tac-toe', playable: true },
   { slug: 'super-tic-tac-toe', playable: true, image: 'images/games/super-tic-tac-toe.svg' },
-  { slug: 'zesde-kaart', playable: false },
+  { slug: 'zesde-kaart', playable: true, image: 'images/games/zesde-kaart.svg' },
   { slug: '31-en', playable: true, image: 'images/games/31-en.webp' },
   { slug: 'blufpoker', playable: false },
   { slug: 'klein-hartenjagen', playable: false },

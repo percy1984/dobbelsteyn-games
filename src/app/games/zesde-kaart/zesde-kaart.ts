@@ -1,0 +1,557 @@
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  input,
+  linkedSignal,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import { GameEventFeed } from '../../core/games/game-event-feed';
+import { GamePlayback } from '../../core/games/game-playback';
+import { I18n } from '../../core/i18n/i18n';
+import { GameEvent, GameResult, SeatView } from '../../core/lobby/lobby.models';
+import { NumberCard, pointsOf, sumPoints } from './number-card';
+
+interface PlayedCard {
+  readonly seat: number;
+  readonly card: number;
+}
+
+/** De kijk op het spel, zoals `SixthCard::view()` op de server hem geeft. */
+export interface ZesdeKaartView {
+  readonly round: number;
+  readonly end: string;
+  readonly phase: 'choose' | 'takeRow' | 'over';
+  readonly rows: readonly (readonly number[])[];
+  readonly players: readonly {
+    readonly seat: number;
+    readonly points: number;
+    readonly roundPoints: number;
+    readonly chosen: boolean;
+  }[];
+  readonly hand: readonly number[];
+  readonly yourChoice: number | null;
+  /** Onthulde kaarten die nog niet aangelegd zijn, omdat iemand een rij moet kiezen. */
+  readonly queue: readonly PlayedCard[];
+}
+
+interface RevealedEvent extends GameEvent {
+  readonly cards: readonly PlayedCard[];
+}
+
+interface PlacedEvent extends GameEvent, PlayedCard {
+  readonly row: number;
+  /** Meer dan 0: de speler pakte de rij die er lag. */
+  readonly points: number;
+  readonly total: number;
+  readonly rows: readonly (readonly number[])[];
+}
+
+interface RoundScore {
+  readonly seat: number;
+  readonly round: number;
+  readonly total: number;
+}
+
+/** Wat er tijdens het afspelen op tafel ligt; de view loopt dan al voor. */
+interface Shown {
+  readonly rows: readonly (readonly number[])[];
+  /** De onthulde kaarten van deze beurt. */
+  readonly cards: readonly PlayedCard[];
+  /** Hoeveel daarvan al aangelegd zijn. */
+  readonly placed: number;
+  readonly points: ReadonlyMap<number, number>;
+}
+
+const REVEAL_MS = 1200;
+const PLACE_MS = 700;
+/** Met veel spelers gaat het aanleggen wat sneller. */
+const PLACE_FAST_MS = 450;
+const TAKE_MS = 1600;
+
+/**
+ * Het bord van Zesde kaart. Iedereen kiest tegelijk een kaart; daarna worden de kaarten een voor een
+ * aangelegd, afgespeeld uit de zetlog.
+ */
+@Component({
+  selector: 'dg-zesde-kaart',
+  imports: [NumberCard],
+  styleUrl: './zesde-kaart.scss',
+  template: `
+    @if (state(); as state) {
+      <div class="zesde">
+        <ul class="players" [attr.aria-label]="i18n.t('game.zesde-kaart.players')">
+          @for (player of players(); track player.seat) {
+            <li class="player" [class.player--me]="player.me">
+              <span class="player__name">{{ player.name }}</span>
+              <span class="player__points">{{ player.points }}</span>
+              @if (player.chosen) {
+                <span class="player__chosen" aria-hidden="true">✓</span>
+                <span class="sr-only">{{ i18n.t('game.zesde-kaart.hasChosen') }}</span>
+              }
+            </li>
+          }
+        </ul>
+
+        <p class="zesde__message" aria-live="polite">{{ message() }}</p>
+
+        <div
+          #board
+          class="rows"
+          role="group"
+          tabindex="-1"
+          [attr.aria-label]="i18n.t('game.zesde-kaart.rows')"
+        >
+          @for (row of rows(); track $index) {
+            @let rowNo = $index;
+            <div
+              class="row"
+              [class.row--picked]="pickedRow() === rowNo"
+              [class.row--changed]="changedRow() === rowNo"
+            >
+              @for (card of row; track card) {
+                <dg-number-card class="slot" [class.slot--new]="card === current()" [card]="card" />
+              }
+              @for (slot of emptySlots(row); track slot) {
+                <span class="slot slot--empty"></span>
+              }
+              @if (mustTakeRow()) {
+                <button
+                  type="button"
+                  class="row__take"
+                  [attr.aria-pressed]="pickedRow() === rowNo"
+                  [attr.aria-label]="rowLabel(rowNo)"
+                  (click)="chooseRow(rowNo)"
+                ></button>
+              } @else {
+                <span class="sr-only">{{ rowLabel(rowNo) }}</span>
+              }
+            </div>
+          }
+        </div>
+
+        @if (summary(); as summary) {
+          <div class="summary">
+            <table>
+              <caption>
+                {{
+                  i18n.t('game.zesde-kaart.roundDone', { round: summary.round })
+                }}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">{{ i18n.t('game.zesde-kaart.player') }}</th>
+                  <th scope="col">{{ i18n.t('game.zesde-kaart.thisRound') }}</th>
+                  <th scope="col">{{ i18n.t('game.zesde-kaart.total') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (score of summary.scores; track score.seat) {
+                  <tr>
+                    <th scope="row">{{ nameOf(score.seat) }}</th>
+                    <td>{{ score.round }}</td>
+                    <td>{{ score.total }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+            @if (continueRound) {
+              <button #next type="button" class="button" (click)="nextRound()">
+                {{ i18n.t('game.zesde-kaart.next') }}
+              </button>
+            }
+          </div>
+        } @else if (revealed().length > 0) {
+          <ul class="revealed" [attr.aria-label]="i18n.t('game.zesde-kaart.revealed')">
+            @for (played of revealed(); track played.card) {
+              <li
+                class="revealed__card"
+                [class.revealed__card--placed]="played.placed"
+                [class.revealed__card--current]="played.card === current()"
+              >
+                <dg-number-card class="card" [card]="played.card" />
+                <span class="sr-only">{{ played.card }}</span>
+                <span class="revealed__name">{{ nameOf(played.seat) }}</span>
+              </li>
+            }
+          </ul>
+        } @else if (state.phase !== 'over') {
+          <div class="hand" role="group" [attr.aria-label]="i18n.t('game.zesde-kaart.hand')">
+            @for (card of state.hand; track card) {
+              <button
+                type="button"
+                class="hand__card"
+                [class.hand__card--selected]="selected() === card || state.yourChoice === card"
+                [disabled]="!canChoose()"
+                [attr.aria-pressed]="selected() === card || state.yourChoice === card"
+                [attr.aria-label]="cardLabel(card)"
+                (click)="chooseCard(card)"
+              >
+                <dg-number-card [card]="card" />
+              </button>
+            }
+          </div>
+        }
+
+        <details class="zesde__help">
+          <summary>{{ i18n.t('game.zesde-kaart.help') }}</summary>
+          <p>{{ i18n.t('game.zesde-kaart.help.place') }}</p>
+          <p>{{ i18n.t('game.zesde-kaart.help.take') }}</p>
+          <p>{{ i18n.t('game.zesde-kaart.help.points') }}</p>
+          <p>{{ endText() }}</p>
+        </details>
+      </div>
+    }
+  `,
+})
+export class ZesdeKaart {
+  protected readonly i18n = inject(I18n);
+
+  // De inputs van het spelcontract (zie `GameComponentInputs`).
+  readonly view = input<unknown>();
+  readonly seats = input<readonly SeatView[]>([]);
+  readonly mySeatNo = input(-1);
+  readonly activeSeats = input<readonly number[]>([]);
+  readonly result = input<GameResult | null>(null);
+  readonly events = input<readonly GameEvent[]>([]);
+  readonly disabled = input(false);
+  readonly submit = input.required<(move: unknown) => Promise<void>>();
+
+  private readonly board = viewChild<ElementRef<HTMLElement>>('board');
+  private readonly next = viewChild<ElementRef<HTMLElement>>('next');
+  private readonly injector = inject(Injector);
+  private readonly playback = inject(GamePlayback, { optional: true });
+  private readonly feed = new GameEventFeed();
+  private destroyed = false;
+
+  protected readonly state = computed(() => this.view() as ZesdeKaartView | undefined);
+
+  // Het afspelen van de zetlog.
+  private readonly shown = signal<Shown | null>(null);
+  private readonly announcement = signal('');
+  /** De kaart die net aangelegd is, en de rij waar dat gebeurde. */
+  protected readonly current = signal<number | null>(null);
+  protected readonly changedRow = signal<number | null>(null);
+  private readonly roundScores = signal<{ round: number; scores: readonly RoundScore[] } | null>(
+    null,
+  );
+  /** Gaat door met de volgende ronde; null als er niets te wachten valt. */
+  protected continueRound: (() => void) | null = null;
+
+  protected readonly rows = computed(() => this.shown()?.rows ?? this.state()?.rows ?? []);
+
+  protected readonly players = computed(() => {
+    const shown = this.shown();
+    return (this.state()?.players ?? []).map((player) => ({
+      seat: player.seat,
+      name: this.nameOf(player.seat),
+      me: player.seat === this.mySeatNo(),
+      points: shown?.points.get(player.seat) ?? player.points,
+      chosen: !shown && this.state()?.phase === 'choose' && player.chosen,
+    }));
+  });
+
+  /** De onthulde kaarten: tijdens het afspelen, of terwijl iemand een rij kiest. */
+  protected readonly revealed = computed(() => {
+    const shown = this.shown();
+    return shown
+      ? shown.cards.map((card, index) => ({ ...card, placed: index < shown.placed }))
+      : (this.state()?.queue ?? []).map((card) => ({ ...card, placed: false }));
+  });
+
+  /** De tussenstand na een ronde, of de eindstand. */
+  protected readonly summary = computed(() => {
+    const scores = this.roundScores();
+    const state = this.state();
+    if (scores) {
+      return { ...scores, scores: byTotal(scores.scores) };
+    }
+    return state?.phase === 'over' && !this.shown()
+      ? {
+          round: state.round,
+          scores: byTotal(
+            state.players.map((player) => ({
+              seat: player.seat,
+              round: player.roundPoints,
+              total: player.points,
+            })),
+          ),
+        }
+      : null;
+  });
+
+  private readonly myTurn = computed(
+    () => !this.disabled() && !this.shown() && this.activeSeats().includes(this.mySeatNo()),
+  );
+  protected readonly canChoose = computed(() => this.myTurn() && this.state()?.phase === 'choose');
+  protected readonly mustTakeRow = computed(
+    () => this.myTurn() && this.state()?.phase === 'takeRow',
+  );
+
+  /** De stand als tekst: verandert alleen bij een echte zet, niet bij elk poll-antwoord. */
+  private readonly position = computed(() =>
+    JSON.stringify([this.state()?.phase, this.state()?.hand, this.state()?.rows]),
+  );
+  protected readonly selected = linkedSignal<string, number | null>({
+    source: this.position,
+    computation: () => null,
+  });
+  protected readonly pickedRow = linkedSignal<string, number | null>({
+    source: this.position,
+    computation: () => null,
+  });
+
+  protected readonly message = computed(() => {
+    const state = this.state();
+    if (this.shown()) {
+      return this.announcement();
+    }
+    if (!state || state.phase === 'over') {
+      return '';
+    }
+    if (state.phase === 'takeRow') {
+      const { seat, card } = state.queue[0];
+      if (seat !== this.mySeatNo()) {
+        return this.i18n.t('game.zesde-kaart.tooLow.other', { name: this.nameOf(seat), card });
+      }
+      const row = this.pickedRow();
+      return row === null
+        ? this.i18n.t('game.zesde-kaart.tooLow.you', { card })
+        : this.i18n.t('game.zesde-kaart.confirmRow', {
+            row: row + 1,
+            points: sumPoints(state.rows[row]),
+          });
+    }
+    if (state.yourChoice !== null) {
+      return this.i18n.t('game.zesde-kaart.youChose', { card: state.yourChoice });
+    }
+    const selected = this.selected();
+    return selected === null
+      ? this.i18n.t('game.zesde-kaart.choose', { round: state.round })
+      : this.i18n.t('game.zesde-kaart.confirm', { card: selected });
+  });
+
+  protected readonly endText = computed(() => {
+    const end = this.state()?.end ?? '';
+    return end === 'one-round'
+      ? this.i18n.t('game.zesde-kaart.help.end.one')
+      : end === 'three-rounds'
+        ? this.i18n.t('game.zesde-kaart.help.end.three')
+        : this.i18n.t('game.zesde-kaart.help.end.limit', { limit: end });
+  });
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => (this.destroyed = true));
+
+    let first = true;
+    effect(() => {
+      const events = this.events();
+      untracked(() => {
+        this.feed.receive(events);
+        if (first) {
+          // Bij binnenkomst telt alleen de stand van nu.
+          first = false;
+          this.feed.fastForward();
+          this.rememberTable();
+        } else if (this.feed.pending() > 0 && !this.shown()) {
+          void this.playQueue();
+        }
+      });
+    });
+  }
+
+  protected emptySlots(row: readonly number[]): number[] {
+    return Array.from({ length: 5 - row.length }, (_, index) => index);
+  }
+
+  protected async chooseCard(card: number): Promise<void> {
+    if (!this.canChoose()) {
+      return;
+    }
+    if (this.selected() !== card) {
+      this.selected.set(card);
+      return;
+    }
+    await this.send({ type: 'choose', card }, () => this.selected() === card);
+  }
+
+  protected async chooseRow(row: number): Promise<void> {
+    if (!this.mustTakeRow()) {
+      return;
+    }
+    if (this.pickedRow() !== row) {
+      this.pickedRow.set(row);
+      return;
+    }
+    await this.send({ type: 'takeRow', row }, () => this.pickedRow() === row);
+  }
+
+  protected nextRound(): void {
+    this.continueRound?.();
+  }
+
+  protected cardLabel(card: number): string {
+    return this.i18n.t('game.zesde-kaart.card', { card, points: pointsOf(card) });
+  }
+
+  protected rowLabel(row: number): string {
+    const cards = this.rows()[row];
+    return this.i18n.t('game.zesde-kaart.row', {
+      row: row + 1,
+      cards: cards.join(', '),
+      points: sumPoints(cards),
+    });
+  }
+
+  protected nameOf(seatNo: number): string {
+    return this.seats().find((seat) => seat.seatNo === seatNo)?.name ?? '';
+  }
+
+  /** Stuurt een zet. Mislukt hij, dan staat de keuze er nog en gaat de focus daarnaar terug. */
+  private async send(move: unknown, failed: () => boolean): Promise<void> {
+    const button = document.activeElement as HTMLElement | null;
+    await this.submit()(move);
+    this.focusAfterRender(() =>
+      failed() && this.state()?.yourChoice === null ? button : this.board()?.nativeElement,
+    );
+  }
+
+  private focusAfterRender(target: () => HTMLElement | null | undefined): void {
+    afterNextRender(() => target()?.focus({ preventScroll: true }), { injector: this.injector });
+  }
+
+  private async playQueue(): Promise<void> {
+    const state = this.state();
+    if (!state) {
+      return;
+    }
+    this.playback?.set(true);
+    // De punten van voor deze gebeurtenissen: die van nu, min wat er nog afgespeeld wordt.
+    const events: GameEvent[] = [];
+    for (let event = this.feed.take(); event; event = this.feed.take()) {
+      events.push(event);
+    }
+    const points = new Map(state.players.map((player) => [player.seat, player.points]));
+    for (const event of events) {
+      if (event.type === 'placed') {
+        const { seat, points: taken } = event as PlacedEvent;
+        points.set(seat, (points.get(seat) ?? 0) - taken);
+      }
+    }
+    this.shown.set({ rows: this.lastRows, cards: this.lastCards, placed: this.lastPlaced, points });
+
+    for (let index = 0; index < events.length && !this.destroyed; index++) {
+      await this.playEvent(events[index], index === events.length - 1);
+      // Wat er tijdens het afspelen binnenkomt, sluit achteraan.
+      for (let event = this.feed.take(); event; event = this.feed.take()) {
+        events.push(event);
+      }
+    }
+    if (this.destroyed) {
+      return;
+    }
+    this.current.set(null);
+    this.changedRow.set(null);
+    this.shown.set(null);
+    this.rememberTable();
+    this.playback?.set(false);
+  }
+
+  // Wat er op tafel ligt. De view loopt voor op het afspelen, dus dat begint vanaf dit beeld.
+  private lastRows: readonly (readonly number[])[] = [];
+  private lastCards: readonly PlayedCard[] = [];
+  private lastPlaced = 0;
+
+  private rememberTable(): void {
+    this.lastRows = this.state()?.rows ?? [];
+    this.lastCards = this.state()?.queue ?? [];
+    this.lastPlaced = 0;
+  }
+
+  private async playEvent(event: GameEvent, isLast: boolean): Promise<void> {
+    this.current.set(null);
+    this.changedRow.set(null);
+    switch (event.type) {
+      case 'revealed': {
+        const { cards } = event as RevealedEvent;
+        this.show({ cards, placed: 0 });
+        this.announcement.set(this.i18n.t('game.zesde-kaart.allChosen'));
+        await sleep(REVEAL_MS);
+        break;
+      }
+      case 'placed': {
+        const placed = event as PlacedEvent;
+        const points = new Map(this.shown()?.points);
+        points.set(placed.seat, placed.total);
+        this.show({ rows: placed.rows, placed: this.lastPlaced + 1, points });
+        this.current.set(placed.card);
+        this.changedRow.set(placed.row);
+        if (placed.points > 0) {
+          const params = {
+            name: this.nameOf(placed.seat),
+            row: placed.row + 1,
+            points: placed.points,
+          };
+          this.announcement.set(
+            placed.seat === this.mySeatNo()
+              ? this.i18n.t('game.zesde-kaart.took.you', params)
+              : this.i18n.t('game.zesde-kaart.took.other', params),
+          );
+        }
+        await sleep(
+          placed.points > 0 ? TAKE_MS : this.lastCards.length > 5 ? PLACE_FAST_MS : PLACE_MS,
+        );
+        break;
+      }
+      case 'roundEnded':
+        // Na de laatste ronde toont de eindstand dit al.
+        if (!isLast) {
+          await this.showRound(event);
+        }
+        break;
+      case 'dealt':
+        this.show({ rows: event['rows'] as Shown['rows'], cards: [], placed: 0 });
+        break;
+    }
+  }
+
+  /** Toont de tussenstand tot de speler verder gaat. */
+  private async showRound(event: GameEvent): Promise<void> {
+    const round = event['round'] as number;
+    await new Promise<void>((resolve) => {
+      this.continueRound = resolve;
+      this.roundScores.set({ round, scores: event['scores'] as readonly RoundScore[] });
+      this.focusAfterRender(() => this.next()?.nativeElement);
+    });
+    this.continueRound = null;
+    this.roundScores.set(null);
+    this.focusAfterRender(() => this.board()?.nativeElement);
+  }
+
+  private show(change: Partial<Shown>): void {
+    const shown = this.shown();
+    if (!shown) {
+      return;
+    }
+    const next = { ...shown, ...change };
+    this.lastRows = next.rows;
+    this.lastCards = next.cards;
+    this.lastPlaced = next.placed;
+    this.shown.set(next);
+  }
+}
+
+function byTotal(scores: readonly RoundScore[]): readonly RoundScore[] {
+  return [...scores].sort((a, b) => a.total - b.total);
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
