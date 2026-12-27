@@ -11,8 +11,9 @@ namespace Dg;
 final class Limits
 {
     public function __construct(
-        /** Lobby's aanmaken per IP per uur. */
-        public readonly int $createPerHour = 20,
+        /** Lobby's aanmaken per IP, per tijdvenster. */
+        public readonly int $createLobbies = 25,
+        public readonly int $createWindowSeconds = 600,
         /** Pogingen om een lobby te joinen per IP per minuut. */
         public readonly int $joinPerMinute = 30,
         /** Keren dat de lobbylijst opgehaald wordt per IP per minuut (de lijst ververst elke 5 s). */
@@ -34,6 +35,6 @@ final class Limits
     {
         $max = PHP_INT_MAX;
 
-        return new self($max, $max, $max, $max, 10, $max, $max, 600, $max);
+        return new self($max, 600, $max, $max, $max, 10, $max, $max, 600, $max);
     }
 }
