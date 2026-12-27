@@ -428,6 +428,7 @@ export const EN = {
   'game.zesde-kaart.hand': 'Your cards',
   'game.zesde-kaart.card': '{card}, penalty points: {points}',
   'game.zesde-kaart.revealed': 'The chosen cards',
+  'game.zesde-kaart.queue': 'The cards still to be placed',
   'game.zesde-kaart.choose': 'Round {round}. Choose a card.',
   'game.zesde-kaart.confirm': 'Tap {card} again to play it.',
   'game.zesde-kaart.youChose': 'You chose {card}. Waiting for the others.',

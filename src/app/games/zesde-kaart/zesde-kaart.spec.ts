@@ -69,7 +69,8 @@ async function render(state: ZesdeKaartView | undefined, inputs: Record<string, 
     row: (index: number) =>
       el.querySelectorAll('.row')[index].querySelector('.sr-only')?.textContent,
     points: () => [...el.querySelectorAll('.player__points')].map((node) => node.textContent),
-    message: () => el.querySelector('.zesde__message')?.textContent?.trim(),
+    message: () => el.querySelector('.zesde__message')?.firstChild?.textContent?.trim(),
+    detail: () => el.querySelector('.zesde__message .sr-only')?.textContent,
     advance: async (ms: number) => {
       await vi.advanceTimersByTimeAsync(ms);
       fixture.detectChanges();
@@ -157,16 +158,43 @@ describe('ZesdeKaart', () => {
       { seat: 0, card: 5 },
       { seat: 1, card: 21 },
     ];
-    const { takeRows, tap, message, submit, el } = await render(view({ phase: 'takeRow', queue }), {
-      activeSeats: [0],
-    });
+    const { takeRows, tap, message, submit, el, hand } = await render(
+      view({ phase: 'takeRow', queue }),
+      {
+        activeSeats: [0],
+      },
+    );
     expect(message()).toBe('Jouw 5 is lager dan alle rijen. Kies een rij om te pakken.');
-    expect(el.querySelectorAll('.revealed__card')).toHaveLength(2);
+    // Je hand blijft zichtbaar, want die bepaalt welke rij je het best pakt.
+    expect(el.querySelectorAll('.queue li')).toHaveLength(2);
+    expect(hand().map((card) => card.disabled)).toEqual([true, true, true]);
 
     await tap(takeRows()[1]);
     expect(message()).toBe('Rij 2 kost 8 strafpunten. Tik nog een keer om te pakken.');
     await tap(takeRows()[1]);
     expect(submit).toHaveBeenCalledWith({ type: 'takeRow', row: 1 });
+  });
+
+  it('geeft de focus terug aan de gekozen rij als de zet mislukt', async () => {
+    const { takeRows, tap, el, set, fixture } = await render(
+      view({ phase: 'takeRow', queue: [{ seat: 0, card: 5 }] }),
+      { activeSeats: [0] },
+    );
+    document.body.append(el);
+    try {
+      set('submit', async () => {
+        set('disabled', true);
+        await fixture.whenStable();
+        set('disabled', false);
+      });
+      await tap(takeRows()[1]);
+      takeRows()[1].focus();
+      await tap(takeRows()[1]);
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(takeRows()[1]);
+    } finally {
+      el.remove();
+    }
   });
 
   it('laat zien dat een ander een rij kiest', async () => {
@@ -180,7 +208,8 @@ describe('ZesdeKaart', () => {
   });
 
   it('legt de kaarten een voor een aan, met de punten van dat moment', async () => {
-    const { set, fixture, row, points, message, busy, advance, hand } = await render(view());
+    const { set, fixture, row, points, message, detail, busy, advance, hand } =
+      await render(view());
     vi.useFakeTimers();
     set('events', [DEALT, REVEALED, PLACED_1, PLACED_2]);
     set('view', view({ ...AFTER, players: [player(0, 13), player(1, 3)] }));
@@ -189,6 +218,7 @@ describe('ZesdeKaart', () => {
 
     expect(busy()).toBe(true);
     expect(message()).toBe('Iedereen heeft gekozen.');
+    expect(detail()).toBe('Anna: 11, Percy: 45');
     expect(row(0)).toBe('Rij 1: 10. Strafpunten: 3.');
     expect(points()).toEqual(['2', '3']);
     expect(hand()).toHaveLength(0);
@@ -205,7 +235,7 @@ describe('ZesdeKaart', () => {
   });
 
   it('toont na een ronde de tussenstand tot je verder gaat', async () => {
-    const { set, fixture, el, advance, row, busy, hand } = await render(view());
+    const { set, fixture, el, advance, row, busy, hand, message } = await render(view());
     vi.useFakeTimers();
     const scores = [
       { seat: 0, round: 13, total: 30 },
@@ -228,7 +258,9 @@ describe('ZesdeKaart', () => {
     ]);
     await advance(60_000);
     expect(row(0)).toContain('10');
-    expect(busy()).toBe(true);
+    // Het spel wacht op jou, dus het speelscherm meldt niet dat er een zet getoond wordt.
+    expect(busy()).toBe(false);
+    expect(message()).toBe('Stand na ronde 1');
 
     el.querySelector<HTMLButtonElement>('.summary .button')!.click();
     await advance(1);

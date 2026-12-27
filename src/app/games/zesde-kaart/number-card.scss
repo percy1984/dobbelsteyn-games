@@ -11,20 +11,22 @@
   border-radius: 0.375rem;
   background: #fffdf7;
   color: #1c1c1c;
+  font-size: 1rem;
   line-height: 1;
 }
 
 .number {
-  font-size: 1.25rem;
+  font-size: 1.25em;
   font-weight: 800;
 }
 
 .points {
-  display: inline-flex;
+  // Op een heel klein kaartje past alleen het getal.
+  display: var(--number-card-points, inline-flex);
   align-items: center;
   gap: 0.1875rem;
   margin-top: 0.1875rem;
-  font-size: 0.75rem;
+  font-size: 0.75em;
   font-weight: 700;
 
   &::before {

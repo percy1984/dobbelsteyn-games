@@ -100,7 +100,10 @@ const TAKE_MS = 1600;
           }
         </ul>
 
-        <p class="zesde__message" aria-live="polite">{{ message() }}</p>
+        <p class="zesde__message" aria-live="polite">
+          {{ message() }}
+          <span class="sr-only">{{ detail() }}</span>
+        </p>
 
         <div
           #board
@@ -122,10 +125,11 @@ const TAKE_MS = 1600;
               @for (slot of emptySlots(row); track slot) {
                 <span class="slot slot--empty"></span>
               }
-              @if (mustTakeRow()) {
+              @if (takingRow()) {
                 <button
                   type="button"
                   class="row__take"
+                  [disabled]="!mustTakeRow()"
                   [attr.aria-pressed]="pickedRow() === rowNo"
                   [attr.aria-label]="rowLabel(rowNo)"
                   (click)="chooseRow(rowNo)"
@@ -176,14 +180,29 @@ const TAKE_MS = 1600;
                 [class.revealed__card--placed]="played.placed"
                 [class.revealed__card--current]="played.card === current()"
               >
-                <dg-number-card class="card" [card]="played.card" />
+                <dg-number-card class="revealed__face" [card]="played.card" />
                 <span class="sr-only">{{ played.card }}</span>
                 <span class="revealed__name">{{ nameOf(played.seat) }}</span>
               </li>
             }
           </ul>
         } @else if (state.phase !== 'over') {
-          <div class="hand" role="group" [attr.aria-label]="i18n.t('game.zesde-kaart.hand')">
+          @if (state.queue.length > 0) {
+            <ul class="queue" [attr.aria-label]="i18n.t('game.zesde-kaart.queue')">
+              @for (played of state.queue; track played.card) {
+                <li>
+                  <dg-number-card [card]="played.card" />
+                  <span class="sr-only">{{ nameOf(played.seat) }}: {{ played.card }}</span>
+                </li>
+              }
+            </ul>
+          }
+          <div
+            class="hand"
+            [class.hand--waiting]="state.queue.length > 0"
+            role="group"
+            [attr.aria-label]="i18n.t('game.zesde-kaart.hand')"
+          >
             @for (card of state.hand; track card) {
               <button
                 type="button"
@@ -236,6 +255,8 @@ export class ZesdeKaart {
   // Het afspelen van de zetlog.
   private readonly shown = signal<Shown | null>(null);
   private readonly announcement = signal('');
+  /** Aanvulling voor schermlezers: wie welke kaart speelde. */
+  protected readonly detail = signal('');
   /** De kaart die net aangelegd is, en de rij waar dat gebeurde. */
   protected readonly current = signal<number | null>(null);
   protected readonly changedRow = signal<number | null>(null);
@@ -258,12 +279,10 @@ export class ZesdeKaart {
     }));
   });
 
-  /** De onthulde kaarten: tijdens het afspelen, of terwijl iemand een rij kiest. */
+  /** De onthulde kaarten tijdens het afspelen. */
   protected readonly revealed = computed(() => {
     const shown = this.shown();
-    return shown
-      ? shown.cards.map((card, index) => ({ ...card, placed: index < shown.placed }))
-      : (this.state()?.queue ?? []).map((card) => ({ ...card, placed: false }));
+    return shown?.cards.map((card, index) => ({ ...card, placed: index < shown.placed })) ?? [];
   });
 
   /** De tussenstand na een ronde, of de eindstand. */
@@ -291,6 +310,13 @@ export class ZesdeKaart {
     () => !this.disabled() && !this.shown() && this.activeSeats().includes(this.mySeatNo()),
   );
   protected readonly canChoose = computed(() => this.myTurn() && this.state()?.phase === 'choose');
+  /** Jij moet een rij kiezen; ook waar terwijl je keuze onderweg is, zodat de knoppen blijven staan. */
+  protected readonly takingRow = computed(
+    () =>
+      !this.shown() &&
+      this.state()?.phase === 'takeRow' &&
+      this.state()?.queue[0]?.seat === this.mySeatNo(),
+  );
   protected readonly mustTakeRow = computed(
     () => this.myTurn() && this.state()?.phase === 'takeRow',
   );
@@ -379,7 +405,10 @@ export class ZesdeKaart {
       this.selected.set(card);
       return;
     }
-    await this.send({ type: 'choose', card }, () => this.selected() === card);
+    await this.send(
+      { type: 'choose', card },
+      () => this.selected() === card && this.state()?.yourChoice === null,
+    );
   }
 
   protected async chooseRow(row: number): Promise<void> {
@@ -418,9 +447,7 @@ export class ZesdeKaart {
   private async send(move: unknown, failed: () => boolean): Promise<void> {
     const button = document.activeElement as HTMLElement | null;
     await this.submit()(move);
-    this.focusAfterRender(() =>
-      failed() && this.state()?.yourChoice === null ? button : this.board()?.nativeElement,
-    );
+    this.focusAfterRender(() => (failed() ? button : this.board()?.nativeElement));
   }
 
   private focusAfterRender(target: () => HTMLElement | null | undefined): void {
@@ -460,6 +487,7 @@ export class ZesdeKaart {
     this.current.set(null);
     this.changedRow.set(null);
     this.shown.set(null);
+    this.detail.set('');
     this.rememberTable();
     this.playback?.set(false);
   }
@@ -483,6 +511,7 @@ export class ZesdeKaart {
         const { cards } = event as RevealedEvent;
         this.show({ cards, placed: 0 });
         this.announcement.set(this.i18n.t('game.zesde-kaart.allChosen'));
+        this.detail.set(cards.map(({ seat, card }) => `${this.nameOf(seat)}: ${card}`).join(', '));
         await sleep(REVEAL_MS);
         break;
       }
@@ -494,6 +523,7 @@ export class ZesdeKaart {
         this.current.set(placed.card);
         this.changedRow.set(placed.row);
         if (placed.points > 0) {
+          this.detail.set('');
           const params = {
             name: this.nameOf(placed.seat),
             row: placed.row + 1,
@@ -525,11 +555,16 @@ export class ZesdeKaart {
   /** Toont de tussenstand tot de speler verder gaat. */
   private async showRound(event: GameEvent): Promise<void> {
     const round = event['round'] as number;
+    this.announcement.set(this.i18n.t('game.zesde-kaart.roundDone', { round }));
+    this.detail.set('');
+    // Nu wacht het spel op de speler, niet op het afspelen.
+    this.playback?.set(false);
     await new Promise<void>((resolve) => {
       this.continueRound = resolve;
       this.roundScores.set({ round, scores: event['scores'] as readonly RoundScore[] });
       this.focusAfterRender(() => this.next()?.nativeElement);
     });
+    this.playback?.set(true);
     this.continueRound = null;
     this.roundScores.set(null);
     this.focusAfterRender(() => this.board()?.nativeElement);

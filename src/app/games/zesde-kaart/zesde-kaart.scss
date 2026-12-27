@@ -163,14 +163,46 @@
   }
 }
 
+// Terwijl iemand een rij kiest: de kaarten die nog komen klein op een regel, met je hand eronder.
+.queue {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  grid-auto-rows: 1.625rem;
+  gap: 0.125rem;
+  width: min(100%, 24rem);
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+
+  dg-number-card {
+    --number-card-points: none;
+
+    font-size: 0.6875rem;
+  }
+}
+
+.hand--waiting {
+  grid-auto-rows: 2.0625rem;
+
+  dg-number-card {
+    grid-auto-flow: column;
+    align-items: center;
+    align-content: center;
+    justify-content: center;
+    gap: 0.25rem;
+  }
+}
+
 .revealed__card {
   display: grid;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 2.75rem auto;
   justify-items: center;
   min-width: 0;
 
   // Al aangelegd: kleiner in beeld, de naam blijft gewoon leesbaar.
-  &--placed .card {
+  &--placed .revealed__face {
     transform: scale(0.7);
   }
 
@@ -226,7 +258,6 @@
 
 @keyframes land {
   from {
-    opacity: 0;
     transform: translateY(1rem);
   }
 }
@@ -247,7 +278,7 @@
     grid-auto-rows: 2.75rem;
   }
 
-  .hand {
+  .hand:not(.hand--waiting) {
     grid-auto-rows: 3rem;
   }
 
@@ -256,12 +287,13 @@
     grid-template-rows: 1.75rem auto;
   }
 
-  .revealed .card {
+  .revealed__face {
     grid-auto-flow: column;
     align-items: center;
     align-content: center;
     justify-content: center;
-    gap: 0.25rem;
+    gap: 0.1875rem;
+    font-size: 0.8em;
   }
 }
 
@@ -269,12 +301,13 @@
 @media (max-height: 30rem) and (min-width: 34rem) {
   .zesde {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: auto auto 1fr;
+    grid-template-rows: repeat(3, auto) 1fr;
     gap: 0.25rem 0.75rem;
   }
 
   .players,
   .zesde__message,
+  .queue,
   .hand,
   .revealed,
   .summary {
@@ -296,12 +329,29 @@
   }
 
   .rows {
-    grid-area: 1 / 1 / 4 / 2;
+    grid-area: 1 / 1 / 5 / 2;
     align-self: start;
   }
 
   .hand {
     align-self: start;
+    row-gap: 0.25rem;
+  }
+
+  .hand--waiting {
+    grid-auto-rows: 2rem;
+  }
+
+  .hand--waiting dg-number-card {
+    gap: 0.1875rem;
+    font-size: 0.7rem;
+  }
+
+  .queue dg-number-card {
+    font-size: 0.5625rem;
+  }
+
+  .hand:not(.hand--waiting) {
     grid-auto-rows: 2.75rem;
   }
 
