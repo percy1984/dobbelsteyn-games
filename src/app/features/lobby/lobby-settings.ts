@@ -26,7 +26,7 @@ import { LobbyView } from '../../core/lobby/lobby.models';
                 class="select"
                 [id]="'setting-' + field.key"
                 [disabled]="busy()"
-                (change)="change(field.key, $any($event.target).value)"
+                (change)="change(field.key, current, $any($event.target))"
               >
                 @for (choice of field.choices; track choice) {
                   <option [value]="choice" [selected]="choice === current">
@@ -68,14 +68,16 @@ export class LobbySettings {
   );
   protected readonly error = signal('');
 
-  protected async change(key: string, value: string): Promise<void> {
+  protected async change(key: string, current: string, select: HTMLSelectElement): Promise<void> {
     this.busy.set(true);
     this.error.set('');
     try {
-      const settings = { ...this.lobby().settings, [key]: value };
+      const settings = { ...this.lobby().settings, [key]: select.value };
       this.changed.emit(await this.lobbyApi.updateSettings(this.lobby().code, settings));
     } catch (error) {
       this.error.set(this.i18n.errorMessage(error));
+      // De server houdt de oude waarde; de keuzelijst moet dat ook laten zien.
+      select.value = current;
     } finally {
       this.busy.set(false);
     }

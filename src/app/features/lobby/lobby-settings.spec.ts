@@ -92,6 +92,8 @@ describe('LobbySettings', () => {
     expect(el.querySelector('.alert')?.textContent).toContain(
       'Alleen de maker of een beheerder mag dit',
     );
+    // De keuzelijst laat weer zien wat er echt geldt.
+    expect(select.value).toBe('random');
   });
 
   it('toont alles in het Engels als dat gekozen is', async () => {

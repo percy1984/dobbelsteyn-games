@@ -230,6 +230,11 @@ final class CourtMailTest extends GameContractTestCase
         $this->assertSame(['spy', 'baron'], $step->state['deck'], 'Plaats 2 trok de priester al.');
         $this->assertSame([['type' => 'kept', 'seat' => 1, 'returned' => 2]], $step->events);
 
+        // Met een kaart op de stapel kies je uit twee en gaat er een terug.
+        $one = $this->play($this->position([['chancellor', 'baron'], ['guard'], ['guard']], ['deck' => ['king']]), 'chancellor')->state;
+        $this->assertSame(['baron', 'king'], $one['hands'][0]);
+        $this->assertSame(1, (new CourtMail())->applyStep($one, 1, ['type' => 'keep', 'card' => 'king', 'bottom' => ['baron']], $this->rng(), 0)->events[0]['returned']);
+
         // Met een lege stapel gebeurt er niets en is de ronde klaar.
         $empty = $this->play($this->position([['chancellor', 'baron'], ['guard'], ['guard']], ['deck' => []]), 'chancellor');
         $this->assertSame('roundEnded', $empty->events[1]['type']);

@@ -134,6 +134,7 @@ const KEEP_MS = 900;
           [attr.aria-label]="i18n.t('game.hofpost.hand')"
         >
           <p class="hof__message" aria-live="polite">{{ message() }}</p>
+          <p class="sr-only" aria-live="polite">{{ news() }}</p>
 
           @if (summary(); as summary) {
             <dg-round-summary
@@ -153,6 +154,7 @@ const KEEP_MS = 900;
                   type="button"
                   class="court"
                   [class.court--selected]="choice()?.index === $index"
+                  [class.court--blocked]="myTurn() && !canPick(card)"
                   [disabled]="!canPick(card)"
                   [attr.aria-pressed]="choice()?.index === $index"
                   (click)="pickCard($index)"
@@ -263,6 +265,8 @@ export class Hofpost {
   private readonly shown = signal<Table | null>(null);
   private remembered: Table = EMPTY;
   private readonly announcement = signal('');
+  /** Wat jij na het afspelen te weten kwam; staat ook in beeld, maar wordt zo voorgelezen. */
+  protected readonly news = signal('');
   /** De ronde die net klaar is, zolang de speler de stand bekijkt. */
   protected readonly ended = signal<RoundEndedEvent | null>(null);
   private continueRound: (() => void) | null = null;
@@ -563,8 +567,10 @@ export class Hofpost {
   }
 
   private async playQueue(): Promise<void> {
+    const before = this.remembered;
+    this.news.set('');
     this.playback?.set(true);
-    this.shown.set(this.remembered);
+    this.shown.set(before);
     for (let event = this.feed.take(); event; event = this.feed.take()) {
       await this.playEvent(event);
       if (this.destroyed) {
@@ -574,6 +580,7 @@ export class Hofpost {
     this.announcement.set('');
     this.shown.set(null);
     this.remembered = tableOf(this.state());
+    this.news.set(this.learned(before, this.remembered));
     this.playback?.set(false);
   }
 
@@ -592,7 +599,11 @@ export class Hofpost {
             return hand.filter((_, i) => i !== index);
           });
         }
-        if (played.card === 'king' && [played.seat, played.target].includes(this.mySeatNo())) {
+        if (
+          played.card === 'king' &&
+          played.target !== null &&
+          [played.seat, played.target].includes(this.mySeatNo())
+        ) {
           // Je nieuwe kaart komt in beeld zodra alles is afgespeeld.
           this.changeHand(() => []);
         }
@@ -650,6 +661,7 @@ export class Hofpost {
                 out: false,
                 safe: false,
                 discards: [],
+                known: null,
               })),
             },
         );
@@ -686,6 +698,25 @@ export class Hofpost {
     afterNextRender(() => this.board()?.nativeElement.focus({ preventScroll: true }), {
       injector: this.injector,
     });
+  }
+
+  private learned(before: Table, after: Table): string {
+    const seen = after.players
+      .filter(
+        ({ seat, known }) =>
+          known && known !== before.players.find((player) => player.seat === seat)?.known,
+      )
+      .map(({ seat, known }) =>
+        this.i18n.t('game.hofpost.nowKnown', {
+          name: this.nameOf(seat),
+          card: this.name(known as CourtCard),
+        }),
+      );
+    const hand =
+      after.hand.length > 0 && after.hand.join() !== before.hand.join()
+        ? [this.i18n.t('game.hofpost.nowHand', { cards: this.names(after.hand) })]
+        : [];
+    return [...seen, ...hand].join(' ');
   }
 
   private change(seat: number, update: (player: PlayerView) => PlayerView): void {

@@ -955,6 +955,10 @@ final class LobbyService
     /** @param list<array<string, mixed>> $seats */
     private function freeSeatNo(array $seats, int $max): ?int
     {
+        // Een instelling kan het maximum verlagen; dan zijn er lagere nummers vrij terwijl de lobby vol is.
+        if (count($seats) >= $max) {
+            return null;
+        }
         $used = array_map(static fn (array $seat): int => (int) $seat['seat_no'], $seats);
         for ($no = 0; $no < $max; $no++) {
             if (!in_array($no, $used, true)) {

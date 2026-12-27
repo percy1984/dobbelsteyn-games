@@ -390,9 +390,11 @@ final class LobbyServiceTest extends DbTestCase
         $this->assertSame('21-cards', $view['settings']['edition']);
         $this->assertSame(6, $view['maxPlayers']);
 
-        $this->lobbies->removeBot($code, $token, 4);
+        // Plaats 1 komt vrij, maar met plaats 0, 2, 3 en 4 is de kleine uitgave vol.
+        $this->lobbies->removeBot($code, $token, 1);
         $this->assertSame(4, $this->lobbies->updateSettings($code, $token, ['edition' => '16-cards'])['maxPlayers']);
         $this->assertApiError(409, fn () => $this->lobbies->addBot($code, $token, 1));
+        $this->assertApiError(409, fn () => $this->lobbies->join($code, 'Laat', null));
     }
 
     public function testOrdinaryPlayerCannotChangeSettings(): void

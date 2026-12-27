@@ -567,6 +567,8 @@ export const NL = {
   'game.hofpost.out': 'Ligt eruit',
   'game.hofpost.safe': 'Beschermd',
   'game.hofpost.known': 'Heeft: {card}',
+  'game.hofpost.nowKnown': '{name} heeft {card}.',
+  'game.hofpost.nowHand': 'Jouw kaarten: {cards}.',
   'game.hofpost.pick': 'Kies {name}',
   'game.hofpost.choose': 'Kies een kaart om te spelen.',
   'game.hofpost.mustCountess': 'Je moet de gravin spelen.',

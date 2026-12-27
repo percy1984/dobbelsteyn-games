@@ -189,6 +189,12 @@
   text-align: start;
   cursor: pointer;
 
+  // Alleen in je eigen beurt: deze kaart mag nu niet.
+  &--blocked {
+    border-style: dashed;
+    background: #e6dfcf;
+  }
+
   &:disabled {
     cursor: default;
   }

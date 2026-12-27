@@ -244,6 +244,26 @@ describe('Hofpost', () => {
     expect(hand().some((card) => card.disabled)).toBe(true);
   });
 
+  it('houdt je andere kaart als de koning niets kan ruilen, en leest daarna je hand voor', async () => {
+    const { set, refresh, text, advance, el } = await render(view({ hand: ['king', 'guard'] }));
+    vi.useFakeTimers();
+    set('events', [
+      DEALT,
+      { seq: 2, type: 'played', seat: 0, card: 'king', target: null, guess: null, result: null },
+    ]);
+    set(
+      'view',
+      view({ turnSeat: 1, moves: [], hand: ['guard'], players: players({}, { known: 'baron' }) }),
+    );
+    refresh();
+
+    expect(text('.court__name')).toEqual(['Wachter']);
+    await advance(1700);
+    expect(el.querySelector('.hof__board > .sr-only')?.textContent).toBe(
+      'Anna heeft Baron. Jouw kaarten: Wachter.',
+    );
+  });
+
   const ENDED = {
     seq: 2,
     type: 'roundEnded',
@@ -262,9 +282,24 @@ describe('Hofpost', () => {
   };
 
   it('toont na een ronde de zegels, hoogste eerst, tot je verder gaat', async () => {
-    const { set, refresh, el, text, advance, busy, hand } = await render(view());
+    const { set, refresh, el, text, advance, busy, hand } = await render(
+      view({ players: players({}, { known: 'baron' }) }),
+    );
     vi.useFakeTimers();
-    set('events', [DEALT, ENDED, { seq: 3, type: 'dealt', round: 2, starter: 1 }]);
+    set('events', [
+      DEALT,
+      ENDED,
+      { seq: 3, type: 'dealt', round: 2, starter: 1 },
+      {
+        seq: 4,
+        type: 'played',
+        seat: 2,
+        card: 'handmaid',
+        target: null,
+        guess: null,
+        result: null,
+      },
+    ]);
     set('view', view({ round: 2 }));
     refresh();
 
@@ -278,6 +313,9 @@ describe('Hofpost', () => {
     el.querySelector<HTMLButtonElement>('dg-round-summary .button')!.click();
     await advance(1);
     expect(el.querySelector('dg-round-summary')).toBeNull();
+    // Wat je vorige ronde zag, geldt niet meer.
+    expect(text('.player__note')).toEqual(['Beschermd']);
+    await advance(1700);
     expect(hand()).toHaveLength(2);
   });
 
