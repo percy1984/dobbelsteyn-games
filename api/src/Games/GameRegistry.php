@@ -38,6 +38,7 @@ final class GameRegistry
             new Canasta('1v1'),
             new Canasta('1v1v1'),
             new Canasta('2v2'),
+            new BattleChess(),
         ]);
     }
 
