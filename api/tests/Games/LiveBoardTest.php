@@ -165,6 +165,25 @@ final class LiveBoardTest extends TestCase
         $this->assertSame(4500, $board->pieces[$this->ids['e2']]['readyAt']);
     }
 
+    public function testStraightPawnFollowsTheCollisionRuleForMovingPieces(): void
+    {
+        // De pion vertrok eerst en komt e4 binnen terwijl de toren daar rijdt.
+        $board = $this->board('w p e2', 'b r d4', ...self::KINGS);
+        $this->go($board, 'e2', 'e4');
+        $board->advance(900);
+        $this->go($board, 'd4', 'h4');
+        $board->advance(6000);
+        $this->assertSame(['e4', null], [$this->where($board, 'e2'), $this->where($board, 'd4')]);
+
+        // De toren vertrok eerst: dan gaat de pion eraan.
+        $board = $this->board('w p e2', 'b r b4', ...self::KINGS);
+        $this->go($board, 'b4', 'h4');
+        $board->advance(1200);
+        $this->go($board, 'e2', 'e4');
+        $board->advance(9000);
+        $this->assertSame([null, 'h4'], [$this->where($board, 'e2'), $this->where($board, 'b4')]);
+    }
+
     public function testDiagonalPawnFinishesItsMoveWhenTheEnemyIsGone(): void
     {
         $board = $this->board('w p e4', 'b r d5', ...self::KINGS);

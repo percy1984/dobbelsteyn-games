@@ -243,6 +243,7 @@ export const NL = {
   'start.waiting': 'Wachten tot de maker het spel start.',
   'countdown.label': 'Het spel begint over',
   'stage.unavailable': 'Deze game kan nog niet gespeeld worden.',
+  'stage.noTurns': 'Jullie spelen tegelijk',
   'stage.yourTurn': 'Jouw beurt',
   'stage.turnOf': '{name} is aan de beurt',
   'stage.playback': 'De zet wordt getoond',
@@ -931,6 +932,7 @@ export const NL = {
   'game.schaken-zonder-beurten.quiet': 'Remise over {seconds} s zonder slag',
   'game.schaken-zonder-beurten.event.captured': '{name}: {piece} slaat {victim} op {to}',
   'game.schaken-zonder-beurten.event.own': '{name}: {piece} landt op eigen {victim} op {to}',
+  'game.schaken-zonder-beurten.event.left': '{name}: {piece} vertrekt van {from}',
   'game.schaken-zonder-beurten.event.promoted': '{name}: een pion wordt dame op {to}',
   'game.schaken-zonder-beurten.end.king': 'De koning van {name} is geslagen',
   'game.schaken-zonder-beurten.end.bothKings': 'Remise: beide koningen vielen tegelijk',
@@ -941,7 +943,7 @@ export const NL = {
   'game.schaken-zonder-beurten.help.basic':
     'Er zijn geen beurten: jullie zetten allebei wanneer je wilt, ook met meer stukken tegelijk. Een stuk schuift {step} s per veld en een paard springt in {jump} s. Daarna moet het {rest} s wachten; de ring om het stuk loopt dan vol.',
   'game.schaken-zonder-beurten.help.capture':
-    'Komt een stuk een stilstaande tegenstander tegen, dan slaat het die en stopt daar. Botsen twee stukken onderweg, dan slaat wie het eerst vertrok. Voor een eigen stuk stopt het, maar een paard slaat alles waar het op landt, ook je eigen stuk. Een pion slaat alleen schuin.',
+    'Komt een stuk een stilstaande tegenstander tegen, dan slaat het die en stopt daar. Botsen twee stukken onderweg, dan slaat wie het eerst vertrok. Voor een eigen stuk stopt het, maar een paard slaat alles waar het op landt, ook je eigen stuk. Een stilstaand stuk slaat een pion alleen schuin.',
   'game.schaken-zonder-beurten.help.end':
     'Je wint door de koning te slaan; schaak bestaat niet. Rokeren mag met een koning en toren die nog niet bewogen hebben en niets ertussen. Wordt er {quiet} minuten niets geslagen, dan is het remise.',
   'game.schaken-zonder-beurten.help.keys':

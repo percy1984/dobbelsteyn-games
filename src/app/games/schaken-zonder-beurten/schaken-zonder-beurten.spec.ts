@@ -164,7 +164,7 @@ describe('SchakenZonderBeurten', () => {
 
   it('telt af, wacht op wie weg is en laat de klok dan stilstaan', async () => {
     const paused = { time: 10_000, running: false, resumeIn: null, waitFor: 1 };
-    const { set, message, el, wait, label } = await render(view({ clock: paused }));
+    const { set, message, el, wait, label, click, submit } = await render(view({ clock: paused }));
     expect(message()).toBe('Wachten op Anna: de klok staat stil');
     await wait(9000);
     expect(label('b1')).toBe('b1, paard wit, wacht nog');
@@ -172,8 +172,13 @@ describe('SchakenZonderBeurten', () => {
     await wait();
     expect(el.querySelector('.countdown')!.textContent).toBe('3');
     expect(message()).toBe('Zo begint het');
+    await click('a2');
+    await click('a4');
+    expect(submit).not.toHaveBeenCalled();
     await wait(3000);
     expect(el.querySelector('.countdown')).toBeNull();
+    await click('a4');
+    expect(submit).toHaveBeenCalledOnce();
     // De klok loopt vast door, ook zonder nieuw antwoord: na twee seconden is het paard klaar.
     await wait(1700);
     expect(label('b1')).toBe('b1, paard wit, wacht nog');
@@ -182,7 +187,7 @@ describe('SchakenZonderBeurten', () => {
   });
 
   it('meldt nieuwe slagen, de naderende remise en het einde', async () => {
-    const { set, message, el, wait, button } = await render(view({ drawAt: 30_000 }));
+    const { set, message, el, wait, button, click } = await render(view({ drawAt: 30_000 }));
     expect(el.querySelector('.quiet')!.textContent).toBe('Remise over 20 s zonder slag');
     expect(el.querySelector('.player .sr-only')!.textContent).toBe('zwart, geslagen: pion');
     set('events', [
@@ -191,6 +196,19 @@ describe('SchakenZonderBeurten', () => {
     ]);
     await wait();
     expect(message()).toBe('Percy: paard landt op eigen dame op d5');
+    const news = () => el.querySelectorAll('.chess > .sr-only')[1].textContent;
+    set('view', view({ captured: [['p', 'q'], []] }));
+    await wait();
+    expect(news()).toBe('Percy: paard landt op eigen dame op d5');
+    // Ook met een gekozen stuk hoor je wat de ander doet.
+    await click('a1');
+    const frames: Track['frames'] = [
+      [10_000, 0, 7],
+      [13_000, 0, 4],
+    ];
+    set('view', view({ pieces: [piece(1, 'w', 'r', 'a1'), piece(4, 'b', 'r', 'a8', { frames })] }));
+    await wait();
+    expect(news()).toBe('Anna: toren vertrekt van a8');
     set('view', view({ end: { reason: 'king', winner: 0 } }));
     await wait();
     expect(message()).toBe('De koning van Anna is geslagen');
@@ -211,8 +229,14 @@ describe('SchakenZonderBeurten', () => {
     const { square, submit, wait } = await render(view());
     // jsdom kent deze functie niet.
     Object.assign(document, { elementFromPoint: () => square('a2') });
-    square('a1').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
-    square('a1').dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+    const pointer = (type: string, on: string, pointerId: number) =>
+      square(on).dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId }));
+    pointer('pointerdown', 'a8', 1);
+    pointer('pointerdown', 'a1', 2);
+    // De eerste vinger laat los: dat mag de toren van de tweede niet meenemen.
+    pointer('pointerup', 'a8', 1);
+    expect(submit).not.toHaveBeenCalled();
+    pointer('pointerup', 'a1', 2);
     await wait();
     expect(submit).toHaveBeenCalledWith({ type: 'order', piece: 1, to: 'a2' });
   });

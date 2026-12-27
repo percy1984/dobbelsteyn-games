@@ -300,9 +300,13 @@ final class LiveChess implements RealTimeGame
         }
         $type = $move['type'] ?? null;
         if ($type === 'resign') {
-            [$state, $event] = $this->end($state, 'resigned', $state['players'][1 - $player]);
+            // Misschien is de koning net gevallen; dan is het spel al beslist.
+            [$state, $events] = $state['clock']['since'] === null ? [$state, []] : $this->run($state, $nowMs);
+            if ($state['end'] === null) {
+                [$state, $events[]] = $this->end($state, 'resigned', $state['players'][1 - $player]);
+            }
 
-            return new GameStep($state, [$event]);
+            return new GameStep($state, $events);
         }
         if ($type !== 'order') {
             throw new InvalidMove('Onbekende zet.');

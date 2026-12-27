@@ -124,6 +124,12 @@ final class GameRunner
 
         $game = $this->games->get($lobby['game']);
         [$state, $turnNo] = $this->loadState((int) $lobby['id']);
+        $events = [];
+        if ($game instanceof RealTimeGame) {
+            // Eerst naspelen: de klok kan stilstaan omdat er iemand weg is, of het spel kan al beslist zijn.
+            $step = $game->tick($state, $this->bots($seats), $this->silentMs($seats), $this->rng, ($this->clock)());
+            [$state, $events] = [$step->state, $step->events];
+        }
 
         // Een vrije zet (alleen bij EventedGame) hoeft niet aan de beurt te zijn; de game valideert zelf.
         $free = $game instanceof EventedGame && $game->isFreeMove($state, $move);
@@ -137,7 +143,12 @@ final class GameRunner
             throw new ApiException(422, $e->getMessage(), 'invalid_move');
         }
 
-        $this->continueAfterChange($lobby, $seats, $game, $step->state, $turnNo + 1, $step->events);
+        $this->continueAfterChange($lobby, $seats, $game, $step->state, $turnNo + 1, [...$events, ...$step->events]);
+    }
+
+    public function isRealTime(string $slug): bool
+    {
+        return $this->games->get($slug) instanceof RealTimeGame;
     }
 
     /**
@@ -173,7 +184,16 @@ final class GameRunner
         /** @var RealTimeGame $game */
         $game = $this->games->get($lobby['game']);
         [$state, $turnNo] = $this->loadState((int) $lobby['id']);
-        $step = $game->tick($state, $this->bots($seats), $this->silentMs($seats), $this->rng, ($this->clock)());
+        $now = ($this->clock)();
+        $step = $game->tick($state, $this->bots($seats), $this->silentMs($seats), $this->rng, $now);
+        $seat = (int) $seats[0]['seat_no'];
+        if ($step->events === [] && $game->viewAt($step->state, $seat, $now) == $game->viewAt($state, $seat, $now)) {
+            // Er is niets te zien (een bot keek en deed niets): dan hoeft niemand een nieuwe stand op te halen.
+            $this->pdo->prepare('UPDATE game_states SET state = ? WHERE lobby_id = ?')
+                ->execute([json_encode($step->state, JSON_THROW_ON_ERROR), $lobby['id']]);
+
+            return;
+        }
 
         $this->continueAfterChange($lobby, $seats, $game, $step->state, $turnNo + 1, $step->events);
     }

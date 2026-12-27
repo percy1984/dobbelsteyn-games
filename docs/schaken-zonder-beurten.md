@@ -9,7 +9,7 @@ Schaken waarbij jullie allebei tegelijk zetten en de stukken echt over het bord 
   - Een stilstaande tegenstander wordt geslagen; het stuk stopt daar.
   - Een bewegende tegenstander: wie het eerst vertrok slaat de ander en gaat door. Bij hetzelfde moment telt de opdracht die de server het eerst kreeg.
   - Een eigen stuk dat stilstaat: het stuk stopt op het veld ervoor. Eigen stukken die allebei bewegen gaan door elkaar heen, behalve als ze naar hetzelfde veld gaan: dan krijgt de eerste dat.
-- Een pion slaat alleen schuin en stopt recht vooruit voor een stilstaande tegenstander. Schuin mag alleen als daar bij de opdracht een tegenstander staat; is die weg bij aankomst, dan maakt de pion de zet af.
+- Een pion slaat een stilstaand stuk alleen schuin en stopt recht vooruit voor een stilstaande tegenstander. Voor een bewegend stuk geldt de gewone botsregel. Schuin mag alleen als daar bij de opdracht een tegenstander staat; is die weg bij aankomst, dan maakt de pion de zet af.
 - Een paard is onderweg nergens te raken en slaat alles op het veld waar het landt, ook een eigen stuk.
 - Rokeren mag met een koning en toren die nog niet bewogen hebben en klaar zijn, als er niets tussen staat of beweegt. Schaak telt niet. Koning en toren schuiven tegelijk en volgen daarna de gewone regels.
 - Een pion op de laatste rij wordt een dame. En passant bestaat niet.

@@ -9,7 +9,6 @@ use Dg\ApiException;
 use Dg\Games\Game;
 use Dg\Games\GameRegistry;
 use Dg\Games\PlayerLimits;
-use Dg\Games\RealTimeGame;
 use Dg\Games\Rng;
 use Dg\Input;
 use Dg\Limits;
@@ -834,7 +833,8 @@ final class LobbyService
 
         // Eerst naspelen wat er gebeurd is, en dan pas doorgeven dat deze speler er is: was die weg, dan
         // stond de klok al die tijd stil.
-        if ($this->runner->isDue($lobby, $this->seats($lobbyId))) {
+        $realTime = $this->runner->isRealTime($lobby['game']);
+        if ($realTime && $this->runner->isDue($lobby, $this->seats($lobbyId))) {
             $this->transaction(function () use ($code, $lobbyId): void {
                 $lobby = $this->load($code, lock: true);
                 $this->runner->tick($lobby, $this->seats($lobbyId));
@@ -844,7 +844,7 @@ final class LobbyService
 
         $changed = false;
         if ($me !== null) {
-            $changed = $this->heartbeat($me, $this->games->get($lobby['game']) instanceof RealTimeGame ? self::REAL_TIME_HEARTBEAT_SECONDS : self::HEARTBEAT_WRITE_SECONDS);
+            $changed = $this->heartbeat($me, $realTime ? self::REAL_TIME_HEARTBEAT_SECONDS : self::HEARTBEAT_WRITE_SECONDS);
         }
         if (in_array($lobby['status'], ['waiting', 'countdown', 'playing'], true)) {
             $changed = $this->markAbsentPlayers($lobbyId) || $changed;

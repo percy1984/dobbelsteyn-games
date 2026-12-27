@@ -736,6 +736,26 @@ final class LobbyServiceTest extends DbTestCase
         $lobbies->poll($code, $anna, null);
         $clock = $lobbies->poll($code, $anna, null)['gameView']['clock'];
         $this->assertSame([false, null, 3000], [$clock['running'], $clock['waitFor'], $clock['resumeIn']]);
+
+        // Een zet zonder poll ervoor ziet ook dat er iemand weg is.
+        $now += 3000;
+        $this->assertTrue($lobbies->poll($code, $percy, null)['gameView']['clock']['running']);
+        $this->pdo->exec("UPDATE seats SET last_seen_at = NOW(3) - INTERVAL 6 SECOND WHERE name = 'Anna'");
+        $this->assertApiError(422, fn () => $lobbies->move($code, $white, ['type' => 'order', 'piece' => 9, 'to' => 'b4']));
+
+        // Vervangen door een bot: het spel telt af en gaat verder, en Anna kan terugkomen.
+        $this->pdo->exec("UPDATE seats SET last_seen_at = NOW(3) - INTERVAL 60 SECOND WHERE name = 'Anna'");
+        $this->assertSame(1, $lobbies->poll($code, $percy, null)['gameView']['clock']['waitFor']);
+        $lobbies->replaceWithBot($code, $percy, 1, 10);
+        $this->assertSame(3000, $lobbies->poll($code, $percy, null)['gameView']['clock']['resumeIn']);
+        $now += 3000;
+        for ($i = 0; $i < 10; $i++) {
+            $view = $lobbies->poll($code, $percy, null);
+            $now += 500;
+        }
+        $color = $view['gameView']['white'] === 1 ? 'w' : 'b';
+        $this->assertNotSame([], array_filter($view['gameView']['pieces'], static fn (array $piece): bool => $piece['color'] === $color && $piece['moved']));
+        $this->assertSame('Anna', $lobbies->poll($code, $anna, null)['seats'][1]['name']);
     }
 
     public function testRealTimeGameAgainstABot(): void

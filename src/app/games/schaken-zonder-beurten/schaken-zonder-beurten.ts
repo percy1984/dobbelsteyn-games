@@ -79,8 +79,10 @@ const QUIET_WARNING_MS = 30_000;
             <span aria-hidden="true">?</span>
             <span class="sr-only">{{ text('help') }}</span>
           </button>
-          <p class="message" aria-live="polite">{{ message() }}</p>
+          <p class="message" aria-hidden="true">{{ message() }}</p>
         </div>
+        <p class="sr-only" aria-live="polite">{{ status() }}</p>
+        <p class="sr-only" aria-live="polite">{{ news() }}</p>
 
         @for (player of players(); track player.color) {
           <div class="player" [class.player--mine]="$index === 1">
@@ -102,7 +104,7 @@ const QUIET_WARNING_MS = 30_000;
           (keydown)="moveFocus($event)"
           (pointerdown)="startDrag($event)"
           (pointerup)="endDrag($event)"
-          (pointercancel)="dragFrom = null"
+          (pointercancel)="drag = null"
         >
           <div class="squares">
             @for (square of squares(); track square.name) {
@@ -192,7 +194,7 @@ export class SchakenZonderBeurten {
   /** Het veld waar een stuk heen gaat zolang de server nog niet geantwoord heeft. */
   protected readonly pending = signal<string | null>(null);
   private readonly selectedId = signal<number | null>(null);
-  protected dragFrom: string | null = null;
+  protected drag: { readonly pointer: number; readonly from: string } | null = null;
   private dragged = false;
 
   protected readonly state = computed(() => this.view() as LiveChessView | undefined);
@@ -308,7 +310,7 @@ export class SchakenZonderBeurten {
   private readonly firstSeq = signal(Infinity);
   private readonly notReady = signal(false);
 
-  protected readonly message = computed(() => {
+  protected readonly status = computed(() => {
     const state = this.state();
     if (!state) {
       return '';
@@ -332,18 +334,18 @@ export class SchakenZonderBeurten {
     if (this.selected()) {
       return this.text('target');
     }
-    const event = this.lastEvent();
-    if (event) {
-      const key = event.type === 'promoted' ? 'promoted' : event['own'] ? 'own' : 'captured';
-      return this.text(`event.${key}`, {
-        name: this.nameOf(event['seat'] as number),
-        to: event['square'] as string,
-        piece: event['piece'] ? this.pieceName(event['piece'] as PieceKind) : '',
-        victim: event['captured'] ? this.pieceName(event['captured'] as PieceKind) : '',
-      });
-    }
     return this.text('choose');
   });
+  /** In de balk staat de laatste gebeurtenis, zolang er niets te kiezen is. */
+  protected readonly message = computed(() => {
+    const event = this.lastEvent();
+    const status = this.status();
+    return event && status === this.text('choose') ? this.describe(event) : status;
+  });
+  /** Alles wat er sinds het vorige antwoord gebeurde, voor schermlezers. */
+  protected readonly news = signal('');
+  private heard = Infinity;
+  private departed: ReadonlySet<number> = new Set();
 
   constructor() {
     effect(() => {
@@ -353,7 +355,10 @@ export class SchakenZonderBeurten {
     effect(() => {
       const state = this.state();
       if (state) {
-        untracked(() => this.setClock(state.clock));
+        untracked(() => {
+          this.setClock(state.clock);
+          this.tellNews(state);
+        });
       }
     });
 
@@ -370,6 +375,38 @@ export class SchakenZonderBeurten {
     };
     afterNextRender(() => (frame = requestAnimationFrame(loop)));
     inject(DestroyRef).onDestroy(() => cancelAnimationFrame(frame));
+  }
+
+  private describe(event: GameEvent): string {
+    const key = event.type === 'promoted' ? 'promoted' : event['own'] ? 'own' : 'captured';
+    return this.text(`event.${key}`, {
+      name: this.nameOf(event['seat'] as number),
+      to: event['square'] as string,
+      piece: event['piece'] ? this.pieceName(event['piece'] as PieceKind) : '',
+      victim: event['captured'] ? this.pieceName(event['captured'] as PieceKind) : '',
+    });
+  }
+
+  /** Vat voor schermlezers samen wat er nieuw is: slagen, en stukken van de ander die vertrekken. */
+  private tellNews(state: LiveChessView): void {
+    const events = this.events();
+    const fresh = events.filter((event) => event.seq > this.heard && event.type !== 'ended');
+    this.heard = events.at(-1)?.seq ?? 0;
+    const moving = state.pieces.filter(
+      (piece) => piece.color !== this.side() && progressAt(piece, state.clock.time) !== null,
+    );
+    const left = moving.filter((piece) => !this.departed.has(piece.id));
+    this.departed = new Set(moving.map((piece) => piece.id));
+    const name = this.nameOf(this.side() === 'w' ? state.black : state.white);
+    const lines = [
+      ...fresh.map((event) => this.describe(event)),
+      ...left.map((piece) =>
+        this.text('event.left', { name, piece: this.pieceName(piece.kind), from: piece.square }),
+      ),
+    ];
+    if (lines.length > 0) {
+      this.news.set(lines.join('. '));
+    }
   }
 
   private setClock(clock: LiveChessView['clock']): void {
@@ -486,7 +523,10 @@ export class SchakenZonderBeurten {
 
   private async order(to: string): Promise<void> {
     const piece = this.selected();
-    if (!piece) {
+    const clock = this.state()?.clock;
+    const running = clock?.running || (this.resumeAt !== null && this.countdown() === null);
+    if (!piece || !running) {
+      // Met de klok stil blijft je keuze staan.
       return;
     }
     if (!piece.ready) {
@@ -501,14 +541,19 @@ export class SchakenZonderBeurten {
 
   protected startDrag(event: PointerEvent): void {
     this.dragged = false;
-    this.dragFrom = squareOf(event.target);
+    const from = squareOf(event.target);
+    this.drag = from ? { pointer: event.pointerId, from } : null;
   }
 
   protected endDrag(event: PointerEvent): void {
-    const from = this.dragFrom;
-    this.dragFrom = null;
+    if (this.drag?.pointer !== event.pointerId) {
+      // Een andere vinger dan die het laatst een stuk pakte.
+      return;
+    }
+    const { from } = this.drag;
+    this.drag = null;
     const to = squareOf(document.elementFromPoint(event.clientX, event.clientY));
-    if (!from || !to || from === to || this.state()?.end) {
+    if (!to || from === to || this.state()?.end) {
       return;
     }
     this.look();

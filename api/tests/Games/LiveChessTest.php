@@ -164,6 +164,15 @@ final class LiveChessTest extends TestCase
         $this->assertRefused(fn () => $game->applyStep($step->state, 1, ['type' => 'resign'], $this->rng(), self::NOW + 9000));
     }
 
+    public function testResigningAfterTheKingFellChangesNothing(): void
+    {
+        $state = $this->with($this->running(), [['w', 'k', 'a1'], ['w', 'r', 'h1'], ['b', 'k', 'h8'], ['b', 'p', 'c7']]);
+        $state = $this->order($state, 1, 'h1', 'h8', 0);
+        $step = (new LiveChess())->applyStep($state, 1, ['type' => 'resign'], $this->rng(), self::NOW + 6600);
+        $this->assertSame(['reason' => 'king', 'winner' => 1], $step->state['end']);
+        $this->assertSame(['captured', 'ended'], array_column($step->events, 'type'));
+    }
+
     public function testKingsCapturedAtTheSameMomentIsADraw(): void
     {
         $state = $this->with($this->running(), [['w', 'k', 'a1'], ['w', 'r', 'h4'], ['b', 'k', 'h8'], ['b', 'r', 'a5']]);

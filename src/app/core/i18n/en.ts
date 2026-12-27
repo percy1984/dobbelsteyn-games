@@ -242,6 +242,7 @@ export const EN = {
   'start.waiting': 'Waiting for the host to start the game.',
   'countdown.label': 'The game starts in',
   'stage.unavailable': 'This game cannot be played yet.',
+  'stage.noTurns': 'You are playing at the same time',
   'stage.yourTurn': 'Your turn',
   'stage.turnOf': "It is {name}'s turn",
   'stage.playback': 'Showing the move',
@@ -923,6 +924,7 @@ export const EN = {
   'game.schaken-zonder-beurten.quiet': 'Draw in {seconds} s without a capture',
   'game.schaken-zonder-beurten.event.captured': '{name}: {piece} captures {victim} on {to}',
   'game.schaken-zonder-beurten.event.own': '{name}: {piece} lands on their own {victim} on {to}',
+  'game.schaken-zonder-beurten.event.left': '{name}: {piece} leaves {from}',
   'game.schaken-zonder-beurten.event.promoted': '{name}: a pawn becomes a queen on {to}',
   'game.schaken-zonder-beurten.end.king': 'The king of {name} was captured',
   'game.schaken-zonder-beurten.end.bothKings': 'Draw: both kings fell at the same moment',
@@ -933,7 +935,7 @@ export const EN = {
   'game.schaken-zonder-beurten.help.basic':
     'There are no turns: you both move whenever you like, also with several pieces at once. A piece takes {step} s per square and a knight jumps in {jump} s. After that it has to rest for {rest} s, while the ring around it fills up.',
   'game.schaken-zonder-beurten.help.capture':
-    'When a piece meets a standing opponent, it captures it and stops there. When two pieces collide on the way, the one that left first captures. It stops before your own piece, but a knight captures whatever it lands on, even your own. A pawn only captures diagonally.',
+    'When a piece meets a standing opponent, it captures it and stops there. When two pieces collide on the way, the one that left first captures. It stops before your own piece, but a knight captures whatever it lands on, even your own. A pawn captures a standing piece only diagonally.',
   'game.schaken-zonder-beurten.help.end':
     'You win by capturing the king; there is no check. You may castle with a king and rook that have not moved and nothing between them. If nothing is captured for {quiet} minutes, it is a draw.',
   'game.schaken-zonder-beurten.help.keys':
