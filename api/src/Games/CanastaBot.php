@@ -167,7 +167,7 @@ final class CanastaBot
     /** @param array<string, mixed> $state */
     private function wantsOut(array $state, int $level): bool
     {
-        if ($level < 9) {
+        if ($level < 9 || $state['last']) {
             return true;
         }
         // Loopt een ander deze ronde uit op tafel, dan is doorspelen soms beter dan nu stoppen.
