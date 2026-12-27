@@ -2,6 +2,7 @@ import { Component, input } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { ApiError } from '../../core/api/api-client';
+import { GamePlayback } from '../../core/games/game-playback';
 import { I18n } from '../../core/i18n/i18n';
 import { LobbyApi } from '../../core/lobby/lobby-api';
 import { GameResult, LobbyView, SeatView } from '../../core/lobby/lobby.models';
@@ -165,6 +166,23 @@ describe('GameStage', () => {
     const { el } = await render(lobby({ activeSeats: [1, 2], seats }));
 
     expect(el.querySelector('.stage__status')?.textContent).toBe('Wachten op Anna en Bob');
+  });
+
+  it('wacht met de uitslag tot de game de laatste zetten heeft laten zien', async () => {
+    const { el, fixture } = await render(
+      lobby({ status: 'finished', result: { winners: [0] }, activeSeats: [] }),
+    );
+    const playback = fixture.debugElement.injector.get(GamePlayback);
+
+    playback.set(true);
+    await fixture.whenStable();
+    expect(el.querySelector('.stage__status')?.textContent).toBe('De zet wordt getoond');
+    expect(el.querySelector('.stage__actions')).toBeNull();
+
+    playback.set(false);
+    await fixture.whenStable();
+    expect(el.querySelector('.stage__status')?.textContent).toBe('Jij wint!');
+    expect(el.querySelector('.stage__actions')).not.toBeNull();
   });
 
   it('laat alleen de maker een nieuw spel starten', async () => {

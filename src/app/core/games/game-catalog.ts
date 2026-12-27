@@ -13,7 +13,7 @@ export interface GameInfo {
  * door `playable` op true te zetten zodra de game gebouwd is.
  */
 export const GAMES: readonly GameInfo[] = [
-  { slug: 'mancala', playable: false },
+  { slug: 'mancala', playable: true, image: 'images/games/mancala.svg' },
   { slug: 'nim', playable: true, image: 'images/games/nim.svg' },
   { slug: 'tic-tac-toe', playable: true },
   { slug: 'super-tic-tac-toe', playable: true, image: 'images/games/super-tic-tac-toe.svg' },

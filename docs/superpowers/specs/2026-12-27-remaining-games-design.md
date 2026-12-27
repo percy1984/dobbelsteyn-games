@@ -165,7 +165,7 @@ Shared part: `api/src/Games/Search/`, a small alpha-beta search used by Mancala,
 
 **Bots.** Levels 1-2: looks only at an extra turn. Levels 3-5: depth 2. Levels 6-7: depth 4. Levels 8-9: depth 6-8. Level 10: time budget. Evaluation: difference between the stores, plus seeds on your own side near the end.
 
-**UI.** On a portrait phone the board stands upright, with your own pits on the right and your store at the bottom. The number is always next to the seeds. Seeds move one at a time; the speed goes up for long moves.
+**UI.** On a portrait phone the board stands upright, with your own pits on the left and your store at the bottom (so sowing still runs counter-clockwise). The number is always next to the seeds. Seeds move one at a time; the speed goes up for long moves.
 
 **Tests:** skipping the opponent's store, more than 13 seeds (all the way round), extra turn, capture with and without seeds opposite, capture off, sweeping up at the end, draw.
 
