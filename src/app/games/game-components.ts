@@ -37,6 +37,7 @@ export const GAME_COMPONENTS: Readonly<Record<string, () => Promise<Type<unknown
   'klein-hartenjagen': () =>
     import('./klein-hartenjagen/klein-hartenjagen').then((m) => m.KleinHartenjagen),
   hofpost: () => import('./hofpost/hofpost').then((m) => m.Hofpost),
+  blufpoker: () => import('./blufpoker/blufpoker').then((m) => m.Blufpoker),
   nim: () => import('./nim/nim').then((m) => m.Nim),
 };
 
