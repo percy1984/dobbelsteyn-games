@@ -75,6 +75,10 @@ const MEX = 1000;
               <span class="player__score">{{ player.score }}</span>
               @if (player.lowest) {
                 <span class="player__tag">{{ i18n.t('game.maxxen.lowest') }}</span>
+              } @else if (player.deciding) {
+                <span class="player__tag player__tag--tie">{{
+                  i18n.t('game.maxxen.deciding')
+                }}</span>
               }
             </li>
           }
@@ -181,6 +185,7 @@ export class Maxxen {
     const table = this.table();
     const scores = table.players.flatMap((player) => player.score ?? []);
     const lowest = scores.length > 1 ? Math.min(...scores) : null;
+    const tie = table.players.some((player) => player.lives > 0 && !player.playing);
     return table.players.map((player) => ({
       seat: player.seat,
       name: this.nameOf(player.seat),
@@ -188,6 +193,7 @@ export class Maxxen {
       lives: player.lives,
       turn: table.seat === player.seat,
       lowest: player.score !== null && player.score === lowest,
+      deciding: tie && player.playing,
       score: this.scoreText(player.score),
       spoken:
         player.lives === 0
@@ -307,7 +313,10 @@ export class Maxxen {
         this.changePlayer(seat, { score, throws: event['throws'] as number });
         this.playback.update((table) => ({ ...table, dice: event['dice'] as readonly number[] }));
         say(score === MEX ? 'mex' : 'thrown', { score });
-        return this.playback.pause(score === MEX ? 2000 : you ? 700 : 1100);
+        // Je laatste worp blijft langer liggen, want daarna is de volgende aan de beurt.
+        return this.playback.pause(
+          score === MEX ? 2000 : you ? (event['done'] ? 1600 : 700) : 1100,
+        );
       }
       case 'stopped':
         this.changePlayer(seat, {});
@@ -317,7 +326,9 @@ export class Maxxen {
         const seats = event['seats'] as readonly number[];
         this.announcement.set(
           this.i18n.t('game.maxxen.event.tied', {
-            names: seats.map((other) => this.nameOf(other)).join(', '),
+            names: new Intl.ListFormat(this.i18n.lang()).format(
+              seats.map((other) => this.nameOf(other)),
+            ),
           }),
         );
         await this.playback.pause(2000);

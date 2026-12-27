@@ -109,7 +109,7 @@ describe('Maxxen', () => {
 
   it('noemt het aantal worpen, en een beslissing', async () => {
     expect((await render(view({ limit: 2, limitFixed: true }))).message()).toBe(
-      'Jouw beurt. Aantal worpen: 2.',
+      'Jouw beurt. Je mag hooguit 2 keer gooien.',
     );
     TestBed.resetTestingModule();
     const tie = await render(view({ tie: true, limit: 1, limitFixed: true }));
@@ -165,9 +165,10 @@ describe('Maxxen', () => {
       { type: 'tied', seats: [0, 2], score: 41 },
       { type: 'lost', seat: 0, loss: 1, lives: 0, mexes: 0 },
     );
-    expect(message()).toBe('Gelijk laagst, dus nog een worp voor: Percy, Bram.');
+    expect(message()).toBe('Gelijk laagst, dus nog een worp voor: Percy en Bram.');
     await advance(2000);
     expect(text('.player__score')).toEqual(['', '', '']);
+    expect(text('.player__tag')).toEqual(['beslist mee', 'beslist mee']);
     expect(message()).toBe('Jij was het laagst en ligt eruit.');
   });
 
@@ -175,6 +176,23 @@ describe('Maxxen', () => {
     const { el } = await render(view({ settings: { lives: '3', mex: 'normal' } }), 'en');
 
     expect(el.querySelector('.mex__help')?.textContent).toContain('The lowest loses one life. The');
+  });
+
+  it('zet de focus op de tafel als je knop na je zet verdwijnt', async () => {
+    const { el, all, submit, fixture } = await render(view());
+    document.body.append(el);
+    try {
+      submit.mockImplementation(async () => {
+        fixture.componentRef.setInput('activeSeats', [1]);
+        await fixture.whenStable();
+      });
+      all('.actions button')[0].focus();
+      all('.actions button')[0].click();
+      await fixture.whenStable();
+      await vi.waitFor(() => expect(document.activeElement).toBe(el.querySelector('.mex__board')));
+    } finally {
+      el.remove();
+    }
   });
 
   it('is bruikbaar zonder spelstaat (bijvoorbeeld net voor het begin)', async () => {

@@ -94,6 +94,8 @@
 
 .player__lives {
   --die-size: 1.25rem;
+
+  justify-self: end;
 }
 
 .player__score {
@@ -108,6 +110,11 @@
   color: #ffffff;
   font-size: 0.6875rem;
   font-weight: 700;
+}
+
+.player__tag--tie {
+  background: var(--dg-accent);
+  color: var(--dg-on-accent);
 }
 
 .tray {

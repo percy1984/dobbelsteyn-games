@@ -197,6 +197,30 @@ final class MaxxenTest extends GameContractTestCase
         $this->assertSame(['type' => 'throw'], $this->game()->botMove($low, 2, 10, $this->rng()));
     }
 
+    public function testStarterBotLimitsTheOthers(): void
+    {
+        // Een hoge eerste worp: stoppen, want dan krijgt de rest ook maar een worp.
+        $high = $this->play($this->begin(4), [[4, 4]])->state;
+        $this->assertSame(['type' => 'stop'], $this->game()->botMove($high, 1, 10, $this->rng()));
+        $low = $this->play($this->begin(4), [[3, 1]])->state;
+        $this->assertSame(['type' => 'throw'], $this->game()->botMove($low, 1, 10, $this->rng()));
+    }
+
+    public function testLowLevelsUseAFixedThreshold(): void
+    {
+        // De eerste waarde (100) betekent: geen fout.
+        foreach ([[[6, 1], 'stop'], [[5, 4], 'throw']] as [$dice, $expected]) {
+            $state = $this->play($this->begin(), [$dice])->state;
+            $this->assertSame(['type' => $expected], $this->game()->botMove($state, 1, 3, $this->dice(100)));
+        }
+    }
+
+    public function testOnlyThePlayerInTurnMayMove(): void
+    {
+        $this->expectException(InvalidMove::class);
+        $this->game()->apply($this->begin(), 2, ['type' => 'throw'], $this->rng());
+    }
+
     public function testHigherLevelsWinMoreOften(): void
     {
         $game = $this->game();

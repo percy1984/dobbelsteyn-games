@@ -21,4 +21,9 @@ Zetten: `{ "type": "throw" }` en `{ "type": "stop" }`. Gebeurtenissen: `roundSta
 
 ## Bots
 
-Niveau 1 tot 3 stopt vanaf 61, zonder naar de anderen te kijken. Vanaf niveau 4 rekent een bot uit of stoppen of nog eens gooien de kleinste kans geeft om de laagste te worden; alleen de foutkans (`BotErrors`) verschilt nog per niveau. Het blijft vooral geluk: met vier bots per spel wint niveau 10 ongeveer 71% van niveau 1 en 51% van niveau 7.
+| Niveau | Hoe hij speelt |
+| --- | --- |
+| 1-3 | Stopt vanaf 61, zonder naar de anderen te kijken |
+| 4-10 | Kiest wat de kleinste kans geeft om de laagste te worden (`MaxxenOdds`); alleen de foutkans (`BotErrors`) verschilt per niveau |
+
+Het blijft vooral geluk: met vier bots per spel wint niveau 10 ongeveer 71% van niveau 1 en 51% van niveau 7.
