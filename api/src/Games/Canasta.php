@@ -19,7 +19,7 @@ use InvalidArgumentException;
  *  - `phase`: `draw` (kaarten pakken), `play`, `answer` (de partner antwoordt) of `over`
  *  - `redPlayed`: aantal rode drieën dat deze beurt gespeeld is; is dat er een, dan legt de speler niets meer weg
  *  - `meldedNow`: er is deze beurt iets neergelegd; `answer`: wat de partner antwoordde
- *  - `last`: er waren te weinig kaarten om te pakken, dus na deze beurt is de ronde klaar
+ *  - `last`: de kaarten zijn op (de stapel wordt maar een keer geschud), dus na deze beurt is de ronde klaar
  *  - `shuffled`: de stapel is deze ronde geschud; drieën zijn nu gewone kaarten en de stapel is niet meer te pakken
  *  - `taken` per speler: kaarten die iedereen van de stapel in die hand zag gaan (voor de bots)
  */
@@ -202,8 +202,8 @@ final class Canasta implements EventedGame
      * Pakt kaarten van de stok. Is die leeg, dan wordt de aflegstapel geschud, ook wat onder een rode
      * drie lag. `$keep` kaarten bovenop de stapel blijven liggen.
      *
-     * Vanaf dan zijn drieën gewone kaarten en is de stapel niet meer te pakken. Zijn er te weinig kaarten,
-     * dan is dit de laatste beurt van de ronde.
+     * Dat gebeurt een keer per ronde. Vanaf dan zijn drieën gewone kaarten en is de stapel niet meer te
+     * pakken. Is de stok daarna weer leeg, dan is dit de laatste beurt van de ronde.
      *
      * @param array<string, mixed> $state
      * @param list<array<string, mixed>> $events
@@ -216,7 +216,7 @@ final class Canasta implements EventedGame
         while (count($drawn) < $count) {
             if ($state['stock'] === []) {
                 $rest = array_slice($state['pile'], 0, count($state['pile']) - $keep);
-                if ($rest === []) {
+                if ($rest === [] || self::isShuffled($state)) {
                     break;
                 }
                 $state['shuffled'] = true;
@@ -227,7 +227,7 @@ final class Canasta implements EventedGame
             $drawn[] = array_pop($state['stock']);
         }
         $state['hands'][$player] = CanastaRules::sort([...$state['hands'][$player], ...$drawn]);
-        $state['last'] = $state['last'] || count($drawn) < $count;
+        $state['last'] = $state['last'] || count($drawn) < $count || (self::isShuffled($state) && $state['stock'] === []);
 
         return [$state, count($drawn)];
     }

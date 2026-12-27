@@ -369,12 +369,12 @@ describe('Canasta', () => {
     const { play, advance, message, el, button, fixture, labels } = await render(before, [1]);
     const score = {
       cards: 30,
-      canastas: 500,
+      canastas: 700,
       redThrees: 0,
       out: 100,
       hand: 0,
-      round: 630,
-      total: 630,
+      round: 830,
+      total: 830,
     };
     play(
       view({ round: 2, phase: 'draw', turnSeat: 1, hand: ['SK', 'HK'] }),
@@ -403,7 +403,7 @@ describe('Canasta', () => {
     expect(message()).toBe('Anna gooit weg: schoppen 7.');
     await advance(900);
     expect(message()).toBe('Anna is uit.');
-    expect(el.querySelector('dg-canasta-summary')?.textContent).toContain('630');
+    expect(el.querySelector('dg-canasta-summary')?.textContent).toContain('830');
     await advance(60000);
     button('Volgende ronde')!.click();
     await advance(0);

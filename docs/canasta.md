@@ -7,7 +7,7 @@ Canasta met huisregels, in drie varianten met dezelfde regels: 1v1 (issue #26), 
 - Twee pakken met vier jokers: 108 kaarten. Tweeën en jokers zijn wild. Iedereen krijgt 13 kaarten.
 - Punten: joker 50, aas en twee 20, acht tot en met heer 10, vier tot en met zeven en drieën 5.
 - Een beurt: pak twee kaarten of de aflegstapel, leg combinaties neer en gooi een kaart weg. Een stapel van een kaart levert ook een kaart van de stok op.
-- Een combinatie is minstens drie kaarten van een rang, met minstens twee echte en hooguit drie wilde. Vanaf zeven kaarten is het een canasta: 500 extra zonder wilde kaarten, 300 met.
+- Een combinatie is minstens drie kaarten van een rang, met minstens twee echte en hooguit drie wilde. Vanaf zeven kaarten is het een canasta: 700 extra zonder wilde kaarten, 300 met.
 - De eerste combinaties van een ronde zijn samen minstens 60 punten, 90 vanaf 1500, 120 vanaf 3000, of 15 bij een negatieve stand. Dit telt per zet.
 - De stapel pakken mag als je de bovenste kaart meteen neerlegt: met twee echte kaarten van die rang uit je hand, of bij een combinatie van je partij die er al ligt. Een echte kaart met een wilde kaart is niet genoeg. Zit er een wilde kaart in wat je kunt pakken, dan kan het alleen met twee echte kaarten. Een wilde kaart bovenop sluit de stapel. Een drie, rood of zwart, zit vast met alles eronder: je pakt alleen wat erboven ligt.
 - Uitgaan kan alleen door je laatste kaart weg te gooien, met minstens een canasta. Dat is 100 punten, of 200 als je in eerdere beurten nog niets had neergelegd. Zwarte drieën leg je alleen neer in de beurt waarin je uitgaat.
@@ -25,7 +25,7 @@ Is de stok leeg, dan mag je nog kiezen: de stapel pakken of kaarten van de stok.
 - De stapel is niet meer te pakken. Je pakt altijd twee kaarten van de stok.
 - Rode en zwarte drieën zijn gewone kaarten, net als een vier: 5 punten, samen neer te leggen, ook met wilde kaarten, en gewoon weg te gooien. Een rode drie geeft geen 100 punten of extra kaarten meer.
 
-Zijn er dan nog te weinig kaarten, dan is dit de laatste beurt van de ronde. Alleen wie in die beurt zelf uitgaat krijgt de bonus daarvoor.
+Het schudden gebeurt een keer per ronde. Is de stok daarna weer leeg, dan maakt wie de laatste kaart pakte de beurt nog af en is de ronde klaar. Alleen wie in die beurt zelf uitgaat krijgt de bonus daarvoor.
 
 | Instelling                | Keuzes         | Standaard |
 | ------------------------- | -------------- | --------- |

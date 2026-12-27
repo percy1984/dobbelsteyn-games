@@ -97,7 +97,7 @@ final class CanastaTest extends GameContractTestCase
         $this->assertTrue(CanastaRules::isMeld('3', ['S3', 'S3', 'C3']));
         $this->assertFalse(CanastaRules::isMeld('3', ['S3', 'S3', 'S2']));
         $this->assertFalse(CanastaRules::isMeld('3', ['H3', 'D3', 'H3']));
-        $this->assertSame([0, 500, 300], [
+        $this->assertSame([0, 700, 300], [
             CanastaRules::bonus(['SK', 'HK', 'DK']), CanastaRules::bonus($this->canasta()), CanastaRules::bonus(['S4', 'H4', 'D4', 'C4', 'S4', 'H4', 'S2']),
         ]);
     }
@@ -395,6 +395,22 @@ final class CanastaTest extends GameContractTestCase
         $this->assertSame(['drew', 'roundEnded', 'dealt'], $this->types($none));
     }
 
+    public function testThePileIsShuffledOnlyOncePerRound(): void
+    {
+        $state = $this->state(['shuffled' => true, 'phase' => 'draw', 'stock' => ['S5', 'S8', 'C8'], 'pile' => ['S9', 'H3', 'CA'], 'hands' => [['S6', 'H8'], ['S9', 'D9']]]);
+        $first = $this->step($state, ['type' => 'draw']);
+        $this->assertSame([['drew'], false], [$this->types($first), $first->state['last']]);
+        // De volgende krijgt de laatste kaart; de stapel blijft liggen en na die beurt is de ronde klaar.
+        $turn = $this->step($first->state, ['type' => 'discard', 'card' => 'S6']);
+        $second = $this->step($turn->state, ['type' => 'draw'], 1);
+        $this->assertSame([['drew'], 1, 4, true], [$this->types($second), $second->events[0]['count'], count($second->state['pile']), $second->state['last']]);
+        $end = $this->step($second->state, ['type' => 'discard', 'card' => 'S9'], 1);
+        $this->assertSame(['discarded', 'roundEnded', 'dealt'], $this->types($end));
+        // Gaat de stok precies op, dan is dat ook de laatste beurt.
+        $exact = $this->step([...$state, 'stock' => ['S5', 'S8']], ['type' => 'draw']);
+        $this->assertSame([2, true], [$exact->events[0]['count'], $exact->state['last']]);
+    }
+
     public function testAfterTheReshuffleThreesAreOrdinaryCards(): void
     {
         $state = $this->state([
@@ -412,7 +428,7 @@ final class CanastaTest extends GameContractTestCase
         // Als eerste combinatie tellen ze 5 per stuk.
         $first = [...$state, 'melds' => [[], []]];
         $this->assertRefused($first, ['type' => 'meld', 'groups' => [$this->group('3', 'H3', 'S3', 'D3', 'S2')]], '60');
-        $this->assertSame([300, 500], [
+        $this->assertSame([300, 700], [
             CanastaRules::bonus(['H3', 'S3', 'D3', 'C3', 'H3', 'S3', 'S2']), CanastaRules::bonus(['H3', 'S3', 'D3', 'C3', 'H3', 'S3', 'D3']),
         ]);
     }
@@ -446,9 +462,9 @@ final class CanastaTest extends GameContractTestCase
         $this->assertSame(['discarded', 'roundEnded', 'dealt'], $this->types($step));
         [$mine, $theirs] = $step->events[1]['scores'];
         // 7 x 5 + 10 + 10 + 20 = 75.
-        $this->assertSame(['seats' => [0], 'cards' => 75, 'canastas' => 500, 'redThrees' => 100, 'out' => 100, 'hand' => 0, 'round' => 775, 'total' => 975], $mine);
+        $this->assertSame(['seats' => [0], 'cards' => 75, 'canastas' => 700, 'redThrees' => 100, 'out' => 100, 'hand' => 0, 'round' => 975, 'total' => 1175], $mine);
         $this->assertSame(['seats' => [1], 'cards' => 15, 'canastas' => 0, 'redThrees' => 0, 'out' => 0, 'hand' => -60, 'round' => -45, 'total' => 255], $theirs);
-        $this->assertSame([2, 1, [975, 255]], [$step->state['round'], $step->state['turn'], $step->state['totals']]);
+        $this->assertSame([2, 1, [1175, 255]], [$step->state['round'], $step->state['turn'], $step->state['totals']]);
     }
 
     public function testGoingOutConcealedCountsDouble(): void

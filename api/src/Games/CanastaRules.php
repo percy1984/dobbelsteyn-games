@@ -101,7 +101,7 @@ final class CanastaRules
     }
 
     /**
-     * Bonus voor een combinatie: 500 voor een canasta zonder wilde kaarten, 300 met.
+     * Bonus voor een combinatie: 700 voor een canasta zonder wilde kaarten, 300 met.
      *
      * @param list<string> $cards
      */
@@ -111,7 +111,7 @@ final class CanastaRules
             return 0;
         }
 
-        return array_filter($cards, self::isWild(...)) === [] ? 500 : 300;
+        return array_filter($cards, self::isWild(...)) === [] ? 700 : 300;
     }
 
     /**
