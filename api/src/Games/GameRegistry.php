@@ -29,6 +29,7 @@ final class GameRegistry
             new Nim(),
             new SuperTicTacToe(),
             new Mancala(),
+            new FireAndIce(),
         ]);
     }
 

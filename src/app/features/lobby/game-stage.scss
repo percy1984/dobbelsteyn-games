@@ -9,6 +9,25 @@ h1 {
   font-weight: 700;
 }
 
+// Telefoon op zijn kant: titel en status op een regel, zodat er hoogte overblijft voor het bord.
+@media (max-height: 30rem) and (orientation: landscape) {
+  h1 {
+    float: inline-start;
+    margin: 0 0.75rem 0 0;
+    font-size: 1.125rem;
+  }
+
+  .stage__status {
+    margin-bottom: 0.5rem;
+    font-size: 1.125rem;
+    line-height: inherit;
+  }
+
+  .stage__game {
+    clear: both;
+  }
+}
+
 .stage__actions {
   display: flex;
   flex-wrap: wrap;

@@ -1,0 +1,92 @@
+:host,
+svg {
+  display: block;
+  width: 100%;
+}
+
+// Vaste kleuren, ook in het donkere thema: het eiland is een tekening met een eigen ondergrond.
+.edge {
+  fill: none;
+  stroke: #7a6238;
+  stroke-width: 44;
+  stroke-linejoin: round;
+}
+
+.land {
+  fill: #ecdcb4;
+  stroke: #ecdcb4;
+  stroke-width: 38;
+  stroke-linejoin: round;
+}
+
+.lines {
+  fill: none;
+  stroke: #7a6238;
+  stroke-width: 2;
+  opacity: 0.45;
+}
+
+[data-owner='fire'] .land {
+  fill: #ffb897;
+  stroke: #ffb897;
+}
+
+[data-owner='ice'] .land {
+  fill: #a9d4f7;
+  stroke: #a9d4f7;
+}
+
+.highlight {
+  .edge {
+    stroke: var(--dg-accent);
+  }
+
+  .land {
+    stroke-width: 32;
+  }
+}
+
+.hole {
+  fill: #fffaf0;
+  stroke: #7a6238;
+  stroke-width: 2;
+
+  &--target {
+    fill: #fff3a3;
+    stroke: #1c1c1c;
+    stroke-width: 3;
+    stroke-dasharray: 6 4;
+  }
+}
+
+.ring {
+  fill: none;
+  stroke: #1c1c1c;
+  stroke-width: 5;
+
+  &--picked {
+    stroke-dasharray: 6 4;
+  }
+
+  &--last {
+    stroke-width: 2.5;
+    stroke-dasharray: 3 4;
+  }
+}
+
+[data-side='fire'] {
+  fill: #c2340b;
+}
+
+[data-side='ice'] {
+  fill: #1864ab;
+}
+
+[data-owner] > [data-side] {
+  stroke: #fffaf0;
+  stroke-width: 2;
+}
+
+.ghost {
+  opacity: 0.7;
+}
