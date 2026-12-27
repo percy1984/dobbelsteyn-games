@@ -61,7 +61,7 @@ De component van een game staat in `src/app/games/<slug>/` en wordt lazy geladen
 | `mySeatNo` | Jouw plaatsnummer |
 | `activeSeats` | Plaatsen die nu mogen zetten (voor "jouw beurt") |
 | `result` | Null tijdens het spel, daarna `{ winners: [...] }` |
-| `events` | De zetlog (`GameEvent[]`, oplopend op `seq`); leeg bij games zonder zetlog. Speel ze af met `GameEventFeed` (`core/games/game-event-feed.ts`) |
+| `events` | De zetlog (`GameEvent[]`, oplopend op `seq`); leeg bij games zonder zetlog. Speel ze af met `GameEventFeed` (`core/games/game-event-feed.ts`). Meld het afspelen aan `GamePlayback` (`core/games/game-playback.ts`), dan wacht het speelscherm zolang met "Jouw beurt" en de uitslag |
 | `disabled` | True terwijl een zet onderweg is of het spel afgelopen is |
 | `submit` | `(move) => Promise<void>`: stuurt een zet; de server valideert en antwoordt met de nieuwe staat |
 

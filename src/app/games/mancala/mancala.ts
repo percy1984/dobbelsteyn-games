@@ -2,6 +2,8 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -12,6 +14,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { GameEventFeed } from '../../core/games/game-event-feed';
+import { GamePlayback } from '../../core/games/game-playback';
 import { I18n } from '../../core/i18n/i18n';
 import { GameEvent, GameResult, SeatView } from '../../core/lobby/lobby.models';
 
@@ -61,6 +64,8 @@ const MAX_DOTS = 12;
 /** Een zet duurt ongeveer even lang, hoeveel stenen het ook zijn. */
 const MOVE_MS = 1500;
 const PAUSE_MS = 500;
+/** Bij hooguit zoveel gebeurtenissen is het spel nog maar net begonnen. */
+const OPENING_EVENTS = 6;
 
 /**
  * Het bord van Mancala. Tik een kuiltje aan om te zien waar je laatste steen komt, en nog een keer om te
@@ -183,6 +188,8 @@ export class Mancala {
 
   private readonly boardElement = viewChild<ElementRef<HTMLElement>>('boardElement');
   private readonly feed = new GameEventFeed();
+  private readonly playback = inject(GamePlayback, { optional: true });
+  private readonly injector = inject(Injector);
   private destroyed = false;
 
   protected readonly state = computed(() => this.view() as MancalaView | undefined);
@@ -222,21 +229,29 @@ export class Mancala {
     computation: () => null,
   });
 
-  /** De plek waar de laatste steen van het gekozen kuiltje komt. */
-  protected readonly landing = computed(() => {
+  /** Wat er gebeurt als je het gekozen kuiltje zaait: waar de laatste steen komt en wat je slaat. */
+  private readonly preview = computed(() => {
     const pit = this.selected();
     if (pit === null) {
       return null;
     }
+    const board = [...this.board()];
     let place = this.side() * 7 + pit;
-    for (let seeds = this.board()[place]; seeds > 0;) {
+    let seeds = board[place];
+    board[place] = 0;
+    while (seeds > 0) {
       place = (place + 1) % 14;
       if (place !== this.otherStore()) {
+        board[place]++;
         seeds--;
       }
     }
-    return place;
+    const inOwnPit = Math.floor(place / 7) === this.side() && place !== this.ownStore();
+    const opposite = inOwnPit ? board[12 - place] : 0;
+    const captures = this.state()?.capture && board[place] === 1 && opposite > 0;
+    return { place, captured: captures ? opposite + 1 : 0 };
   });
+  protected readonly landing = computed(() => this.preview()?.place ?? null);
 
   protected readonly message = computed(() => {
     const event = this.playing();
@@ -248,10 +263,9 @@ export class Mancala {
             pit: event.pit + 1,
           });
     }
-    const landing = this.landing();
-    if (landing !== null) {
-      const again = landing === this.ownStore() ? `${this.i18n.t('game.mancala.extra')} ` : '';
-      return `${again}${this.i18n.t('game.mancala.confirm', { pit: this.selected()! + 1 })}`;
+    const preview = this.preview();
+    if (preview) {
+      return `${this.previewText(preview)} ${this.i18n.t('game.mancala.confirm')}`;
     }
     return this.lastMoveText();
   });
@@ -265,10 +279,14 @@ export class Mancala {
       untracked(() => {
         this.feed.receive(events);
         if (first) {
-          // Midden in een spel binnengekomen: niet de hele geschiedenis afspelen.
           first = false;
-          this.feed.fastForward();
-        } else if (this.feed.pending() > 0 && !this.playing()) {
+          // Midden in een spel binnengekomen: niet de hele geschiedenis afspelen. Is het spel net
+          // begonnen, dan wel: anders zie je de eerste zetten van de ander (of de bot) niet.
+          if (events[0]?.type !== 'started' || events.length > OPENING_EVENTS) {
+            this.feed.fastForward();
+          }
+        }
+        if (this.feed.pending() > 0 && !this.playing()) {
           void this.playQueue();
         }
       });
@@ -288,14 +306,23 @@ export class Mancala {
       return;
     }
     await this.submit()({ type: 'sow', pit: pit.pit });
-    // Het kuiltje is nu leeg en uitgeschakeld; houd de focus bij het bord.
-    this.boardElement()?.nativeElement.focus({ preventScroll: true });
+    // Gelukt: het kuiltje is leeg en uitgeschakeld, dus houd de focus bij het bord. Mislukt: de keuze
+    // staat er nog, dus terug naar het kuiltje.
+    afterNextRender(
+      () => {
+        const board = this.boardElement()?.nativeElement;
+        const target = this.selected() === pit.pit ? board?.children[pit.pit] : board;
+        (target as HTMLElement | undefined)?.focus({ preventScroll: true });
+      },
+      { injector: this.injector },
+    );
   }
 
   /** Speelt alle wachtende zetten na elkaar af. */
   private async playQueue(): Promise<void> {
     const reduced =
       typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.playback?.set(true);
     for (let event = this.feed.take(); event; event = this.feed.take()) {
       if (event.type === 'sown') {
         await this.playMove(event as SownEvent, reduced);
@@ -307,6 +334,7 @@ export class Mancala {
     this.playing.set(null);
     this.active.set(null);
     this.shown.set(null);
+    this.playback?.set(false);
   }
 
   private async playMove(event: SownEvent, reduced: boolean): Promise<void> {
@@ -353,6 +381,19 @@ export class Mancala {
         dots: Array.from({ length: Math.min(count, MAX_DOTS) }, (_, index) => index),
       };
     });
+  }
+
+  private previewText(preview: { place: number; captured: number }): string {
+    if (preview.captured > 0) {
+      return this.i18n.t('game.mancala.preview.capture', { count: preview.captured });
+    }
+    if (preview.place === this.ownStore()) {
+      return this.i18n.t('game.mancala.preview.extra');
+    }
+    const params = { pit: (preview.place % 7) + 1, name: this.otherName() };
+    return Math.floor(preview.place / 7) === this.side()
+      ? this.i18n.t('game.mancala.preview.own', params)
+      : this.i18n.t('game.mancala.preview.other', params);
   }
 
   private lastMoveText(): string {

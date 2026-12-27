@@ -1,6 +1,7 @@
 import { NgComponentOutlet } from '@angular/common';
 import { Component, Type, computed, effect, inject, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { GamePlayback } from '../../core/games/game-playback';
 import { I18n } from '../../core/i18n/i18n';
 import { LobbyApi } from '../../core/lobby/lobby-api';
 import { LobbyView } from '../../core/lobby/lobby.models';
@@ -18,6 +19,7 @@ import { AwayNotice } from './away-notice';
  */
 @Component({
   imports: [AwayNotice, ChatLauncher, NgComponentOutlet, RouterLink],
+  providers: [GamePlayback],
   selector: 'dg-game-stage',
   styleUrl: './game-stage.scss',
   host: { '[class.fill]': 'fill()' },
@@ -54,7 +56,7 @@ import { AwayNotice } from './away-notice';
         />
       </div>
 
-      @if (lobby().result || lobby().status === 'ended') {
+      @if ((lobby().result && !playback.busy()) || lobby().status === 'ended') {
         <div class="stage__actions">
           @if (lobby().me?.canManage) {
             <button class="button" type="button" (click)="rematch()">
@@ -74,6 +76,7 @@ import { AwayNotice } from './away-notice';
 export class GameStage {
   protected readonly i18n = inject(I18n);
   private readonly lobbyApi = inject(LobbyApi);
+  protected readonly playback = inject(GamePlayback);
 
   readonly lobby = input.required<LobbyView>();
   /** Een door de server bevestigde nieuwe staat; de pagina neemt hem direct over. */
@@ -123,6 +126,9 @@ export class GameStage {
 
     if (lobby.status === 'ended') {
       return this.i18n.t('stage.ended');
+    }
+    if (this.playback.busy()) {
+      return this.i18n.t('stage.playback');
     }
     if (lobby.result) {
       const winners = lobby.result.winners;

@@ -103,7 +103,7 @@ describe('Mancala', () => {
 
     await tap(2);
     expect(el.querySelector('.store--own')?.classList).toContain('pit--landing');
-    expect(message()).toBe('Je krijgt nog een beurt. Tik nog een keer op kuiltje 3 om te zaaien.');
+    expect(message()).toBe('Je krijgt nog een beurt. Tik nog een keer om te zaaien.');
     expect(submit).not.toHaveBeenCalled();
 
     await tap(2);
@@ -112,10 +112,40 @@ describe('Mancala', () => {
 
   it('slaat bij de voorspelling de bak van de ander over', async () => {
     const board = [0, 1, 1, 1, 1, 9, 0, 1, 1, 1, 1, 1, 1, 0];
-    const { tap, own } = await render(view({ board }));
+    const { tap, own, message } = await render(view({ board }));
 
     await tap(5);
     expect(own()[1].classList).toContain('pit--landing');
+    expect(message()).toBe(
+      'De laatste steen komt in jouw kuiltje 2. Tik nog een keer om te zaaien.',
+    );
+  });
+
+  it('vertelt vooraf dat je stenen slaat, en waar de laatste steen anders komt', async () => {
+    const board = [2, 0, 0, 0, 1, 4, 3, 0, 1, 0, 5, 0, 0, 2];
+    const { tap, message } = await render(view({ board }));
+
+    await tap(0);
+    expect(message()).toBe('Je pakt 6 stenen. Tik nog een keer om te zaaien.');
+    await tap(5);
+    expect(message()).toContain('De laatste steen komt in kuiltje 3 van Anna.');
+  });
+
+  it('zet de focus terug op het kuiltje als de zet niet gelukt is', async () => {
+    const { tap, own, el, set, fixture } = await render(view());
+    document.body.append(el);
+    try {
+      await tap(1);
+      await tap(1);
+      expect(document.activeElement).toBe(own()[1]);
+
+      set('submit', async () => set('view', view({ board: AFTER })));
+      await fixture.whenStable();
+      await tap(1);
+      expect(document.activeElement).toBe(el.querySelector('.board'));
+    } finally {
+      el.remove();
+    }
   });
 
   it('houdt de keuze bij het pollen, maar laat hem los als de stand verandert', async () => {
@@ -162,10 +192,73 @@ describe('Mancala', () => {
     expect(message()).toBe('Jij zaaide kuiltje 1. Je bent nog een keer.');
   });
 
+  it('speelt meerdere zetten na elkaar af, ook als er tijdens het afspelen een bij komt', async () => {
+    const { set, fixture, message, own } = await render(view());
+    vi.useFakeTimers();
+    const events = [{ seq: 1, type: 'started' }, SOWN, { ...SOWN, seq: 3, seat: 1, pit: 2 }];
+    set('events', events);
+    fixture.detectChanges();
+    expect(message()).toBe('Jij zaait kuiltje 1.');
+
+    await vi.advanceTimersByTimeAsync(500);
+    set('events', [...events, { ...SOWN, seq: 4, seat: 1, pit: 4 }]);
+    fixture.detectChanges();
+    await vi.advanceTimersByTimeAsync(2000);
+    fixture.detectChanges();
+    expect(message()).toBe('Anna zaait kuiltje 3.');
+
+    await vi.advanceTimersByTimeAsync(2300);
+    fixture.detectChanges();
+    expect(message()).toBe('Anna zaait kuiltje 5.');
+    expect(own().every((pit) => pit.disabled)).toBe(true);
+
+    await vi.advanceTimersByTimeAsync(3000);
+    fixture.detectChanges();
+    expect(own()[0].disabled).toBe(false);
+  });
+
+  it('toont bij minder beweging een zet in een keer', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    try {
+      const { set, fixture, counts } = await render(view());
+      vi.useFakeTimers();
+      set('events', [{ seq: 1, type: 'started' }, SOWN]);
+      fixture.detectChanges();
+      await vi.advanceTimersByTimeAsync(510);
+      fixture.detectChanges();
+      expect(counts('.pit--own .pit__count')).toEqual([0, 5, 5, 5, 5, 4]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('stopt met afspelen als de speler weggaat', async () => {
+    const { set, fixture } = await render(view());
+    vi.useFakeTimers();
+    set('events', [{ seq: 1, type: 'started' }, SOWN]);
+    fixture.detectChanges();
+    await vi.advanceTimersByTimeAsync(600);
+    fixture.destroy();
+    await vi.advanceTimersByTimeAsync(5000);
+
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('laat de openingszetten van de ander wel zien', async () => {
+    const { message } = await render(view({ board: AFTER }), {
+      events: [
+        { seq: 1, type: 'started' },
+        { ...SOWN, seat: 1 },
+      ],
+    });
+
+    expect(message()).toBe('Anna zaait kuiltje 1.');
+  });
+
   it('speelt de geschiedenis niet af als je midden in een spel binnenkomt', async () => {
     const { counts, message } = await render(
       view({ board: AFTER, lastMove: { ...LAST, seat: 1, captured: 5 } }),
-      { events: [{ seq: 1, type: 'started' }, SOWN] },
+      { events: [SOWN, { ...SOWN, seq: 3 }] },
     );
 
     expect(counts('.pit--own .pit__count')).toEqual([0, 5, 5, 5, 5, 4]);

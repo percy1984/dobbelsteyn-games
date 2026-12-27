@@ -54,6 +54,10 @@
     border-color: #fff;
   }
 
+  &.pit--landing {
+    border-color: #fff;
+  }
+
   &:focus-visible {
     outline: 3px solid #fff;
     outline-offset: 2px;
@@ -82,6 +86,7 @@
 .pit__count {
   min-width: 1.25rem;
   font-size: 1.125rem;
+  text-align: center;
   font-weight: 800;
 }
 
@@ -143,10 +148,6 @@
 
 // Breed genoeg: het bord ligt, met jouw kuiltjes onderaan en jouw bak rechts.
 @media (min-width: 34rem) {
-  .mancala__message {
-    min-height: 1.5em;
-  }
-
   .board {
     grid-template-columns: 4rem repeat(6, minmax(0, 1fr)) 4rem;
     grid-template-rows: repeat(2, minmax(4rem, 7rem));
@@ -201,6 +202,11 @@
 @media (min-width: 34rem) and (max-height: 30rem) {
   .mancala {
     gap: 0.25rem;
+  }
+
+  .mancala__message {
+    min-height: 1.5em;
+    font-size: 0.875rem;
   }
 
   .board {
