@@ -57,9 +57,16 @@ export class TablePlayback<T> {
     this.shown.update((table) => (table === null ? null : change(table)));
   }
 
-  /** Wacht even, zodat de speler de zet kan volgen. */
+  /**
+   * Wacht even, zodat de speler de zet kan volgen. Staat er veel in de wachtrij (bots spelen een heel
+   * spel uit als jij eruit ligt), dan gaat het sneller; de laatste zetten zijn weer goed te volgen.
+   */
   pause(ms: number): Promise<void> {
-    return this.destroyed ? Promise.resolve() : new Promise((resolve) => setTimeout(resolve, ms));
+    const pending = this.feed.pending();
+    const pace = pending > 60 ? 0.1 : pending > 30 ? 0.35 : 1;
+    return this.destroyed
+      ? Promise.resolve()
+      : new Promise((resolve) => setTimeout(resolve, ms * pace));
   }
 
   private async playQueue(): Promise<void> {

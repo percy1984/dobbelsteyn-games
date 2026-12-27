@@ -52,6 +52,19 @@ describe('TablePlayback', () => {
     expect(busy()).toBe(false);
   });
 
+  it('speelt een lange reeks sneller af, en het einde weer gewoon', async () => {
+    const { value, busy, update } = await render(1);
+    update(101);
+    await vi.advanceTimersByTimeAsync(39 * 10);
+    expect(value()).toBe(41);
+    await vi.advanceTimersByTimeAsync(30 * 35);
+    expect(value()).toBe(71);
+    await vi.advanceTimersByTimeAsync(3050);
+    expect(busy()).toBe(true);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(busy()).toBe(false);
+  });
+
   it('speelt ook af wat tijdens het afspelen binnenkomt', async () => {
     const { value, busy, update, fixture } = await render(1);
     update(3);
