@@ -33,6 +33,7 @@ export const GAME_COMPONENTS: Readonly<Record<string, () => Promise<Type<unknown
     import('./super-tic-tac-toe/super-tic-tac-toe').then((m) => m.SuperTicTacToe),
   mancala: () => import('./mancala/mancala').then((m) => m.Mancala),
   'vuur-en-ijs': () => import('./vuur-en-ijs/vuur-en-ijs').then((m) => m.VuurEnIjs),
+  'zesde-kaart': () => import('./zesde-kaart/zesde-kaart').then((m) => m.ZesdeKaart),
   nim: () => import('./nim/nim').then((m) => m.Nim),
 };
 

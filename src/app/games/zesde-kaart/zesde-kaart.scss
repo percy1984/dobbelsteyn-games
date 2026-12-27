@@ -1,0 +1,361 @@
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.zesde {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.players,
+.revealed {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.players {
+  grid-template-columns: repeat(auto-fit, minmax(3.375rem, 1fr));
+}
+
+.player {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+  padding: 0.125rem 0.25rem;
+  border: 1px solid var(--dg-border);
+  border-radius: 0.375rem;
+  line-height: 1.2;
+
+  &--me {
+    border-color: var(--dg-accent);
+    box-shadow: inset 0 0 0 1px var(--dg-accent);
+  }
+}
+
+.player__name,
+.revealed__name {
+  overflow: hidden;
+  max-width: 100%;
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player__points {
+  font-weight: 800;
+}
+
+.player__chosen {
+  position: absolute;
+  right: 0.25rem;
+  bottom: 0.125rem;
+  color: var(--dg-accent);
+  font-weight: 800;
+}
+
+.zesde__message {
+  min-height: 3em;
+  margin: 0;
+  text-align: center;
+}
+
+.rows {
+  display: grid;
+  gap: 0.25rem;
+  width: min(100%, 24rem);
+  margin-inline: auto;
+}
+
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-auto-rows: 3.5rem;
+  gap: 0.25rem;
+  border-radius: 0.5rem;
+
+  &--changed {
+    box-shadow: 0 0 0 2px var(--dg-accent);
+  }
+
+  &--picked {
+    box-shadow: 0 0 0 4px var(--dg-accent);
+  }
+}
+
+.slot--empty {
+  border: 1px dashed var(--dg-border);
+  border-radius: 0.375rem;
+}
+
+.slot--new {
+  outline: 3px solid var(--dg-accent);
+  outline-offset: -1px;
+  animation: land 250ms ease-out;
+}
+
+.row__take {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  cursor: pointer;
+
+  &:hover {
+    box-shadow: 0 0 0 3px var(--dg-accent);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--dg-focus);
+    outline-offset: 2px;
+  }
+}
+
+.hand,
+.revealed {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  width: min(100%, 24rem);
+  margin-inline: auto;
+}
+
+.hand {
+  display: grid;
+  grid-auto-rows: 4rem;
+  gap: 0.375rem 0.25rem;
+}
+
+.hand__card {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0.375rem;
+  background: none;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+  }
+
+  &:enabled:hover {
+    box-shadow: 0 0 0 2px var(--dg-accent);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--dg-focus);
+    outline-offset: 2px;
+  }
+
+  // Gekozen: omhoog en met een dikke rand, dus niet alleen aan de kleur te zien.
+  &--selected {
+    box-shadow: 0 0 0 4px var(--dg-accent);
+    transform: translateY(-0.1875rem);
+  }
+}
+
+// Terwijl iemand een rij kiest: de kaarten die nog komen klein op een regel, met je hand eronder.
+.queue {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  grid-auto-rows: 1.625rem;
+  gap: 0.125rem;
+  width: min(100%, 24rem);
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+
+  dg-number-card {
+    --number-card-points: none;
+
+    font-size: 0.6875rem;
+  }
+}
+
+.hand--waiting {
+  grid-auto-rows: 2.0625rem;
+
+  dg-number-card {
+    grid-auto-flow: column;
+    align-items: center;
+    align-content: center;
+    justify-content: center;
+    gap: 0.25rem;
+  }
+}
+
+.revealed__card {
+  display: grid;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 2.75rem auto;
+  justify-items: center;
+  min-width: 0;
+
+  // Al aangelegd: kleiner in beeld, de naam blijft gewoon leesbaar.
+  &--placed .revealed__face {
+    transform: scale(0.7);
+  }
+
+  &--current .revealed__name {
+    font-weight: 800;
+    text-decoration: underline;
+  }
+}
+
+.summary {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: center;
+
+  table {
+    width: min(100%, 24rem);
+    border-collapse: collapse;
+  }
+
+  caption {
+    padding-bottom: 0.25rem;
+    font-weight: 700;
+  }
+
+  th,
+  td {
+    padding: 0.125rem 0.5rem;
+    border-bottom: 1px solid var(--dg-border);
+    text-align: end;
+  }
+
+  th:first-child {
+    text-align: start;
+  }
+}
+
+.zesde__help {
+  summary {
+    padding-block: 0.625rem;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 3px solid var(--dg-focus);
+      outline-offset: 2px;
+    }
+  }
+
+  p {
+    margin: 0 0 0.5rem;
+  }
+}
+
+@keyframes land {
+  from {
+    transform: translateY(1rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slot--new {
+    animation: none;
+  }
+}
+
+// Laag scherm: lagere kaarten, zodat rijen en hand samen passen zonder scrollen.
+@media (max-height: 48rem) {
+  .zesde {
+    gap: 0.375rem;
+  }
+
+  .row {
+    grid-auto-rows: 2.75rem;
+  }
+
+  .hand:not(.hand--waiting) {
+    grid-auto-rows: 3rem;
+  }
+
+  // Getal en punten naast elkaar: ook tien kaarten met namen passen dan.
+  .revealed__card {
+    grid-template-rows: 1.75rem auto;
+  }
+
+  .revealed__face {
+    grid-auto-flow: column;
+    align-items: center;
+    align-content: center;
+    justify-content: center;
+    gap: 0.1875rem;
+    font-size: 0.8em;
+  }
+}
+
+// Telefoon op zijn kant: de rijen links, de rest rechts.
+@media (max-height: 30rem) and (min-width: 34rem) {
+  .zesde {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(3, auto) 1fr;
+    gap: 0.25rem 0.75rem;
+  }
+
+  .players,
+  .zesde__message,
+  .queue,
+  .hand,
+  .revealed,
+  .summary {
+    grid-column: 2;
+  }
+
+  .players {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .player__points {
+    font-size: 0.8125rem;
+  }
+
+  .zesde__message {
+    min-height: 2.5em;
+    font-size: 0.8125rem;
+    line-height: 1.25;
+  }
+
+  .rows {
+    grid-area: 1 / 1 / 5 / 2;
+    align-self: start;
+  }
+
+  .hand {
+    align-self: start;
+    row-gap: 0.25rem;
+  }
+
+  .hand--waiting {
+    grid-auto-rows: 2rem;
+  }
+
+  .hand--waiting dg-number-card {
+    gap: 0.1875rem;
+    font-size: 0.7rem;
+  }
+
+  .queue dg-number-card {
+    font-size: 0.5625rem;
+  }
+
+  .hand:not(.hand--waiting) {
+    grid-auto-rows: 2.75rem;
+  }
+
+  .zesde__help {
+    grid-column: 1 / -1;
+  }
+}
