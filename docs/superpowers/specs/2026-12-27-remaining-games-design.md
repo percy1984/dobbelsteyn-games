@@ -238,7 +238,7 @@ Penalty points: 55 = 7; other multiples of 11 = 5; multiples of 10 = 3; other mu
 - If you take all 15 points (a "pit"), you score 0 and everybody else gets 15. In the original you may also choose to have 15 taken off your own score; that is a setting.
 - 4 players: 8 cards each. 3 players: remove the 7 and 8 of diamonds, 10 cards each.
 
-**The end [P].** The game ends when somebody reaches the limit; the lowest total wins. With `countdown` on, reaching the limit is the turning point: from the next round on, penalty points are subtracted, and the first player at 0 wins. With `zero: exact` you must land on exactly 0; if you go past it, the rest is counted up again (3 minus 5 becomes 2) [C]. With `zero: past` going below 0 is also enough. If several players finish in the same round, the lowest total wins, and equal totals share the win [C].
+**The end [P].** The game ends when somebody reaches the limit; the lowest total wins. With `countdown` on, reaching the limit is the turning point: from the next round on, penalty points are subtracted, and the first player at 0 wins. With `zero: exact` you must land on exactly 0; if you go past it, the rest is counted up again (3 minus 5 becomes 2) [C]. With `zero: past` going below 0 is also enough. If several players finish in the same round, the lowest total wins, and equal totals share the win [C]. On the way down penalty points are good for you, so a pit then simply takes 15 off your own score, whatever the `pit` setting says [C, added while building].
 
 **Settings**
 

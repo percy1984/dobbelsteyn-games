@@ -17,6 +17,7 @@ import { GameEventFeed } from '../../core/games/game-event-feed';
 import { GamePlayback } from '../../core/games/game-playback';
 import { I18n } from '../../core/i18n/i18n';
 import { GameEvent, GameResult, SeatView } from '../../core/lobby/lobby.models';
+import { RoundScore, RoundSummary } from '../shared/round-summary';
 import { NumberCard, pointsOf, sumPoints } from './number-card';
 
 interface PlayedCard {
@@ -54,12 +55,6 @@ interface PlacedEvent extends GameEvent, PlayedCard {
   readonly rows: readonly (readonly number[])[];
 }
 
-interface RoundScore {
-  readonly seat: number;
-  readonly round: number;
-  readonly total: number;
-}
-
 /** Wat er tijdens het afspelen op tafel ligt; de view loopt dan al voor. */
 interface Shown {
   readonly rows: readonly (readonly number[])[];
@@ -82,7 +77,7 @@ const TAKE_MS = 1600;
  */
 @Component({
   selector: 'dg-zesde-kaart',
-  imports: [NumberCard],
+  imports: [NumberCard, RoundSummary],
   styleUrl: './zesde-kaart.scss',
   template: `
     @if (state(); as state) {
@@ -142,36 +137,14 @@ const TAKE_MS = 1600;
         </div>
 
         @if (summary(); as summary) {
-          <div class="summary">
-            <table>
-              <caption>
-                {{
-                  i18n.t('game.zesde-kaart.roundDone', { round: summary.round })
-                }}
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">{{ i18n.t('game.zesde-kaart.player') }}</th>
-                  <th scope="col">{{ i18n.t('game.zesde-kaart.thisRound') }}</th>
-                  <th scope="col">{{ i18n.t('game.zesde-kaart.total') }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (score of summary.scores; track score.seat) {
-                  <tr>
-                    <th scope="row">{{ nameOf(score.seat) }}</th>
-                    <td>{{ score.round }}</td>
-                    <td>{{ score.total }}</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-            @if (continueRound) {
-              <button #next type="button" class="button" (click)="nextRound()">
-                {{ i18n.t('game.zesde-kaart.next') }}
-              </button>
-            }
-          </div>
+          <dg-round-summary
+            class="summary"
+            [caption]="i18n.t('game.zesde-kaart.roundDone', { round: summary.round })"
+            [scores]="summary.scores"
+            [seats]="seats()"
+            [next]="continueRound !== null"
+            (proceed)="nextRound()"
+          />
         } @else if (revealed().length > 0) {
           <ul class="revealed" [attr.aria-label]="i18n.t('game.zesde-kaart.revealed')">
             @for (played of revealed(); track played.card) {
@@ -244,7 +217,6 @@ export class ZesdeKaart {
   readonly submit = input.required<(move: unknown) => Promise<void>>();
 
   private readonly board = viewChild<ElementRef<HTMLElement>>('board');
-  private readonly next = viewChild<ElementRef<HTMLElement>>('next');
   private readonly injector = inject(Injector);
   private readonly playback = inject(GamePlayback, { optional: true });
   private readonly feed = new GameEventFeed();
@@ -290,18 +262,16 @@ export class ZesdeKaart {
     const scores = this.roundScores();
     const state = this.state();
     if (scores) {
-      return { ...scores, scores: byTotal(scores.scores) };
+      return scores;
     }
     return state?.phase === 'over' && !this.shown()
       ? {
           round: state.round,
-          scores: byTotal(
-            state.players.map((player) => ({
-              seat: player.seat,
-              round: player.roundPoints,
-              total: player.points,
-            })),
-          ),
+          scores: state.players.map((player) => ({
+            seat: player.seat,
+            round: player.roundPoints,
+            total: player.points,
+          })),
         }
       : null;
   });
@@ -562,7 +532,6 @@ export class ZesdeKaart {
     await new Promise<void>((resolve) => {
       this.continueRound = resolve;
       this.roundScores.set({ round, scores: event['scores'] as readonly RoundScore[] });
-      this.focusAfterRender(() => this.next()?.nativeElement);
     });
     this.playback?.set(true);
     this.continueRound = null;
@@ -581,10 +550,6 @@ export class ZesdeKaart {
     this.lastPlaced = next.placed;
     this.shown.set(next);
   }
-}
-
-function byTotal(scores: readonly RoundScore[]): readonly RoundScore[] {
-  return [...scores].sort((a, b) => a.total - b.total);
 }
 
 function sleep(ms: number): Promise<void> {
