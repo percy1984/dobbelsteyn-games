@@ -127,6 +127,10 @@ export class LobbyPoller {
   }
 
   private setLobby(lobby: LobbyView): void {
+    // Een poll die onderweg was toen een zet al antwoord kreeg, brengt een oudere stand mee.
+    if (lobby.version < (this.lobby()?.version ?? 0)) {
+      return;
+    }
     this.lobby.set(lobby);
     this.countdownEndsAt.set(
       lobby.status === 'countdown' && lobby.countdownMs != null
@@ -145,10 +149,10 @@ export class LobbyPoller {
       return;
     }
     // Tijdens de aftelling vaker pollen, zodat het spel direct begint als de aftelling afloopt.
-    const base =
-      this.lobby()?.status === 'countdown'
-        ? Math.min(this.interval, COUNTDOWN_POLL_MS)
-        : this.interval;
+    // Een spel zonder beurten vraagt daar zelf om.
+    const lobby = this.lobby();
+    const wanted = lobby?.status === 'countdown' ? COUNTDOWN_POLL_MS : lobby?.pollMs;
+    const base = Math.min(this.interval, wanted ?? this.interval);
     const delay = Math.min(base * 2 ** Math.min(this.failures, 3), MAX_BACKOFF_MS);
     this.timer = setTimeout(() => void this.tick(), Math.max(delay, base));
   }

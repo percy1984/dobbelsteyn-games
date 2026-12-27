@@ -242,6 +242,7 @@ export const EN = {
   'start.waiting': 'Waiting for the host to start the game.',
   'countdown.label': 'The game starts in',
   'stage.unavailable': 'This game cannot be played yet.',
+  'stage.noTurns': 'You are playing at the same time',
   'stage.yourTurn': 'Your turn',
   'stage.turnOf': "It is {name}'s turn",
   'stage.playback': 'Showing the move',
@@ -908,6 +909,37 @@ export const EN = {
     'To castle, move the king two squares. Capturing en passant works too. A pawn that reaches the other side becomes a piece of your choice.',
   'game.vechtschaak.help.keys':
     'With the keyboard: move over the board with the arrow keys and choose with enter.',
+
+  'game.schaken-zonder-beurten.setting.speed': 'Speed',
+  'game.schaken-zonder-beurten.setting.speed.slow': 'Slow',
+  'game.schaken-zonder-beurten.setting.speed.normal': 'Normal',
+  'game.schaken-zonder-beurten.setting.speed.fast': 'Fast',
+  'game.schaken-zonder-beurten.resting': 'resting',
+  'game.schaken-zonder-beurten.moving': 'moving',
+  'game.schaken-zonder-beurten.begin': 'About to begin',
+  'game.schaken-zonder-beurten.waiting': 'Waiting for {name}: the clock has stopped',
+  'game.schaken-zonder-beurten.choose': 'Choose a piece, the clock is running',
+  'game.schaken-zonder-beurten.target': 'Choose where it goes',
+  'game.schaken-zonder-beurten.notReady': 'This piece has to rest a little longer',
+  'game.schaken-zonder-beurten.quiet': 'Draw in {seconds} s without a capture',
+  'game.schaken-zonder-beurten.event.captured': '{name}: {piece} captures {victim} on {to}',
+  'game.schaken-zonder-beurten.event.own': '{name}: {piece} lands on their own {victim} on {to}',
+  'game.schaken-zonder-beurten.event.left': '{name}: {piece} leaves {from}',
+  'game.schaken-zonder-beurten.event.promoted': '{name}: a pawn becomes a queen on {to}',
+  'game.schaken-zonder-beurten.end.king': 'The king of {name} was captured',
+  'game.schaken-zonder-beurten.end.bothKings': 'Draw: both kings fell at the same moment',
+  'game.schaken-zonder-beurten.end.onlyKings': 'Draw: only the kings are left',
+  'game.schaken-zonder-beurten.end.quiet': 'Draw: nothing was captured for too long',
+  'game.schaken-zonder-beurten.end.resigned': '{name} resigns',
+  'game.schaken-zonder-beurten.help': 'How does it work?',
+  'game.schaken-zonder-beurten.help.basic':
+    'There are no turns: you both move whenever you like, also with several pieces at once. A piece takes {step} s per square and a knight jumps in {jump} s. After that it has to rest for {rest} s, while the ring around it fills up.',
+  'game.schaken-zonder-beurten.help.capture':
+    'When a piece meets a standing opponent, it captures it and stops there. When two pieces collide on the way, the one that left first captures. It stops before your own piece, but a knight captures whatever it lands on, even your own. A pawn captures a standing piece only diagonally.',
+  'game.schaken-zonder-beurten.help.end':
+    'You win by capturing the king; there is no check. You may castle with a king and rook that have not moved and nothing between them. If nothing is captured for {quiet} minutes, it is a draw.',
+  'game.schaken-zonder-beurten.help.keys':
+    'Tap a piece and then a square, or drag it. To a square where your own piece still stands you can only drag. With the keyboard: arrow keys, enter to choose, and shift with enter for such an occupied square.',
 
   'game.tic-tac-toe.board': 'Tic-Tac-Toe board',
   'game.tic-tac-toe.cell': 'Row {row}, column {col}: {state}',

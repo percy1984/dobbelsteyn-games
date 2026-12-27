@@ -42,6 +42,8 @@ export const GAME_COMPONENTS: Readonly<Record<string, () => Promise<Type<unknown
   'canasta-1v1': () => import('./canasta/canasta').then((m) => m.Canasta),
   'canasta-2v2': () => import('./canasta/canasta').then((m) => m.Canasta),
   'canasta-1v1v1': () => import('./canasta/canasta').then((m) => m.Canasta),
+  'schaken-zonder-beurten': () =>
+    import('./schaken-zonder-beurten/schaken-zonder-beurten').then((m) => m.SchakenZonderBeurten),
   vechtschaak: () => import('./vechtschaak/vechtschaak').then((m) => m.Vechtschaak),
   nim: () => import('./nim/nim').then((m) => m.Nim),
 };
@@ -77,4 +79,5 @@ export const WIDE_GAMES: ReadonlySet<string> = new Set([
   'canasta-2v2',
   'canasta-1v1v1',
   'vechtschaak',
+  'schaken-zonder-beurten',
 ]);

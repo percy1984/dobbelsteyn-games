@@ -1,0 +1,236 @@
+// Het scherm van de schaakgames: balk, spelers, bord en knoppen.
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+// Het spel vult het scherm (zie `WIDE_GAMES`); het bord neemt wat overblijft.
+:host {
+  display: block;
+  block-size: 100%;
+  min-block-size: 0;
+  container-type: size;
+}
+
+.chess {
+  --size: min(100cqw, 100cqh - 10.25rem, 44rem);
+
+  display: grid;
+  grid-template-areas: 'bar' 'top' 'board' 'mine' 'actions';
+  grid-template-columns: var(--size);
+  justify-content: center;
+  gap: 0.25rem;
+}
+
+// Rechts blijft een vakje vrij voor de chatknop van het platform (zie GameStage).
+.bar {
+  display: grid;
+  grid-area: bar;
+  grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 2.75rem;
+}
+
+.bar__help {
+  block-size: 2.75rem;
+  border: 2px solid var(--dg-border);
+  border-radius: 50%;
+  background: var(--dg-surface);
+  color: var(--dg-text);
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 3px solid var(--dg-focus);
+    outline-offset: 2px;
+  }
+}
+
+.message {
+  margin: 0;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.player {
+  display: flex;
+  grid-area: top;
+  align-items: center;
+  gap: 0.375rem;
+  block-size: 1.75rem;
+  padding-inline: 0.375rem;
+  border-radius: 0.375rem;
+  font-size: 0.9375rem;
+
+  &--mine {
+    grid-area: mine;
+  }
+
+  // Aan zet: omkaderd en vet, dus niet alleen kleur.
+  &--turn {
+    box-shadow: inset 0 0 0 2px var(--dg-accent);
+    font-weight: 700;
+  }
+}
+
+.player__color {
+  flex: none;
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  border: 2px solid #6b7280;
+  border-radius: 50%;
+
+  &--w {
+    background: #fffaf0;
+  }
+
+  &--b {
+    background: #22222b;
+  }
+}
+
+.player__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player__captured {
+  display: flex;
+  flex: 1 1 0;
+  justify-content: flex-end;
+  min-inline-size: 0;
+
+  dg-chess-piece {
+    flex: 0 1 1.25rem;
+    min-inline-size: 0;
+    max-inline-size: 1.25rem;
+    block-size: 1.25rem;
+  }
+}
+
+.board {
+  position: relative;
+  grid-area: board;
+  overflow: hidden;
+  inline-size: var(--size);
+  block-size: var(--size);
+  border-radius: 0.25rem;
+
+  &:focus-visible {
+    outline: 3px solid var(--dg-focus);
+    outline-offset: 2px;
+  }
+}
+
+.squares {
+  display: grid;
+  grid-template: repeat(8, 1fr) / repeat(8, 1fr);
+  block-size: 100%;
+}
+
+.square {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: #ecd9b9;
+  cursor: pointer;
+
+  &--dark {
+    background: #a9805a;
+  }
+
+  &--last {
+    background-image: linear-gradient(rgb(240 200 30 / 0.45), rgb(240 200 30 / 0.45));
+  }
+
+  &--check {
+    background-image: radial-gradient(#d3180c 25%, transparent 75%);
+  }
+
+  &--selected {
+    box-shadow: inset 0 0 0 4px #1d4fd8;
+  }
+
+  // Waar het gekozen stuk heen mag: een stip, of een ring om een stuk dat je kunt slaan.
+  &--target::after {
+    position: absolute;
+    z-index: 2;
+    border-radius: 50%;
+    background: #1d4fd8;
+    box-shadow: 0 0 0 2px #ffffff;
+    content: '';
+    inset: 36%;
+  }
+
+  &--capture::after {
+    border: 4px solid #1d4fd8;
+    background: none;
+    inset: 5%;
+  }
+
+  &:focus-visible {
+    z-index: 3;
+    outline: 4px solid #0b0b10;
+    outline-offset: -4px;
+    box-shadow: inset 0 0 0 7px #ffffff;
+  }
+}
+
+.piece {
+  position: absolute;
+  z-index: 1;
+  inset: 0 auto auto 0;
+  inline-size: 12.5%;
+  block-size: 12.5%;
+  // `translate` en niet `transform`: zo draait en krimpt een geslagen stuk op zijn eigen plek.
+  translate: calc(var(--column) * 100%) calc(var(--row) * 100%);
+  pointer-events: none;
+}
+
+.actions {
+  display: flex;
+  grid-area: actions;
+  gap: 0.375rem;
+
+  .button {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    padding-inline: 0.5rem;
+    font-size: 0.875rem;
+  }
+
+  .button--danger {
+    background: #b3261e;
+    color: #ffffff;
+  }
+}
+
+// Telefoon op zijn kant: het bord links, de rest ernaast.
+@container (min-aspect-ratio: 5 / 4) {
+  .chess {
+    --size: min(100cqh, 60cqw, 48rem);
+
+    grid-template-areas: 'board bar' 'board top' 'board actions' 'board mine';
+    grid-template-columns: var(--size) minmax(0, 20rem);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    column-gap: 0.75rem;
+  }
+
+  .actions {
+    flex-direction: column;
+    justify-content: center;
+
+    .button {
+      flex: none;
+    }
+  }
+}

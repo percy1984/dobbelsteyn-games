@@ -74,6 +74,27 @@ describe('LobbyPoller', () => {
     expect(poller.lobby()?.version).toBe(3);
   });
 
+  it('gaat niet terug naar een oudere stand die later binnenkomt', async () => {
+    let answer: (view: LobbyView) => void = () => undefined;
+    api.poll
+      .mockResolvedValueOnce(lobby(1))
+      .mockReturnValueOnce(new Promise<LobbyView>((resolve) => (answer = resolve)));
+    poller.start('ABCD');
+    await flush(1000);
+    poller.apply(lobby(3));
+    answer(lobby(2));
+    await flush();
+    expect(poller.lobby()?.version).toBe(3);
+  });
+
+  it('pollt vaker als de game daar om vraagt', async () => {
+    api.poll.mockResolvedValue({ ...lobby(1), status: 'playing', pollMs: 250 });
+    poller.start('ABCD');
+    await flush();
+    await flush(500);
+    expect(api.poll).toHaveBeenCalledTimes(3);
+  });
+
   it('neemt een gewijzigde lobby over', async () => {
     api.poll.mockResolvedValueOnce(lobby(1)).mockResolvedValue(lobby(2));
 

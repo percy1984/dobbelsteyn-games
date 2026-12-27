@@ -148,6 +148,10 @@ export class GameStage {
         ? this.i18n.t('result.win.you')
         : this.i18n.t('result.win.other', { name: name(winner) });
     }
+    if (lobby.pollMs) {
+      // Een spel zonder beurten.
+      return this.i18n.t('stage.noTurns');
+    }
     const active = lobby.activeSeats ?? [];
     if (me !== undefined && active.includes(me)) {
       return this.i18n.t('stage.yourTurn');
