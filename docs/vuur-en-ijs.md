@@ -29,6 +29,8 @@ Gelijkspel bestaat niet: elke beurt komt er een pion bij, na 48 beurten is het b
 
 `{ "type": "move", "from": [4, 4], "to": [2, 4] }`, steeds eiland en plek.
 
+Het spel heeft geen zetlog (`EventedGame`): er is een zet per beurt en die staat als `lastMove` in de view. Moest iemand een beurt overslaan, dan staat die plaats in `skippedSeat` tot die speler weer gezet heeft.
+
 ## Bots
 
 Boven op de gedeelde foutkans (`BotErrors`):

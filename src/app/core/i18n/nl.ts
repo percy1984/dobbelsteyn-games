@@ -405,7 +405,8 @@ export const NL = {
   'game.vuur-en-ijs.confirm': 'Naar eiland {island}, plek {hole}. Tik nog een keer om te zetten.',
   'game.vuur-en-ijs.last.same': '{name} ging op eiland {island} van {hole} naar {toHole}.',
   'game.vuur-en-ijs.last.other': '{name} ging op plek {hole} van eiland {island} naar {toIsland}.',
-  'game.vuur-en-ijs.skipped': 'De ander kon niets en slaat over.',
+  'game.vuur-en-ijs.skipped.you': 'Je kon niets, dus je sloeg een beurt over.',
+  'game.vuur-en-ijs.skipped.other': '{name} kon niets en sloeg een beurt over.',
   'game.vuur-en-ijs.help': 'Hoe werkt het?',
   'game.vuur-en-ijs.help.goal':
     'Heb je op een eiland drie pionnen op een lijn of op de ring in het midden, dan is dat eiland van jou. Drie eilanden op zo een lijn of op de ring en je wint.',

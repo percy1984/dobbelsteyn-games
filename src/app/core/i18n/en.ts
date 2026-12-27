@@ -403,7 +403,8 @@ export const EN = {
   'game.vuur-en-ijs.confirm': 'To island {island}, spot {hole}. Tap again to move.',
   'game.vuur-en-ijs.last.same': '{name} moved on island {island} from {hole} to {toHole}.',
   'game.vuur-en-ijs.last.other': '{name} moved on spot {hole} from island {island} to {toIsland}.',
-  'game.vuur-en-ijs.skipped': 'The other player had no moves and is skipped.',
+  'game.vuur-en-ijs.skipped.you': 'You had no moves, so your turn was skipped.',
+  'game.vuur-en-ijs.skipped.other': '{name} had no moves and was skipped.',
   'game.vuur-en-ijs.help': 'How does it work?',
   'game.vuur-en-ijs.help.goal':
     'With three pegs on a line, or on the ring in the middle, an island is yours. Three islands on such a line or on the ring win the game.',

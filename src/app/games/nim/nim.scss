@@ -169,6 +169,54 @@
   }
 }
 
+// Telefoon op zijn kant: lagere rijen, met de regel, de laatste zet en de knop naast het bord.
+@media (max-height: 30rem) and (min-width: 34rem) {
+  .nim {
+    grid-template-columns: 20rem minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto;
+    gap: 0.25rem 0.75rem;
+  }
+
+  .nim__board,
+  .nim__board:has(.row--long) {
+    grid-area: 1 / 1 / 4 / 2;
+    gap: 0.25rem;
+    width: 100%;
+    margin-inline: 0;
+  }
+
+  .nim__rule,
+  .nim__last,
+  .nim__take {
+    grid-column: 2;
+  }
+
+  .nim__take {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .nim__help {
+    grid-column: 1 / -1;
+  }
+
+  .row--long {
+    gap: 0.25rem 0;
+  }
+
+  .match {
+    height: 2.75rem;
+  }
+
+  .match__stick {
+    height: 2rem;
+
+    &::before {
+      height: 0.875rem;
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .match__stick,
   .match--just-taken .match__stick {

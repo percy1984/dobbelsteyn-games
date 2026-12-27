@@ -30,9 +30,9 @@ export interface VuurEnIjsView {
     readonly seat: number;
     readonly from: Place;
     readonly to: Place;
-    /** De ander kon niets doen, dus deze speler is nog een keer. */
-    readonly skipped: boolean;
   } | null;
+  /** Wie een beurt moest overslaan, tot die speler weer gezet heeft. */
+  readonly skippedSeat: number | null;
 }
 
 /** De namen van de plekken, voor eilanden en voor plekken op een eiland. */
@@ -315,25 +315,30 @@ export class VuurEnIjs {
 
   /** Bijvoorbeeld "Eiland midden, van vuur. Vuur: boven, midden. IJs: geen.". */
   protected islandLabel(island: number): string {
-    const target = this.targetOn(island);
-    if (target !== null && this.myTurn()) {
-      return this.i18n.t('game.vuur-en-ijs.island.target', {
-        island: this.placeName(island),
-        hole: this.placeName(target),
-      });
-    }
     const state = this.state();
     const owner = state?.owners[island];
     const holesOf = (side: Side): string =>
       (state?.islands[island] ?? [])
         .flatMap((cell, hole) => (cell === side ? [this.placeName(hole)] : []))
         .join(', ') || this.i18n.t('game.vuur-en-ijs.none');
-    return this.i18n.t(owner ? 'game.vuur-en-ijs.island.owned' : 'game.vuur-en-ijs.island.open', {
+    const contents = this.i18n.t(
+      owner ? 'game.vuur-en-ijs.island.owned' : 'game.vuur-en-ijs.island.open',
+      {
+        island: this.placeName(island),
+        owner: owner ? this.sideName(owner) : '',
+        fire: holesOf('fire'),
+        ice: holesOf('ice'),
+      },
+    );
+    const target = this.targetOn(island);
+    if (target === null || !this.myTurn()) {
+      return contents;
+    }
+    const move = this.i18n.t('game.vuur-en-ijs.island.target', {
       island: this.placeName(island),
-      owner: owner ? this.sideName(owner) : '',
-      fire: holesOf('fire'),
-      ice: holesOf('ice'),
+      hole: this.placeName(target),
     });
+    return `${move}. ${contents}`;
   }
 
   protected holeLabel(hole: number): string {
@@ -368,7 +373,15 @@ export class VuurEnIjs {
       last.from[0] === last.to[0] ? 'game.vuur-en-ijs.last.same' : 'game.vuur-en-ijs.last.other',
       params,
     );
-    return last.skipped ? `${text} ${this.i18n.t('game.vuur-en-ijs.skipped')}` : text;
+    const skipped = this.state()?.skippedSeat ?? null;
+    if (skipped === null) {
+      return text;
+    }
+    const notice =
+      skipped === this.mySeatNo()
+        ? this.i18n.t('game.vuur-en-ijs.skipped.you')
+        : this.i18n.t('game.vuur-en-ijs.skipped.other', { name: this.nameOf(skipped) });
+    return `${text} ${notice}`;
   }
 
   private nameOf(seatNo: number): string {

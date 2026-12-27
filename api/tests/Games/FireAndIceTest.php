@@ -146,7 +146,7 @@ final class FireAndIceTest extends GameContractTestCase
         $this->assertSame(['winners' => [3]], $this->game()->outcome($state));
         $this->assertSame([0, 1, 3], $this->game()->view($state, 7)['line']);
         $this->assertSame([], $this->game()->activeSeats($state));
-        $this->assertFalse($state['lastMove']['skipped']);
+        $this->assertNull($state['skipped']);
         $this->expectException(InvalidMove::class);
         $this->move($state, [6, 0], [6, 1]);
     }
@@ -159,15 +159,22 @@ final class FireAndIceTest extends GameContractTestCase
         $this->assertSame(['winners' => [7]], $this->game()->outcome($state));
     }
 
-    public function testAPlayerWithoutMovesIsSkipped(): void
+    public function testASkippedTurnStaysVisibleUntilThatPlayerMoves(): void
     {
-        // Na de zet heeft ijs alleen pionnen op een vol eiland, en die plekken zijn op alle eilanden bezet.
+        // Na de zet staat de enige pion van ijs op een vol eiland, en is die plek op alle eilanden bezet.
+        // De eigenaren staan leeg: het gaat hier om het overslaan, niet om wie er zou winnen.
         $state = $this->position([0 => '0.00000', 1 => '000000.', 2 => '000000.', 3 => '000000.', 4 => '000000.', 5 => '000000.', 6 => '000000.']);
-        // Alleen de rekenregel telt hier: deze stelling komt in een echt spel niet voor.
-        $next = FireAndIce::play($state, 0, 1);
+        $state = $this->move([...$state, 'owners' => '.......'], [0, 0], [0, 1]);
 
-        $this->assertSame('1', $next['cells'][0]);
-        $this->assertSame(0, $next['turn']);
+        $this->assertSame('1', $state['cells'][0]);
+        $this->assertSame([3], $this->game()->activeSeats($state));
+        $this->assertSame(7, $this->game()->view($state, 7)['skippedSeat']);
+
+        // Zet vuur nog een keer, dan blijft de melding staan; zet ijs zelf, dan verdwijnt hij.
+        $begin = [...$this->begin(), 'skipped' => 7];
+        $afterFire = $this->move($begin, [4, 4], [4, 0]);
+        $this->assertSame(7, $this->game()->view($afterFire, 7)['skippedSeat']);
+        $this->assertNull($this->game()->view($this->move($afterFire, [4, 4], [4, 1]), 7)['skippedSeat']);
     }
 
     public function testRandomGamesAlwaysEndWithOneWinner(): void

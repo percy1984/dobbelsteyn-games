@@ -10,7 +10,8 @@ use InvalidArgumentException;
  * Vuur en IJs voor twee spelers, zie docs/vuur-en-ijs.md.
  *
  * Staat: ['players' => [vuur, ijs] (plaatsnummers), 'cells' => 49 tekens, 'owners' => 7 tekens,
- *         'turn' => 0|1, 'lastMove' => null|array]
+ *         'turn' => 0|1, 'lastMove' => null|array, 'skipped' => null|int]
+ * 'skipped' is de plaats die een beurt moest overslaan, tot die speler weer gezet heeft.
  * '0' is vuur, '1' is ijs, '.' is leeg. Plek h van eiland i staat op i * 7 + h. Zowel de eilanden als de
  * plekken op een eiland liggen in dezelfde driehoek:
  *
@@ -92,6 +93,7 @@ final class FireAndIce implements Game
             'owners' => str_repeat('.', 7),
             'turn' => 0,
             'lastMove' => null,
+            'skipped' => null,
         ];
     }
 
@@ -113,6 +115,7 @@ final class FireAndIce implements Game
             'winnerSeat' => $winner === null ? null : $state['players'][$winner],
             'line' => self::line($state['owners']),
             'lastMove' => $state['lastMove'],
+            'skippedSeat' => $state['skipped'],
         ];
     }
 
@@ -145,13 +148,13 @@ final class FireAndIce implements Game
         }
 
         $next = self::play($state, $from, $to);
-        $next['lastMove'] = [
-            'seat' => $seatNo,
-            'from' => $move['from'],
-            'to' => $move['to'],
+        $next['lastMove'] = ['seat' => $seatNo, 'from' => $move['from'], 'to' => $move['to']];
+        if (self::winner($next['owners']) === null && $next['turn'] === $state['turn']) {
             // De ander kon niets, dus dezelfde speler is nog een keer.
-            'skipped' => self::winner($next['owners']) === null && $next['turn'] === $state['turn'],
-        ];
+            $next['skipped'] = $state['players'][1 - $state['turn']];
+        } elseif ($state['skipped'] === $seatNo) {
+            $next['skipped'] = null;
+        }
 
         return $next;
     }

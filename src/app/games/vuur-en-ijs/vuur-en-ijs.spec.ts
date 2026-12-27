@@ -36,6 +36,7 @@ function view(overrides: Partial<VuurEnIjsView> = {}): VuurEnIjsView {
     winnerSeat: null,
     line: null,
     lastMove: null,
+    skippedSeat: null,
     ...overrides,
   };
 }
@@ -116,7 +117,7 @@ describe('VuurEnIjs', () => {
     // Op eiland 2 is de plek boven al bezet.
     expect(targets()).toEqual(['0', '1', '3', '5', '6']);
     expect(islandButtons()[1].getAttribute('aria-label')).toBe(
-      'Zet naar eiland linksboven, plek boven',
+      'Zet naar eiland linksboven, plek boven. Eiland linksboven, van niemand. Vuur: geen. IJs: geen.',
     );
     await tapIsland(1);
     await tapIsland(3);
@@ -149,7 +150,7 @@ describe('VuurEnIjs', () => {
 
   it('laat buiten je beurt wel kijken maar niet zetten', async () => {
     const { holes, tapIsland, islandButtons, message } = await render(
-      view({ lastMove: { seat: 0, from: [4, 4], to: [2, 4], skipped: false } }),
+      view({ lastMove: { seat: 0, from: [4, 4], to: [2, 4] } }),
       { activeSeats: [1] },
     );
 
@@ -163,7 +164,7 @@ describe('VuurEnIjs', () => {
     const { message } = await render(
       view({
         islands: islands({ 4: '....I..', 2: '....V..' }),
-        lastMove: { seat: 1, from: [4, 0], to: [4, 4], skipped: false },
+        lastMove: { seat: 1, from: [4, 0], to: [4, 4] },
       }),
     );
 
@@ -205,13 +206,14 @@ describe('VuurEnIjs', () => {
     }
   });
 
-  it('meldt een overgeslagen beurt, ook in het Engels', async () => {
-    const { message } = await render(
-      view({ lastMove: { seat: 0, from: [4, 1], to: [4, 0], skipped: true } }),
-      { lang: 'en' },
-    );
+  it('meldt wie een beurt moest overslaan', async () => {
+    const lastMove = { seat: 0, from: [4, 1], to: [4, 0] } as const;
+    const other = await render(view({ lastMove, skippedSeat: 1 }), { lang: 'en' });
+    expect(other.message()).toContain('Anna had no moves and was skipped.');
 
-    expect(message()).toContain('The other player had no moves and is skipped.');
+    TestBed.resetTestingModule();
+    const mine = await render(view({ lastMove, skippedSeat: 0 }));
+    expect(mine.message()).toContain('Je kon niets, dus je sloeg een beurt over.');
   });
 
   it('is bruikbaar zonder spelstaat (bijvoorbeeld net voor het begin)', async () => {
