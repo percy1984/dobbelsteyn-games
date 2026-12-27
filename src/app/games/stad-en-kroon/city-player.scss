@@ -1,0 +1,97 @@
+@use './city-colors';
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.player {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 0.125rem;
+  width: 100%;
+  min-height: 3.5rem;
+  block-size: 100%;
+  padding: 0.125rem 0.25rem;
+  border: 1px solid var(--dg-border);
+  border-radius: 0.5rem;
+  background: var(--dg-surface);
+  color: var(--dg-text);
+  font: inherit;
+  line-height: 1.3;
+  text-align: start;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 3px solid var(--dg-focus);
+    outline-offset: 1px;
+  }
+
+  // Aan de beurt: dikke rand en vet, dus niet alleen kleur.
+  &--turn {
+    border-color: var(--dg-accent);
+    box-shadow: inset 0 0 0 2px var(--dg-accent);
+
+    .player__name {
+      font-weight: 700;
+    }
+  }
+
+  &--me .player__name {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+}
+
+.player__head {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  font-size: 0.8125rem;
+}
+
+.player__name {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player__count,
+.player__role {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.0625rem;
+  font-weight: 700;
+}
+
+.player__role {
+  padding-inline: 0.125rem;
+  border-radius: 0.1875rem;
+  background: var(--dg-text);
+  color: var(--dg-surface);
+}
+
+.player__city {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0.125rem;
+  border-radius: 0.1875rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.player--me .chip {
+  padding: 0.0625rem 0.25rem;
+  font-size: 0.875rem;
+}

@@ -40,6 +40,7 @@ final class GameRegistry
             new Canasta('2v2'),
             new BattleChess(),
             new LiveChess(),
+            new CityCrown(),
         ]);
     }
 

@@ -9,7 +9,7 @@ describe('playableGameGuard', () => {
   }
 
   it('stuurt een onbekende of nog niet speelbare game terug naar het overzicht', () => {
-    for (const slug of ['bestaat-niet', 'stad-en-kroon']) {
+    for (const slug of ['bestaat-niet', 'pandatuin']) {
       const result = run(slug);
       expect(TestBed.inject(Router).serializeUrl(result as never)).toBe('/');
     }
