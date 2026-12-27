@@ -36,6 +36,7 @@ export const GAME_COMPONENTS: Readonly<Record<string, () => Promise<Type<unknown
   'zesde-kaart': () => import('./zesde-kaart/zesde-kaart').then((m) => m.ZesdeKaart),
   'klein-hartenjagen': () =>
     import('./klein-hartenjagen/klein-hartenjagen').then((m) => m.KleinHartenjagen),
+  hofpost: () => import('./hofpost/hofpost').then((m) => m.Hofpost),
   nim: () => import('./nim/nim').then((m) => m.Nim),
 };
 

@@ -25,7 +25,7 @@ export const GAMES: readonly GameInfo[] = [
   { slug: 'canasta-2v2', playable: false },
   { slug: 'canasta-1v1v1', playable: false },
   { slug: 'drie-op-een-rij', playable: true },
-  { slug: 'hofpost', playable: false },
+  { slug: 'hofpost', playable: true, image: 'images/games/hofpost.svg' },
   { slug: 'stad-en-kroon', playable: false },
   { slug: 'pandatuin', playable: false },
   { slug: 'vuur-en-ijs', playable: true, image: 'images/games/vuur-en-ijs.svg' },

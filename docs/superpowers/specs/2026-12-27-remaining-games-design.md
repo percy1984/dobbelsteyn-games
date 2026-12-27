@@ -282,13 +282,13 @@ One card is set aside face down each round; with 2 players another three face up
 
 **Details [C]:** if everybody else is protected, the card has no effect (the Prince then has to target yourself). With an empty deck the Prince's target takes the card that was set aside. The round winner starts the next round. An equal highest card gives both a token.
 
-**Settings:** `edition` (`16-cards`, `21-cards`; default `16-cards` [P], for 2-4 players, with 5 Guards, no Spy and no Chancellor, and each of the top three cards one value lower), `tokens` (`standard`, `short` = two fewer). Starting `16-cards` with more than 4 players must be refused with a clear message; the contract only knows a fixed maximum, so this is a small addition to the start check.
+**Settings:** `edition` (`16-cards`, `21-cards`; default `16-cards` [P], for 2-4 players, with 5 Guards, no Spy and no Chancellor, and each of the top three cards one value lower), `tokens` (`standard`, `short` = two fewer). The maximum number of players follows the edition (`PlayerLimits`): the lobby holds at most 4 players with `16-cards`, and switching back to it with more players is refused with a clear message.
 
 **Moves:** `{type: 'play', card, target?, guess?}`, `{type: 'keep', card, bottom: [a, b]}`.
 
 **Private information:** the result of Priest, Baron and King goes in `view()` as `knownCards`, and stays there as long as the player can still know it.
 
-**Bots.** Levels 1-2: random legal, never the Princess. Levels 3-5: Guard guesses the card with the most unseen copies. Levels 6-8: remembers what it has seen, removes impossible cards. Levels 9-10: keeps probabilities per opponent, updated by what they played and by forced Countess plays.
+**Bots.** Levels 1-2: random legal, never the Princess. Levels 3-5: Guard guesses the card with the most unseen copies. Levels 6-8: remembers what it has seen, removes impossible cards. Levels 9-10: deal the unknown cards at random 60 and 200 times (within a time limit) and play the round out [C, changed while building].
 
 **UI.** Two large cards at the bottom with the effect written on them. Played cards remain visible per player, because that is how you deduce. Choose a card, then a player, then possibly a guess, then confirm.
 

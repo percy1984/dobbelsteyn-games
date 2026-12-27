@@ -32,6 +32,7 @@ final class GameRegistry
             new FireAndIce(),
             new SixthCard(),
             new SmallHearts(),
+            new CourtMail(),
         ]);
     }
 
