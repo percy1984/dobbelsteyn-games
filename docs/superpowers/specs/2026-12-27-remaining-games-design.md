@@ -119,6 +119,7 @@ Shared part: `api/src/Games/Search/`, a small alpha-beta search used by Mancala,
 | Key | Choices | Default |
 | --- | --- | --- |
 | `rows` [P] | `15` (one row), `7-5-3` | `7-5-3` |
+| `max` (per turn) [P, added after playing] | `3`, `free` (three rows only) | `3` |
 | `last` (whoever takes the last match) [P] | `loses`, `wins` | `loses` |
 | `starter` [P] | `random`, `first`, `second` | `random` |
 

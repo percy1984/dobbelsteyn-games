@@ -16,14 +16,10 @@ use InvalidArgumentException;
  */
 final class Nim implements Game
 {
-    /**
-     * Per opstelling de rijen en het maximum per beurt. Met één rij is een maximum nodig: anders wint
-     * de beginner altijd in één zet.
-     */
-    private const LAYOUTS = [
-        '7-5-3' => ['rows' => [7, 5, 3], 'maxTake' => null],
-        '15' => ['rows' => [15], 'maxTake' => 3],
-    ];
+    private const LAYOUTS = ['7-5-3' => [7, 5, 3], '15' => [15]];
+
+    /** Het maximum per beurt, tenzij `max` op `free` staat. */
+    private const MAX_TAKE = 3;
 
     /** Tot en met dit niveau ziet de bot alleen een zet die meteen wint. */
     private const LAST_NAIVE_LEVEL = 3;
@@ -48,6 +44,7 @@ final class Nim implements Game
         return [
             // Bewust uitgeschreven: PHP maakt van de sleutel '15' een getal.
             ['key' => 'rows', 'type' => 'choice', 'default' => '7-5-3', 'choices' => ['7-5-3', '15']],
+            ['key' => 'max', 'type' => 'choice', 'default' => '3', 'choices' => ['3', 'free']],
             ['key' => 'last', 'type' => 'choice', 'default' => 'loses', 'choices' => ['loses', 'wins']],
             ['key' => 'starter', 'type' => 'choice', 'default' => 'random', 'choices' => ['random', 'first', 'second']],
         ];
@@ -74,13 +71,14 @@ final class Nim implements Game
         }
 
         $settings = $this->normalizeSettings($settings);
-        $layout = self::LAYOUTS[$settings['rows']];
+        $rows = self::LAYOUTS[$settings['rows']];
 
         return [
             'players' => array_values($seatNos),
-            'startRows' => $layout['rows'],
-            'rows' => $layout['rows'],
-            'maxTake' => $layout['maxTake'],
+            'startRows' => $rows,
+            'rows' => $rows,
+            // Met één rij geldt het maximum altijd: anders wint de beginner in één zet.
+            'maxTake' => $settings['max'] === 'free' && count($rows) > 1 ? null : self::MAX_TAKE,
             'last' => $settings['last'],
             'turn' => match ($settings['starter']) {
                 'first' => 0,
