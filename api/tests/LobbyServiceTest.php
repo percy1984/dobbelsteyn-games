@@ -66,7 +66,7 @@ final class LobbyServiceTest extends DbTestCase
 
     public function testCreateRejectsBadInput(): void
     {
-        $this->assertApiError(404, fn () => $this->lobbies->create('mancala', 'Percy', false, null));
+        $this->assertApiError(404, fn () => $this->lobbies->create('bestaat-niet', 'Percy', false, null));
         $this->assertApiError(422, fn () => $this->lobbies->create('tic-tac-toe', '', false, null));
         $this->assertApiError(422, fn () => $this->lobbies->create('tic-tac-toe', 'Percy', true, 'abc'));
     }
@@ -357,7 +357,7 @@ final class LobbyServiceTest extends DbTestCase
 
     public function testListRejectsAnUnknownGame(): void
     {
-        $this->assertApiError(404, fn () => $this->lobbies->listForGame('mancala'));
+        $this->assertApiError(404, fn () => $this->lobbies->listForGame('bestaat-niet'));
         $this->assertApiError(404, fn () => $this->lobbies->listForGame(''));
     }
 
