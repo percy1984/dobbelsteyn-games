@@ -16,7 +16,7 @@ export const GAMES: readonly GameInfo[] = [
   { slug: 'mancala', playable: false },
   { slug: 'nim', playable: true, image: 'images/games/nim.svg' },
   { slug: 'tic-tac-toe', playable: true },
-  { slug: 'super-tic-tac-toe', playable: false },
+  { slug: 'super-tic-tac-toe', playable: true, image: 'images/games/super-tic-tac-toe.svg' },
   { slug: 'zesde-kaart', playable: false },
   { slug: '31-en', playable: true, image: 'images/games/31-en.webp' },
   { slug: 'blufpoker', playable: false },

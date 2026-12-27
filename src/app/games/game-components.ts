@@ -29,6 +29,8 @@ export interface GameComponentInputs {
 export const GAME_COMPONENTS: Readonly<Record<string, () => Promise<Type<unknown>>>> = {
   'tic-tac-toe': () => import('./tic-tac-toe/tic-tac-toe').then((m) => m.TicTacToe),
   '31-en': () => import('./thirty-one/thirty-one').then((m) => m.ThirtyOne),
+  'super-tic-tac-toe': () =>
+    import('./super-tic-tac-toe/super-tic-tac-toe').then((m) => m.SuperTicTacToe),
   nim: () => import('./nim/nim').then((m) => m.Nim),
 };
 
