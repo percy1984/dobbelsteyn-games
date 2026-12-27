@@ -852,7 +852,7 @@ export const NL = {
   'game.canasta.help.meld':
     'Een combinatie is minstens drie kaarten van dezelfde rang, met minstens twee echte en hooguit drie wilde (tweeën en jokers). Zeven of meer is een canasta. Je eerste combinaties van een ronde moeten samen 60 punten zijn, 90 vanaf 1500, 120 vanaf 3000, of 15 als je onder nul staat.',
   'game.canasta.help.pile':
-    'De stapel pak je alleen als je de bovenste kaart meteen neerlegt: met twee echte kaarten van die rang uit je hand, of bij een combinatie die je al hebt liggen. Een joker of twee telt daarvoor niet mee. Zit er een wilde kaart in de stapel, dan kan het alleen met twee echte kaarten. Een zwarte drie of een wilde kaart bovenop houdt de stapel een beurt dicht.',
+    'De stapel pak je alleen als je de bovenste kaart meteen neerlegt: met twee echte kaarten van die rang uit je hand, of bij een combinatie die je al hebt liggen. Een joker of twee telt daarvoor niet mee. Zit er een wilde kaart in de stapel, dan kan het alleen met twee echte kaarten. Een drie, rood of zwart, zet zichzelf en alles eronder vast: je pakt alleen wat erboven ligt. Een wilde kaart bovenop houdt de stapel een beurt dicht.',
   'game.canasta.help.red':
     'Een rode drie levert 100 punten en twee extra kaarten op; de vierde van je partij 500 punten. Je gooit die beurt niets meer weg. Alles wat eronder ligt zit vast.',
   'game.canasta.help.shuffled':

@@ -438,7 +438,7 @@ final class CanastaBot
             if (CanastaRules::isWild($card)) {
                 $cost = 90.0 + ($card === CanastaRules::JOKER ? 30 : 0);
             } elseif ($card[1] === '3' && !$this->shuffled) {
-                // Een zwarte drie blokkeert de volgende: bewaar hem voor een stapel die de moeite waard is.
+                // Onder een zwarte drie zit alles vast: bewaar hem voor een stapel die de moeite waard is.
                 $cost = $pile >= 4 ? 0.0 : 14.0;
             } else {
                 $cost = [1 => 0.0, 2 => 22.0][$own[$rank]] ?? 40.0;

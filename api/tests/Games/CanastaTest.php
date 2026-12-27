@@ -275,8 +275,32 @@ final class CanastaTest extends GameContractTestCase
         foreach ([['CA', 'S3'], ['CA', 'H3'], ['CA', 'D2'], ['CA', 'XX'], []] as $pile) {
             $this->assertSame([], Canasta::takeOptions($this->state([...$base, 'pile' => $pile])));
         }
-        // Een zwarte drie blokkeert alleen zolang hij boven ligt.
-        $this->assertCount(1, Canasta::takeOptions($this->state([...$base, 'pile' => ['S3', 'CA']])));
+    }
+
+    public function testABlackThreeLocksEverythingUnderneathJustLikeARedOne(): void
+    {
+        foreach (['S3', 'C3', 'H3', 'D3'] as $three) {
+            $state = $this->state([
+                'phase' => 'draw',
+                'pile' => ['S9', 'DK', $three, 'S7', 'C8'],
+                'hands' => [['S8', 'H8', 'S6', 'HJ'], ['S9']],
+                'melds' => [['Q' => ['SQ', 'HQ', 'DQ']], []],
+            ]);
+            $pile = (new Canasta('1v1'))->view($state, 0)['pile'];
+            $this->assertSame(['C8', 2, 3, $three], [$pile['top'], $pile['reachable'], $pile['blocked'], $pile['barrier']]);
+
+            $step = $this->step($state, ['type' => 'takePile', 'cards' => ['S8', 'H8']]);
+            $this->assertSame(['S6', 'S7', 'HJ'], $step->state['hands'][0]);
+            $this->assertSame(['S9', 'DK', $three], $step->state['pile'], 'De drie en alles eronder blijven liggen.');
+
+            // Alleen de 8 boven de drie: die kaart, en een van de stok.
+            $one = $this->step([...$state, 'pile' => ['S9', $three, 'C8'], 'stock' => ['DT']], ['type' => 'takePile', 'cards' => ['S8', 'H8']]);
+            $this->assertSame(['S6', 'DT', 'HJ'], $one->state['hands'][0]);
+            $this->assertSame(['S9', $three], $one->state['pile']);
+
+            // Een wilde kaart onder de drie doet niet meer mee.
+            $this->assertFalse(Canasta::isFrozen([...$state, 'pile' => ['XX', $three, 'C8']], 0));
+        }
     }
 
     public function testRedThreeIsABarrierInThePile(): void

@@ -90,6 +90,8 @@ interface Table {
   readonly barrier: string | null;
   readonly players: readonly PlayerView[];
   readonly sides: readonly SideView[];
+  /** Na het schudden houdt een drie niets meer vast. */
+  readonly shuffled: boolean;
   /** Je eigen kaarten; die van de server lopen al voor. */
   readonly hand: readonly string[];
 }
@@ -441,6 +443,7 @@ export class Canasta {
       barrier: state?.pile.barrier ?? null,
       players: state?.players ?? [],
       sides: state?.sides ?? [],
+      shuffled: state?.shuffled ?? false,
       hand: state?.hand ?? [],
     };
   });
@@ -1016,10 +1019,11 @@ export class Canasta {
     switch (event.type) {
       case 'dealt': {
         const pile = event['pile'] as readonly string[];
-        const barrier = Math.max(pile.lastIndexOf('H3'), pile.lastIndexOf('D3'));
+        const barrier = pile.map((card) => card[1]).lastIndexOf('3');
         const starter = event['starter'] as number;
         update((table) => ({
           round: event['round'] as number,
+          shuffled: false,
           seat: starter,
           stock: 108 - table.players.length * 13 - pile.length,
           top: pile.at(-1) ?? null,
@@ -1040,6 +1044,7 @@ export class Canasta {
           return {
             // Wat er nog lag wordt ook gepakt en gaat er zo meteen in `drew` af.
             stock: table.stock + count,
+            shuffled: true,
             top: kept ? table.barrier : null,
             reachable: kept,
             blocked: 0,
@@ -1083,8 +1088,10 @@ export class Canasta {
         update((table) => ({
           seat,
           players: cards(table, -1),
-          top: card,
-          reachable: table.reachable + 1,
+          // Een zwarte drie zet alles vast, ook zichzelf.
+          ...(card[1] === '3' && !table.shuffled
+            ? { blocked: table.blocked + table.reachable + 1, reachable: 0, barrier: card }
+            : { top: card, reachable: table.reachable + 1 }),
         }));
         break;
       }

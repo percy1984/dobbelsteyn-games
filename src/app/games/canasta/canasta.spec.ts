@@ -413,6 +413,29 @@ describe('Canasta', () => {
     expect(labels()).toEqual(['schoppen heer', 'harten heer']);
   });
 
+  it('zet bij een zwarte drie alles eronder vast, behalve na het schudden', async () => {
+    const pile = { top: 'C9', reachable: 2, blocked: 0, barrier: null, frozen: false };
+    const counts = (el: HTMLElement) => el.querySelectorAll('.stack__count')[1].textContent;
+    const events = [
+      { type: 'discarded', seat: 1, card: 'S3' },
+      { type: 'discarded', seat: 0, card: 'D8' },
+    ];
+    const normal = await render(view({ phase: 'draw', turnSeat: 1, pile }), [1]);
+    normal.play(view({ phase: 'draw', turnSeat: 1, pile }), ...events);
+    expect(counts(normal.el)).toBe('stapel: 0, 3 vast');
+    expect(normal.el.querySelector('.stack__barrier')).not.toBeNull();
+    await normal.advance(900);
+    expect(counts(normal.el)).toBe('stapel: 1, 3 vast');
+
+    vi.useRealTimers();
+    TestBed.resetTestingModule();
+    const shuffled = await render(view({ phase: 'draw', turnSeat: 1, pile, shuffled: true }), [1]);
+    shuffled.play(view({ phase: 'draw', turnSeat: 1, pile, shuffled: true }), ...events);
+    expect(shuffled.el.querySelector('.stack__barrier')).toBeNull();
+    expect(counts(shuffled.el)).toContain('3');
+    expect(counts(shuffled.el)).not.toContain('vast');
+  });
+
   it('houdt je keuze vast als er alleen een nieuwe poll binnenkomt', async () => {
     const { tap, set, fixture, all } = await render(view());
     await tap('vrouw', 2);

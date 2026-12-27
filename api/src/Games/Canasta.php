@@ -259,7 +259,7 @@ final class Canasta implements EventedGame
     }
 
     /**
-     * De kaarten boven de bovenste rode drie. Na het schudden houdt een drie niets meer tegen.
+     * De kaarten boven de bovenste drie, rood of zwart: wat daaronder ligt zit vast. Na het schudden houdt een drie niets meer tegen.
      *
      * @param array<string, mixed> $state
      * @return list<string>
@@ -268,7 +268,7 @@ final class Canasta implements EventedGame
     {
         $cards = [];
         foreach (array_reverse($state['pile']) as $card) {
-            if (CanastaRules::isRedThree($card) && !self::isShuffled($state)) {
+            if ($card[1] === '3' && !self::isShuffled($state)) {
                 break;
             }
             array_unshift($cards, $card);
