@@ -101,8 +101,7 @@ const PIT_MS = 2200;
                 {{ player.points }}
                 <span class="player__round" aria-hidden="true">{{ player.round }}</span>
               </span>
-              <dg-card-back-fan [count]="player.cards" [standard]="true" />
-              <span class="sr-only">{{ i18n.t('cards.inHand', { count: player.cards }) }}</span>
+              <dg-card-back-fan [count]="player.cards" />
               <span class="sr-only">{{
                 i18n.t('game.klein-hartenjagen.thisRound', { points: player.signed })
               }}</span>

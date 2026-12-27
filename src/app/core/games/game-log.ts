@@ -1,4 +1,4 @@
-import { Injectable, effect, inject, signal, untracked } from '@angular/core';
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { GameEvent } from '../lobby/lobby.models';
 
 /** Een regel in het log: wat er gebeurde en wanneer (ms, de tijd van de server). */
@@ -6,6 +6,13 @@ export interface LogEntry {
   readonly seq: number;
   readonly time: number;
   readonly text: string;
+}
+
+/** Zo staat een gebeurtenis in de opslag: zonder tekst, zodat het log meegaat met een andere taal. */
+interface StoredEntry {
+  readonly seq: number;
+  readonly time: number;
+  readonly event: GameEvent;
 }
 
 const MAX_ENTRIES = 1000;
@@ -18,9 +25,17 @@ const MAX_ENTRIES = 1000;
 @Injectable()
 export class GameLog {
   private readonly key = signal<string | null>(null);
-  private readonly list = signal<readonly LogEntry[]>([]);
-  /** Oudste eerst. */
-  readonly entries = this.list.asReadonly();
+  private readonly list = signal<readonly StoredEntry[]>([]);
+  private readonly describe = signal<((event: GameEvent) => string) | null>(null);
+  /** Oudste eerst, in de taal van nu. Gebeurtenissen zonder tekst staan er niet bij. */
+  readonly entries = computed<readonly LogEntry[]>(() => {
+    const describe = this.describe();
+    return describe
+      ? this.list()
+          .map(({ seq, time, event }) => ({ seq, time, text: describe(event) }))
+          .filter((entry) => entry.text !== '')
+      : [];
+  });
 
   constructor() {
     effect(() => {
@@ -46,11 +61,13 @@ export class GameLog {
     this.key.set(key);
   }
 
-  /** Voegt een melding toe. Dezelfde gebeurtenis komt er maar een keer in; een nieuw spel begint leeg. */
-  record(event: GameEvent, text: string): void {
-    if (!text) {
-      return;
-    }
+  /** De game die de teksten levert. */
+  describeWith(describe: (event: GameEvent) => string): void {
+    this.describe.set(describe);
+  }
+
+  /** Voegt een gebeurtenis toe. Dezelfde komt er maar een keer in; een nieuw spel begint leeg. */
+  record(event: GameEvent): void {
     const { seq } = event;
     const time = typeof event['time'] === 'number' ? event['time'] : Date.now();
     this.list.update((list) => {
@@ -61,7 +78,7 @@ export class GameLog {
       const last = list.at(-1);
       // Het volgnummer begint opnieuw: een nieuw spel in dezelfde lobby.
       const restarted = known || (last && seq < last.seq && time > last.time);
-      return [...(restarted ? [] : list), { seq, time, text }]
+      return [...(restarted ? [] : list), { seq, time, event }]
         .sort((a, b) => a.seq - b.seq)
         .slice(-MAX_ENTRIES);
     });
@@ -75,13 +92,14 @@ export class GameLog {
  */
 export function logEvents(describe: (event: GameEvent) => string): (event: GameEvent) => void {
   const log = inject(GameLog, { optional: true });
-  return (event) => log?.record(event, describe(event));
+  log?.describeWith(describe);
+  return (event) => log?.record(event);
 }
 
-function read(key: string): readonly LogEntry[] {
+function read(key: string): readonly StoredEntry[] {
   try {
     const value: unknown = JSON.parse(sessionStorage.getItem(key) ?? '[]');
-    return Array.isArray(value) ? (value as LogEntry[]) : [];
+    return Array.isArray(value) ? (value as StoredEntry[]) : [];
   } catch {
     return [];
   }

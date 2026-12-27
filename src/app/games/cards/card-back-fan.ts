@@ -1,4 +1,5 @@
 import { Component, computed, inject, input } from '@angular/core';
+import { I18n } from '../../core/i18n/i18n';
 import { CardPreferences } from './card-preferences';
 
 /** Meer kaarten tekenen maakt de waaier niet duidelijker; het getal ernaast klopt altijd. */
@@ -7,12 +8,11 @@ const MAX_TURN = 7;
 const MAX_SPREAD = 50;
 
 /**
- * De dichte hand van een speler: een kleine waaier van achterkanten, met het aantal. Alleen beeld; zet het
- * aantal voor schermlezers er zelf bij. Maten: `--back` (kaartbreedte) en `--fan` (hoogste breedte).
+ * De dichte hand van een speler: een kleine waaier van achterkanten, met het aantal. Schermlezers horen
+ * altijd hoeveel kaarten het zijn. Maten: `--back` (kaartbreedte) en `--fan` (hoogste breedte).
  */
 @Component({
   selector: 'dg-card-back-fan',
-  host: { 'aria-hidden': 'true' },
   styles: `
     :host {
       display: inline-flex;
@@ -21,6 +21,15 @@ const MAX_SPREAD = 50;
       font-size: 0.75rem;
       font-weight: 700;
       line-height: 1;
+    }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
     .fan {
       --step: min(var(--back, 1rem) * 0.4, var(--fan, 3.5rem) / var(--gaps));
@@ -48,9 +57,13 @@ const MAX_SPREAD = 50;
     }
   `,
   template: `
+    <span class="sr-only">{{
+      i18n.t(count() === 1 ? 'cards.inHand.one' : 'cards.inHand', { count: count() })
+    }}</span>
     @if (count() > 0) {
       <span
         class="fan"
+        aria-hidden="true"
         [style.--gaps]="shape().gaps"
         [style.--turn]="shape().turn + 'deg'"
         [style.--bend]="shape().bend"
@@ -61,22 +74,25 @@ const MAX_SPREAD = 50;
       </span>
     }
     @if (showCount()) {
-      <span class="count">{{ count() }}</span>
+      <span class="count" aria-hidden="true">{{ count() }}</span>
     }
   `,
 })
 export class CardBackFan {
+  protected readonly i18n = inject(I18n);
   private readonly prefs = inject(CardPreferences);
 
   readonly count = input.required<number>();
-  /** Gewone speelkaarten hebben de achterkant die de speler koos; andere spellen een effen rug. */
-  readonly standard = input(false);
   readonly showCount = input(true);
 
   protected readonly image = computed(() => {
-    const url = this.standard() ? this.prefs.backUrl() : null;
+    const url = this.prefs.backUrl();
     return url ? `url("${url}")` : null;
   });
+
+  constructor() {
+    void this.prefs.load();
+  }
 
   protected readonly shape = computed(() => {
     const shown = Math.min(this.count(), MAX_SHOWN);

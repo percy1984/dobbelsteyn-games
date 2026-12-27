@@ -66,6 +66,17 @@ h1 {
   margin-top: 1rem;
 }
 
+// Het tandwiel rechtsboven, naast de titel.
+.stage {
+  position: relative;
+}
+
+.stage__preferences {
+  position: absolute;
+  inset-block-start: 0.75rem;
+  inset-inline-end: 0.75rem;
+}
+
 // Het log staat alleen op een breed scherm, in de ruimte rechts van het spel.
 :host {
   position: relative;
@@ -147,6 +158,12 @@ h1 {
     inset-block-start: 0;
     inset-inline-end: 0;
     margin: 0;
+  }
+
+  .stage__preferences {
+    z-index: 5;
+    inset-block-start: 0;
+    inset-inline-end: 3rem;
   }
 
   .stage__actions {

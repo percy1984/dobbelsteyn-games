@@ -8,16 +8,24 @@ describe('GameLogPanel', () => {
     TestBed.configureTestingModule({ providers: [GameLog] });
     TestBed.inject(I18n).setLang('nl');
     const log = TestBed.inject(GameLog);
+    log.describeWith((event) => event['text'] as string);
     const fixture = TestBed.createComponent(GameLogPanel);
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
     expect(el.textContent).toContain('Nog geen meldingen.');
 
-    log.record(
-      { seq: 1, type: 'x', time: new Date(2026, 0, 2, 9, 5, 7).getTime() },
-      'Anna begint.',
-    );
-    log.record({ seq: 2, type: 'x', time: new Date(2026, 0, 2, 21, 5, 8).getTime() }, 'Bram past.');
+    log.record({
+      seq: 1,
+      type: 'x',
+      time: new Date(2026, 0, 2, 9, 5, 7).getTime(),
+      text: 'Anna begint.',
+    });
+    log.record({
+      seq: 2,
+      type: 'x',
+      time: new Date(2026, 0, 2, 21, 5, 8).getTime(),
+      text: 'Bram past.',
+    });
     await fixture.whenStable();
 
     const rows = [...el.querySelectorAll('li')].map((row) => [

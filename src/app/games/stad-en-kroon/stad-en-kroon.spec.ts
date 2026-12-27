@@ -272,7 +272,7 @@ describe('StadEnKroon', () => {
       'Bouwmeester, vermoord',
       'Condottiere',
     ]);
-    const spoken = all('.player .sr-only').map((node) => node.textContent);
+    const spoken = all('.player > .sr-only').map((node) => node.textContent);
     expect(spoken[0]).toBe('Anna: goud 2, kaarten 4, gebouwen 2, heeft de kroon');
     expect(spoken[2]).toBe('Percy: goud 2, kaarten 4, gebouwen 0, Koning, aan de beurt');
     el.querySelector<HTMLButtonElement>('.player')?.click();

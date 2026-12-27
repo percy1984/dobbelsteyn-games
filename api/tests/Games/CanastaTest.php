@@ -528,6 +528,28 @@ final class CanastaTest extends GameContractTestCase
         }
     }
 
+    public function testBotsPlayOnCorrectlyAfterTheReshuffle(): void
+    {
+        $threes = 0;
+        foreach (['1v1', '1v1v1', '2v2'] as $variant) {
+            $game = new Canasta($variant);
+            foreach ([1, 5, 10] as $level) {
+                $rng = $this->rng($level + 20);
+                $state = [...$game->start(range(0, $game->minPlayers() - 1), $game->normalizeSettings([]), $rng), 'shuffled' => true];
+                for ($move = 0; $move < 2000 && $state['round'] === 1 && $game->outcome($state) === null; $move++) {
+                    $seat = $game->activeSeats($state)[0];
+                    // Een ongeldige zet, zoals de stapel pakken of een rode drie spelen, geeft hier een fout.
+                    $state = $game->apply($state, $seat, $game->botMove($state, $seat, $level, $rng), $rng);
+                    if ($state['round'] === 1) {
+                        $threes += count(array_filter($state['melds'], static fn (array $melds): bool => isset($melds['3'])));
+                    }
+                }
+                $this->assertLessThan(2000, $move, "$variant niveau $level eindigt niet");
+            }
+        }
+        $this->assertGreaterThan(0, $threes, 'Bots leggen na het schudden ook drieën neer.');
+    }
+
     public function testStrongerBotsWinMoreOften(): void
     {
         foreach ([['1v1', 1, 6, 30, 22], ['1v1', 4, 9, 40, 25], ['2v2', 1, 6, 20, 16]] as [$variant, $low, $high, $games, $needed]) {

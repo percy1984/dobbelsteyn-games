@@ -103,12 +103,12 @@ const KEEP_MS = 900;
               [attr.aria-current]="player.turn ? 'true' : null"
             >
               <span class="player__name">{{ player.name }}</span>
-              <span class="player__tokens" aria-hidden="true">
+              <span class="player__tokens">
                 <dg-card-back-fan [count]="player.cards" [showCount]="false" />
-                <span class="player__seal"></span>{{ player.tokens }}
+                <span class="player__seal"></span>
+                <span aria-hidden="true">{{ player.tokens }}</span>
               </span>
               <span class="sr-only">{{ player.spoken }}</span>
-              <span class="sr-only">{{ i18n.t('cards.inHand', { count: player.cards }) }}</span>
               <span class="player__cards" aria-hidden="true">
                 @for (value of player.values; track $index) {
                   <span class="chip">{{ value }}</span>
@@ -630,6 +630,8 @@ export class Hofpost {
         this.change(played.seat, (player) => ({
           ...player,
           safe: played.card === 'handmaid',
+          // Wie speelt, trok eerst een kaart en houdt er een over.
+          cards: 1,
           discards: [...player.discards, played.card],
         }));
         if (played.seat === this.mySeatNo()) {
@@ -685,6 +687,7 @@ export class Hofpost {
                 ...player,
                 out: false,
                 safe: false,
+                cards: 1,
                 discards: [],
                 known: null,
               })),

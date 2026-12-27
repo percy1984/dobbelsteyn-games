@@ -93,7 +93,6 @@ const TAKE_MS = 1600;
                 <span class="player__points">{{ player.points }}</span>
                 <dg-card-back-fan [count]="player.cards" [showCount]="false" />
               </span>
-              <span class="sr-only">{{ i18n.t('cards.inHand', { count: player.cards }) }}</span>
               @if (player.chosen) {
                 <span class="player__chosen" aria-hidden="true">✓</span>
                 <span class="sr-only">{{ i18n.t('game.zesde-kaart.hasChosen') }}</span>
@@ -258,10 +257,7 @@ export class ZesdeKaart {
       me: player.seat === this.mySeatNo(),
       points: shown?.points.get(player.seat) ?? player.points,
       // Iedereen heeft evenveel kaarten; een gekozen kaart ligt al dicht op tafel.
-      cards: this.summary()
-        ? 0
-        : (this.state()?.hand.length ?? 0) -
-          Number(!shown && this.state()?.phase === 'choose' && player.chosen),
+      cards: this.cardsLeft() - Number(!shown && this.state()?.phase === 'choose' && player.chosen),
       chosen: !shown && this.state()?.phase === 'choose' && player.chosen,
     }));
   });
@@ -446,12 +442,8 @@ export class ZesdeKaart {
     }
     this.playback?.set(true);
     // De punten van voor deze gebeurtenissen: die van nu, min wat er nog afgespeeld wordt.
-    const events: GameEvent[] = [];
-    for (let event = this.feed.take(); event; event = this.feed.take()) {
-      events.push(event);
-    }
     const points = new Map(state.players.map((player) => [player.seat, player.points]));
-    for (const event of events) {
+    for (const event of this.feed.queue()) {
       if (event.type === 'placed') {
         const { seat, points: taken } = event as PlacedEvent;
         points.set(seat, (points.get(seat) ?? 0) - taken);
@@ -459,15 +451,12 @@ export class ZesdeKaart {
     }
     this.shown.set({ rows: this.lastRows, cards: this.lastCards, placed: this.lastPlaced, points });
 
-    for (let index = 0; index < events.length && !this.destroyed; index++) {
-      await this.playEvent(events[index], index === events.length - 1);
-      // Wat er tijdens het afspelen binnenkomt, sluit achteraan.
-      for (let event = this.feed.take(); event; event = this.feed.take()) {
-        events.push(event);
+    // Een voor een: zo loopt het log niet voor. Wat er intussen binnenkomt, sluit achteraan.
+    for (let event = this.feed.take(); event; event = this.feed.take()) {
+      await this.playEvent(event, this.feed.pending() === 0);
+      if (this.destroyed) {
+        return;
       }
-    }
-    if (this.destroyed) {
-      return;
     }
     this.current.set(null);
     this.changedRow.set(null);
@@ -487,6 +476,16 @@ export class ZesdeKaart {
     this.lastCards = this.state()?.queue ?? [];
     this.lastPlaced = 0;
   }
+
+  /** Hoeveel kaarten iedereen nu nog heeft: de view telt al mee wat nog afgespeeld wordt. */
+  private readonly cardsLeft = computed(() => {
+    const queue = this.feed.queue();
+    const end = queue.findIndex((event) => event.type === 'roundEnded');
+    const tricks = (end < 0 ? queue : queue.slice(0, end)).filter(
+      (event) => event.type === 'revealed',
+    ).length;
+    return tricks + (end < 0 && !this.summary() ? (this.state()?.hand.length ?? 0) : 0);
+  });
 
   private cardsText(cards: readonly PlayedCard[]): string {
     return cards.map(({ seat, card }) => `${this.nameOf(seat)}: ${card}`).join(', ');

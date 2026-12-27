@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { GamePlayback } from '../../core/games/game-playback';
 import { I18n } from '../../core/i18n/i18n';
@@ -40,7 +42,9 @@ function view(overrides: Partial<ZesdeKaartView> = {}): ZesdeKaartView {
 
 async function render(state: ZesdeKaartView | undefined, inputs: Record<string, unknown> = {}) {
   localStorage.clear();
-  TestBed.configureTestingModule({ providers: [GamePlayback] });
+  TestBed.configureTestingModule({
+    providers: [GamePlayback, provideHttpClient(), provideHttpClientTesting()],
+  });
   TestBed.inject(I18n).setLang((inputs['lang'] as 'nl' | 'en') ?? 'nl');
   const submit = vi.fn().mockResolvedValue(undefined);
   const fixture = TestBed.createComponent(ZesdeKaart);

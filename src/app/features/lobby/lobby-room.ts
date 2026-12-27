@@ -1,13 +1,12 @@
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { GAME_PREFERENCES, TEAM_GAMES } from '../../games/game-components';
-import { Modal } from '../../shared/modal/modal';
 import { I18n } from '../../core/i18n/i18n';
 import { LobbyApi } from '../../core/lobby/lobby-api';
 import { LobbyView, SeatView } from '../../core/lobby/lobby.models';
 import { ChatPanel } from '../chat/chat-panel';
 import { AwayNotice } from './away-notice';
 import { Countdown } from './countdown';
-import { GamePreferences } from './game-preferences';
+import { PreferencesButton } from './preferences-button';
 import { ReadyCheckDialog } from './ready-check-dialog';
 import { LobbySettings } from './lobby-settings';
 import { QrShare } from './qr-share';
@@ -25,9 +24,8 @@ const BOT_LEVELS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
     AwayNotice,
     ChatPanel,
     Countdown,
-    GamePreferences,
     LobbySettings,
-    Modal,
+    PreferencesButton,
     QrShare,
     ReadyCheckDialog,
   ],
@@ -38,18 +36,7 @@ const BOT_LEVELS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
       <div class="room__top">
         <h1 id="room-title">{{ i18n.gameName(lobby().game) }}</h1>
         @if (hasPreferences()) {
-          <button
-            class="room__gear"
-            type="button"
-            [attr.aria-label]="i18n.t('prefs.title')"
-            (click)="preferencesOpen.set(true)"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <path
-                d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.6 7.6 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"
-              />
-            </svg>
-          </button>
+          <dg-preferences-button [game]="lobby().game" />
         }
       </div>
 
@@ -203,16 +190,6 @@ const BOT_LEVELS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
         <p class="hint">{{ i18n.t('start.waiting') }}</p>
       }
 
-      @if (hasPreferences()) {
-        <dg-modal
-          [title]="i18n.t('prefs.title')"
-          [open]="preferencesOpen()"
-          (closed)="preferencesOpen.set(false)"
-        >
-          <dg-game-preferences [game]="lobby().game" />
-        </dg-modal>
-      }
-
       @if (waiting()) {
         <dg-ready-check-dialog [lobby]="lobby()" (lobbyChange)="lobbyChange.emit($event)" />
       }
@@ -260,7 +237,6 @@ export class LobbyRoom {
 
   /** Heeft deze game eigen weergave-instellingen (zie `GAME_PREFERENCES`)? Dan staat er een tandwiel. */
   protected readonly hasPreferences = computed(() => this.lobby().game in GAME_PREFERENCES);
-  protected readonly preferencesOpen = signal(false);
 
   protected readonly meReady = computed(() => {
     const me = this.lobby().me?.seatNo;

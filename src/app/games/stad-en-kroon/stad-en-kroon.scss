@@ -21,10 +21,10 @@
   }
 }
 
-// Rechts blijft een vakje vrij voor de chatknop van het platform (zie GameStage).
+// Rechts blijft ruimte vrij voor het tandwiel en de chatknop van het platform (zie GameStage).
 .bar {
   display: grid;
-  grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
+  grid-template-columns: 2.75rem minmax(0, 1fr) 5.75rem;
   align-items: center;
   gap: 0.5rem;
   min-block-size: 2.75rem;

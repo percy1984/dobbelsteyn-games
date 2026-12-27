@@ -150,9 +150,8 @@ const EVENT_MS: Readonly<Record<string, number>> = {
                 [attr.aria-current]="player.turn ? 'true' : null"
               >
                 <span class="seat__name">{{ player.name }}</span>
-                <span class="sr-only">{{ i18n.t('cards.inHand', { count: player.cards }) }}</span>
                 <span class="seat__fan">
-                  <dg-card-back-fan [count]="player.cards" [standard]="true" [showCount]="false" />
+                  <dg-card-back-fan [count]="player.cards" [showCount]="false" />
                 </span>
                 <span class="seat__count" aria-hidden="true">{{ player.cards }}</span>
               </li>

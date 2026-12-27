@@ -9,12 +9,15 @@ import { LobbyView } from '../../core/lobby/lobby.models';
 import {
   CARD_GAMES,
   GAME_COMPONENTS,
+  GAME_PREFERENCES,
   GameComponentInputs,
+  OWN_PREFERENCES_BUTTON,
   WIDE_GAMES,
 } from '../../games/game-components';
 import { ChatLauncher } from '../chat/chat-launcher';
 import { AwayNotice } from './away-notice';
 import { GameLogPanel } from './game-log-panel';
+import { PreferencesButton } from './preferences-button';
 
 /**
  * Het speelscherm: laadt de component van de game, geeft die zijn eigen kijk op het spel en stuurt
@@ -22,12 +25,20 @@ import { GameLogPanel } from './game-log-panel';
  *
  * Een brede game (zie `WIDE_GAMES`) krijgt het hele scherm en moet daar zelf in passen: het
  * speelscherm vult dan de hoogte en scrollt niet. De chatknop staat als icoon rechtsboven; de game
- * laat daar een vakje van 2,75rem vrij.
+ * laat daar een vakje van 2,75rem vrij. Heeft de game voorkeuren (zie `GAME_PREFERENCES`), dan staat
+ * links daarvan een tandwiel en is het vakje 5,75rem breed.
  *
  * Bij een kaartspel (zie `CARD_GAMES`) staat op een breed scherm het log ernaast.
  */
 @Component({
-  imports: [AwayNotice, ChatLauncher, GameLogPanel, NgComponentOutlet, RouterLink],
+  imports: [
+    AwayNotice,
+    ChatLauncher,
+    GameLogPanel,
+    NgComponentOutlet,
+    PreferencesButton,
+    RouterLink,
+  ],
   providers: [GameLog, GamePlayback],
   selector: 'dg-game-stage',
   styleUrl: './game-stage.scss',
@@ -55,6 +66,10 @@ import { GameLogPanel } from './game-log-panel';
 
       @if (error()) {
         <p class="alert" role="alert">{{ error() }}</p>
+      }
+
+      @if (hasPreferences()) {
+        <dg-preferences-button class="stage__preferences" [game]="lobby().game" />
       }
 
       <div class="stage__chat">
@@ -110,6 +125,11 @@ export class GameStage {
     () => WIDE_GAMES.has(this.lobby().game) && this.lobby().status !== 'ended',
   );
   protected readonly hasLog = computed(() => CARD_GAMES.has(this.lobby().game));
+  /** Een tandwiel voor je eigen weergave, tenzij de game er zelf een heeft. */
+  protected readonly hasPreferences = computed(() => {
+    const { game, status } = this.lobby();
+    return status !== 'ended' && game in GAME_PREFERENCES && !OWN_PREFERENCES_BUTTON.has(game);
+  });
   private readonly log = inject(GameLog);
   protected readonly unavailable = signal(false);
   protected readonly busy = signal(false);

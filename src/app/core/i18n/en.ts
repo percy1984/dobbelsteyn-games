@@ -759,6 +759,7 @@ export const EN = {
   'game.canasta.score.hand': 'Cards in hand',
   'game.canasta.score.round': 'This round',
   'game.canasta.score.total': 'Total',
+  'cards.inHand.one': '1 card in hand',
   'cards.inHand': '{count} cards in hand',
   'game.canasta.total': '{total}',
   'game.canasta.totalRed': '{total} (red +{red})',

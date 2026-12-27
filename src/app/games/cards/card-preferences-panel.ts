@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { I18n } from '../../core/i18n/i18n';
 import { TranslationKey } from '../../core/i18n/nl';
 import { CardBacks } from './card-backs';
@@ -21,29 +21,37 @@ import { PlayingCard } from './playing-card';
       <h2 id="card-prefs-title">{{ i18n.t('cards.prefs.title') }}</h2>
       <p class="hint">{{ i18n.t('cards.prefs.hint') }}</p>
 
-      <div class="field">
-        <label for="card-set">{{ i18n.t('cards.prefs.set') }}</label>
-        <select id="card-set" class="select" (change)="prefs.setId.set($any($event.target).value)">
-          @for (set of sets.sets(); track set.id) {
-            <option [value]="set.id" [selected]="set.id === prefs.set()?.id">{{ set.name }}</option>
-          }
-        </select>
-      </div>
+      @if (!backOnly()) {
+        <div class="field">
+          <label for="card-set">{{ i18n.t('cards.prefs.set') }}</label>
+          <select
+            id="card-set"
+            class="select"
+            (change)="prefs.setId.set($any($event.target).value)"
+          >
+            @for (set of sets.sets(); track set.id) {
+              <option [value]="set.id" [selected]="set.id === prefs.set()?.id">
+                {{ set.name }}
+              </option>
+            }
+          </select>
+        </div>
 
-      <div class="field">
-        <label for="card-colours">{{ i18n.t('cards.prefs.colours') }}</label>
-        <select
-          id="card-colours"
-          class="select"
-          (change)="prefs.setColours($any($event.target).value)"
-        >
-          @for (choice of colourChoices; track choice) {
-            <option [value]="choice" [selected]="choice === prefs.colours()">
-              {{ i18n.text('cards.colours.' + choice) }}
-            </option>
-          }
-        </select>
-      </div>
+        <div class="field">
+          <label for="card-colours">{{ i18n.t('cards.prefs.colours') }}</label>
+          <select
+            id="card-colours"
+            class="select"
+            (change)="prefs.setColours($any($event.target).value)"
+          >
+            @for (choice of colourChoices; track choice) {
+              <option [value]="choice" [selected]="choice === prefs.colours()">
+                {{ i18n.text('cards.colours.' + choice) }}
+              </option>
+            }
+          </select>
+        </div>
+      }
 
       <div class="field">
         <label for="card-back">{{ i18n.t('cards.prefs.back') }}</label>
@@ -60,23 +68,25 @@ import { PlayingCard } from './playing-card';
         </select>
       </div>
 
-      <div class="field">
-        <label for="card-letters">{{ i18n.t('cards.prefs.letters') }}</label>
-        <select
-          id="card-letters"
-          class="select"
-          (change)="prefs.letters.set($any($event.target).value)"
-        >
-          @for (letters of letterSets; track letters) {
-            <option [value]="letters" [selected]="letters === prefs.letters()">
-              {{ letterName(letters) }}
-            </option>
-          }
-        </select>
-      </div>
+      @if (!backOnly()) {
+        <div class="field">
+          <label for="card-letters">{{ i18n.t('cards.prefs.letters') }}</label>
+          <select
+            id="card-letters"
+            class="select"
+            (change)="prefs.letters.set($any($event.target).value)"
+          >
+            @for (letters of letterSets; track letters) {
+              <option [value]="letters" [selected]="letters === prefs.letters()">
+                {{ letterName(letters) }}
+              </option>
+            }
+          </select>
+        </div>
+      }
 
       <div class="preview" role="group" [attr.aria-label]="i18n.t('cards.prefs.preview')">
-        @for (card of previewCards; track $index) {
+        @for (card of previewCards(); track $index) {
           <dg-card class="preview__card" [card]="card" />
         }
       </div>
@@ -84,6 +94,9 @@ import { PlayingCard } from './playing-card';
   `,
 })
 export class CardPreferencesPanel {
+  /** Alleen de achterkant, voor spellen met eigen kaarten. */
+  readonly backOnly = input(false);
+
   protected readonly i18n = inject(I18n);
   protected readonly prefs = inject(CardPreferences);
   protected readonly sets = inject(CardSets);
@@ -92,7 +105,9 @@ export class CardPreferencesPanel {
   protected readonly letterSets = LETTER_SET_IDS;
   protected readonly colourChoices = CARD_COLOURS;
   /** De achterkant en van elke kleur een kaart met een letter, zodat de keuze meteen zichtbaar is. */
-  protected readonly previewCards: readonly (string | null)[] = [null, 'HA', 'SK', 'DJ', 'CQ'];
+  protected readonly previewCards = computed<readonly (string | null)[]>(() =>
+    this.backOnly() ? [null] : [null, 'HA', 'SK', 'DJ', 'CQ'],
+  );
 
   constructor() {
     void this.prefs.load();

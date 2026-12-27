@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { GamePlayback } from '../../core/games/game-playback';
 import { I18n } from '../../core/i18n/i18n';
@@ -53,7 +55,9 @@ const DEALT = { seq: 1, type: 'dealt', round: 1, starter: 0 };
 
 async function render(state: HofpostView | undefined, inputs: Record<string, unknown> = {}) {
   localStorage.clear();
-  TestBed.configureTestingModule({ providers: [GamePlayback] });
+  TestBed.configureTestingModule({
+    providers: [GamePlayback, provideHttpClient(), provideHttpClientTesting()],
+  });
   TestBed.inject(I18n).setLang((inputs['lang'] as 'nl' | 'en') ?? 'nl');
   const submit = vi.fn().mockResolvedValue(undefined);
   const fixture = TestBed.createComponent(Hofpost);
@@ -341,6 +345,26 @@ describe('Hofpost', () => {
     } finally {
       el.remove();
     }
+  });
+
+  it('telt een gespeelde kaart meteen van de waaier af', async () => {
+    const state = view();
+    const before = {
+      ...state,
+      players: state.players.map((p) => ({ ...p, out: false, cards: p.seat === 0 ? 2 : 1 })),
+    };
+    const { set, refresh, el } = await render(before);
+    const fan = () =>
+      el.querySelector('.player--me dg-card-back-fan .sr-only')?.textContent?.trim();
+    expect(fan()).toBe('2 kaarten in de hand');
+    vi.useFakeTimers();
+    set('events', [
+      DEALT,
+      { seq: 2, type: 'played', seat: 0, card: 'handmaid', target: null },
+      { seq: 3, type: 'kept', seat: 1, returned: 2 },
+    ]);
+    refresh();
+    expect(fan()).toBe('1 kaart in de hand');
   });
 
   it('stopt met afspelen als de speler weggaat', async () => {
