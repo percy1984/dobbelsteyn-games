@@ -238,7 +238,7 @@
 // Telefoon op zijn kant: spelers links, beker en keuzes rechts.
 @media (max-height: 30rem) and (min-width: 34rem) {
   .bluf {
-    grid-template-columns: 13rem minmax(0, 1fr);
+    grid-template-columns: 12rem minmax(0, 1fr);
     grid-template-rows: auto 1fr;
     gap: 0.25rem 0.75rem;
   }
@@ -290,8 +290,16 @@
   }
 
   // Alles op een rij; het label blijft er voor schermlezers.
+  .actions {
+    gap: 0.25rem;
+  }
+
+  .actions .select {
+    max-width: 6.5rem;
+  }
+
   .actions .button {
-    padding-inline: 0.75rem;
+    padding-inline: 0.625rem;
     font-size: 0.875rem;
   }
 
