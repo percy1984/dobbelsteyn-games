@@ -1,4 +1,15 @@
-import { Component, computed, input, output, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { ICONS } from './garden-icon';
 import { POND, Plot, SIDE, center, edgeLine, hexagon, isWet } from './garden';
 
@@ -18,7 +29,12 @@ const ZOOMS = [1, 1.5, 2.2] as const;
   selector: 'dg-garden-map',
   styleUrl: './garden-map.scss',
   template: `
-    <div class="view" [class.view--zoomed]="zoom() > 0" [attr.tabindex]="zoom() > 0 ? 0 : null">
+    <div
+      #view
+      class="view"
+      [class.view--zoomed]="zoom() > 0"
+      [attr.tabindex]="zoom() > 0 ? 0 : null"
+    >
       <svg
         [attr.viewBox]="viewBox()"
         [style.width.%]="scale()"
@@ -137,17 +153,17 @@ const ZOOMS = [1, 1.5, 2.2] as const;
         }
       </svg>
     </div>
-    <div class="zoom">
+    <div #zoomButtons class="zoom">
       <button
         type="button"
         [attr.aria-label]="zoomIn()"
         [disabled]="zoom() === 2"
-        (click)="zoom.set(zoom() + 1)"
+        (click)="setZoom(zoom() + 1)"
       >
         <span aria-hidden="true">+</span>
       </button>
       @if (zoom() > 0) {
-        <button type="button" [attr.aria-label]="zoomOut()" (click)="zoom.set(zoom() - 1)">
+        <button type="button" [attr.aria-label]="zoomOut()" (click)="setZoom(zoom() - 1)">
           <span aria-hidden="true">-</span>
         </button>
       }
@@ -168,6 +184,9 @@ export class GardenMap {
   readonly highlight = input<string | null>(null);
   readonly pick = output<string>();
 
+  private readonly view = viewChild.required<ElementRef<HTMLElement>>('view');
+  private readonly zoomButtons = viewChild.required<ElementRef<HTMLElement>>('zoomButtons');
+  private readonly injector = inject(Injector);
   protected readonly pond = hexagon(0, 0, SIDE - 1);
   protected readonly zoom = signal(0);
   protected readonly scale = computed(() => ZOOMS[this.zoom()] * 100);
@@ -231,6 +250,27 @@ export class GardenMap {
       .map((value) => Math.round(value))
       .join(' ');
   });
+
+  /** Zoomt om het midden van wat je nu ziet. */
+  protected setZoom(zoom: number): void {
+    const view = this.view().nativeElement;
+    const x = (view.scrollLeft + view.clientWidth / 2) / view.scrollWidth;
+    const y = (view.scrollTop + view.clientHeight / 2) / view.scrollHeight;
+    const buttons = this.zoomButtons().nativeElement;
+    const focused = buttons.contains(document.activeElement);
+    this.zoom.set(zoom);
+    afterNextRender(
+      () => {
+        view.scrollLeft = x * view.scrollWidth - view.clientWidth / 2;
+        view.scrollTop = y * view.scrollHeight - view.clientHeight / 2;
+        // De knop kan verdwijnen of uitgaan: dan gaat de focus naar de andere.
+        if (focused && !buttons.querySelector('button:enabled:focus')) {
+          buttons.querySelector<HTMLElement>('button:enabled')?.focus();
+        }
+      },
+      { injector: this.injector },
+    );
+  }
 
   protected press(event: Event, id: string): void {
     event.preventDefault();

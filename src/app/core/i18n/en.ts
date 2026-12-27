@@ -1124,7 +1124,6 @@ export const EN = {
   'game.pandatuin.hand.empty': 'You have no objectives.',
   'game.pandatuin.drawn': 'Drawn plots',
   'game.pandatuin.back': 'Back',
-  'game.pandatuin.and': 'and',
   'game.pandatuin.decimal': '.',
   'game.pandatuin.action.plots': 'Plot',
   'game.pandatuin.action.channel': 'Channel',
@@ -1210,7 +1209,11 @@ export const EN = {
   'game.pandatuin.goal.plots.line': 'Three {color} plots in a line, with water.',
   'game.pandatuin.goal.plots.curve': 'Three {color} plots in a curve, with water.',
   'game.pandatuin.goal.plots.diamond':
-    'Four {color} plots in a diamond as in the picture, with water.',
+    'Four {color} plots in a diamond: two side by side and two more diagonally below, with water.',
+  'game.pandatuin.goal.plots.two':
+    'Diamond with water: two {a} plots side by side, and below, half a plot to the right, two {b} plots. Rotating is fine.',
+  'game.pandatuin.goal.points': '{points} points.',
+  'game.pandatuin.channel': 'Channel between {a} and {b}',
   'game.pandatuin.goal.garden.none':
     'Bamboo of height 4 on {color} without improvement, with the gardener there.',
   'game.pandatuin.goal.garden.with':

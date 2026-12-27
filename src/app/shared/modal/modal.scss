@@ -58,6 +58,11 @@
 .modal__body {
   overflow-y: auto;
   padding: 1rem;
+
+  &:focus-visible {
+    outline: 3px solid var(--dg-focus);
+    outline-offset: -3px;
+  }
 }
 
 @keyframes modal-in {

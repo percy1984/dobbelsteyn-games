@@ -17,7 +17,7 @@ De spelregels zijn die van Takenoko. De naam, de tekeningen, de teksten, de verd
 | Panda    | Loopt in een rechte lijn en eet een stuk bamboe, dat jij krijgt                                                          |
 | Opdracht | Trek een opdracht van een soort naar keuze, met hooguit vijf in je hand                                                  |
 
-Kanalen en verbeteringen leggen en opdrachten inleveren kost geen actie en mag op elk moment van je beurt.
+Kanalen en verbeteringen leggen kost geen actie en mag op elk moment van je beurt, alleen niet midden in een keuze (het weer of een getrokken perceel). Opdrachten inleveren kost ook geen actie en mag altijd, ook voordat je de regen of het onweer afhandelt.
 
 **Water.** Percelen naast de vijver hebben altijd water. Andere krijgen het via een kanaal langs hun rand, of met een bron. De eerste keer water geeft meteen een stuk bamboe. Een kanaal ligt altijd tussen twee percelen en sluit aan op de vijver of op een ander kanaal.
 

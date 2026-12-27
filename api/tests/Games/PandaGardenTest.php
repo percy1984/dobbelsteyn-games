@@ -218,6 +218,29 @@ final class PandaGardenTest extends GameContractTestCase
         $this->refused($state, ['type' => 'complete', 'goal' => 'panda-green-1']);
     }
 
+    public function testAReachedGoalCanBeCompletedBeforeTheRain(): void
+    {
+        // Twee roze percelen van precies 3 hoog: door de regen zou er een te hoog worden.
+        $state = $this->withWeather('rain', ['1,0' => ['pink', 3], '0,1' => ['pink', 3]]);
+        $state['players'][0]['hand'] = ['garden-pink-many'];
+        $state['map']['gardener'] = '1,0';
+        $this->refused($state, ['type' => 'gardener', 'to' => '0,0']);
+        $state = $this->move($state, ['type' => 'complete', 'goal' => 'garden-pink-many']);
+        $this->assertSame([['garden-pink-many'], 'rain', 2], [$state['players'][0]['done'], $state['turn']['need'], $state['turn']['left']]);
+        $this->assertNull($this->move($state, ['type' => 'rain', 'to' => '1,0'])['turn']['need']);
+    }
+
+    public function testTheTurnLimitDoesNotCutOffTheLastRound(): void
+    {
+        $state = $this->begin(2);
+        $state['players'][1]['turns'] = 40;
+        $state['turn']['left'] = 0;
+        $game = new PandaGarden();
+        $this->assertNotNull($game->outcome($this->move($state, ['type' => 'endTurn'])));
+        $state['lastTurns'] = 2;
+        $this->assertNull($game->outcome($this->move($state, ['type' => 'endTurn'])));
+    }
+
     public function testEverybodyElseGetsOneMoreTurn(): void
     {
         $state = $this->begin(3);

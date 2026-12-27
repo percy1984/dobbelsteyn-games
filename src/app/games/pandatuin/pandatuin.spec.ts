@@ -101,6 +101,7 @@ async function render(state: PandaView | undefined, active = [0], lang: 'nl' | '
   set('submit', submit);
   await fixture.whenStable();
   const el = fixture.nativeElement as HTMLElement;
+  document.body.append(el);
   const all = (selector: string) => [...el.querySelectorAll<HTMLElement>(selector)];
   const find = (text: string) =>
     all('.board button').find((node) => node.textContent?.includes(text)) as
@@ -255,6 +256,9 @@ describe('Pandatuin', () => {
       }),
     );
     await wait();
+    // Eerst inleveren mag: door de regen kan een gehaalde opdracht verdwijnen.
+    await click('twee keer groen');
+    await click('Lever in (2 punten)');
     await pick('groen');
     await click('Laat hier groeien');
     set(
@@ -270,6 +274,7 @@ describe('Pandatuin', () => {
     expect(moves()).toEqual([
       { type: 'choice', weather: 'storm' },
       { type: 'clouds', improvement: 'enclosure' },
+      { type: 'complete', goal: 'panda-green-1' },
       { type: 'rain', to: '1,0' },
       { type: 'storm', to: '1,1' },
     ]);
@@ -310,9 +315,9 @@ describe('Pandatuin', () => {
     await click('Panda (12)');
     await click('Trek opdracht');
     await click('Terug');
-    await click('Vier percelen');
+    await click('Ruit met water');
     expect(message()).toBe(
-      'Vier percelen groen en roze in een ruit zoals op het plaatje, met water.',
+      'Ruit met water: twee percelen groen naast elkaar, en eronder, een half perceel naar rechts, twee percelen roze. Draaien mag.',
     );
     expect(find('Lever in')).toBeUndefined();
     await click('twee keer groen');
@@ -326,13 +331,17 @@ describe('Pandatuin', () => {
 
   it('vertelt de kaart en de spelers in woorden', async () => {
     const { el, all, wait } = await render(
-      view({ players: [player(0), player(1, { done: ['panda-all-1'], points: 5, channels: 1 })] }),
+      view({
+        channels: ['1,0|1,1'],
+        players: [player(0), player(1, { done: ['panda-all-1'], points: 5, channels: 1 })],
+      }),
     );
     expect(all('ul.sr-only li').map((node) => node.textContent)).toEqual([
       'Vijver, de tuinier staat hier',
       'groen, bamboe 2, 1 naar rechts, met water, de panda staat hier',
       'roze, bamboe 0, 1 omlaag, 0,5 naar rechts, met water',
-      'geel, Hek, bamboe 0, 1 omlaag, 1,5 naar rechts, zonder water',
+      'geel, Hek, bamboe 0, 1 omlaag, 1,5 naar rechts, met water',
+      'Kanaal tussen 1 naar rechts en 1 omlaag, 1,5 naar rechts',
     ]);
     expect(all('.player .sr-only')[1].textContent).toBe(
       'Anna: opdrachten 1, punten 5, bamboe groen 0, geel 0, roze 0',
@@ -351,10 +360,14 @@ describe('Pandatuin', () => {
     el.querySelector<HTMLButtonElement>('[aria-label="Inzoomen"]')?.click();
     await wait();
     expect(width()).toBe('150%');
+    const zoomOut = el.querySelector<HTMLButtonElement>('[aria-label="Uitzoomen"]');
+    zoomOut?.focus();
     expect(el.querySelector('.view')?.getAttribute('tabindex')).toBe('0');
     el.querySelector<HTMLButtonElement>('[aria-label="Uitzoomen"]')?.click();
     await wait();
     expect(width()).toBe('100%');
+    // De knop waar je op stond is weg: de focus gaat naar de andere.
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Inzoomen');
   });
 
   it('speelt de beurt van een ander na', async () => {

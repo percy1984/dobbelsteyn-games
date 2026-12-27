@@ -211,7 +211,8 @@ final class PandaGarden implements EventedGame
         $type = $move['type'] ?? null;
         $to = $move['to'] ?? null;
         $need = $state['turn']['need'];
-        if ($need !== null) {
+        // Inleveren mag altijd: door regen of onweer kan een gehaalde opdracht weer verdwijnen.
+        if ($need !== null && $type !== 'complete') {
             return $type === $need ? $this->answer($state, $need, $move) : throw new InvalidMove('Maak eerst je keuze af.');
         }
         if (in_array($type, self::ACTIONS, true)) {
@@ -430,7 +431,8 @@ final class PandaGarden implements EventedGame
         if ($state['lastTurns'] !== null) {
             $state['lastTurns']--;
         }
-        if ($state['lastTurns'] === 0 || $state['players'][$next]['turns'] >= self::MAX_TURNS) {
+        // Een laatste ronde wordt altijd afgemaakt.
+        if ($state['lastTurns'] === 0 || ($state['lastTurns'] === null && $state['players'][$next]['turns'] >= self::MAX_TURNS)) {
             return $this->finish($state);
         }
 

@@ -1132,7 +1132,6 @@ export const NL = {
   'game.pandatuin.hand.empty': 'Je hebt geen opdrachten.',
   'game.pandatuin.drawn': 'Getrokken percelen',
   'game.pandatuin.back': 'Terug',
-  'game.pandatuin.and': 'en',
   'game.pandatuin.decimal': ',',
   'game.pandatuin.action.plots': 'Perceel',
   'game.pandatuin.action.channel': 'Kanaal',
@@ -1220,7 +1219,11 @@ export const NL = {
   'game.pandatuin.goal.plots.line': 'Drie percelen {color} op een rij, met water.',
   'game.pandatuin.goal.plots.curve': 'Drie percelen {color} in een bocht, met water.',
   'game.pandatuin.goal.plots.diamond':
-    'Vier percelen {color} in een ruit zoals op het plaatje, met water.',
+    'Vier percelen {color} in een ruit: twee naast elkaar en schuin eronder nog twee, met water.',
+  'game.pandatuin.goal.plots.two':
+    'Ruit met water: twee percelen {a} naast elkaar, en eronder, een half perceel naar rechts, twee percelen {b}. Draaien mag.',
+  'game.pandatuin.goal.points': '{points} punten.',
+  'game.pandatuin.channel': 'Kanaal tussen {a} en {b}',
   'game.pandatuin.goal.garden.none':
     'Bamboe van 4 hoog op {color} zonder verbetering, met de tuinier erbij.',
   'game.pandatuin.goal.garden.with':

@@ -42,7 +42,7 @@ final class PandaBot
     public function move(array $view, int $seat, Rng $rng): array
     {
         foreach ($view['hand'] as $goal) {
-            if ($goal['reached'] && $view['turn']['need'] === null) {
+            if ($goal['reached']) {
                 return ['type' => 'complete', 'goal' => $goal['goal']];
             }
         }

@@ -35,7 +35,8 @@ let nextId = 0;
             <span aria-hidden="true">&times;</span>
           </button>
         </header>
-        <div class="modal__body">
+        <!-- Bereikbaar met het toetsenbord, zodat een lange tekst te scrollen is. -->
+        <div class="modal__body" role="group" tabindex="0" [attr.aria-labelledby]="titleId">
           <ng-content />
         </div>
       </div>

@@ -243,7 +243,7 @@ const EVENT_MS: Readonly<Record<string, number>> = {
                     >{{ card.reached ? '✓ ' : '' }}{{ card.points }}p</span
                   >
                   <span class="sr-only"
-                    >{{ goalText(card.goal)
+                    >{{ goalText(card.goal) }} {{ text('goal.points', { points: card.points })
                     }}{{ card.reached ? ' ' + text('goal.reached') : '' }}</span
                   >
                 </button>
@@ -553,17 +553,33 @@ export class Pandatuin {
       text,
       run,
       disabled,
-      secondary: id !== 'confirm' && id !== 'endTurn',
+      secondary: !['confirm', 'complete', 'endTurn'].includes(id),
     });
     const back = button('back', this.text('back'), () => this.open(null));
     const confirm = (key: string, move: object | null) =>
       button('confirm', this.text(key), () => void this.send(move), move === null);
     const { spot, option } = choice;
+    const card = state.hand.find((entry) => entry.goal === choice.goal);
+    const complete = card?.reached
+      ? [
+          button(
+            'complete',
+            this.text('complete', { points: card.points }),
+            () => void this.send({ type: 'complete', goal: card.goal }),
+          ),
+        ]
+      : [];
     if (need === 'choice') {
-      return [confirm('confirm.choice', option ? { type: 'choice', weather: option } : null)];
+      return [
+        confirm('confirm.choice', option ? { type: 'choice', weather: option } : null),
+        ...complete,
+      ];
     }
     if (need === 'clouds') {
-      return [confirm('confirm.clouds', option ? { type: 'clouds', improvement: option } : null)];
+      return [
+        confirm('confirm.clouds', option ? { type: 'clouds', improvement: option } : null),
+        ...complete,
+      ];
     }
     if (need === 'place') {
       return [
@@ -571,10 +587,11 @@ export class Pandatuin {
           'confirm.place',
           option && spot ? { type: 'place', plot: Number(option), to: spot } : null,
         ),
+        ...complete,
       ];
     }
     if (need) {
-      return [confirm(`confirm.${need}`, spot ? { type: need, to: spot } : null)];
+      return [confirm(`confirm.${need}`, spot ? { type: need, to: spot } : null), ...complete];
     }
     switch (choice.mode) {
       case 'goal':
@@ -595,20 +612,8 @@ export class Pandatuin {
           back,
         ];
     }
-    const card = state.hand.find((entry) => entry.goal === choice.goal);
     if (card) {
-      return [
-        ...(card.reached
-          ? [
-              button(
-                'confirm',
-                this.text('complete', { points: card.points }),
-                () => void this.send({ type: 'complete', goal: card.goal }),
-              ),
-            ]
-          : []),
-        back,
-      ];
+      return [...complete, back];
     }
     const mine = this.me();
     return [
@@ -673,6 +678,10 @@ export class Pandatuin {
           (plot) =>
             `${this.place(plot.at)}, ${this.text(isWet(plot, channels) ? 'wet' : 'dry')}${here(plot.at)}`,
         ),
+      ...channels.map((channel) => {
+        const [a, b] = channel.split('|').map((at) => this.where(at));
+        return this.text('channel', { a, b });
+      }),
     ];
   });
 
@@ -683,10 +692,14 @@ export class Pandatuin {
   protected goalText(name: string): string {
     const goal = parseGoal(name);
     if (goal.kind === 'plots') {
-      const colors = [...new Set(goal.cells.map((cell) => this.text(`color.${cell.color}`)))];
-      return this.text(`goal.plots.${goal.shape}`, {
-        color: colors.join(` ${this.text('and')} `),
-      });
+      const [first, , last] = goal.cells;
+      if (first.color !== last.color) {
+        return this.text('goal.plots.two', {
+          a: this.text(`color.${first.color}`),
+          b: this.text(`color.${last.color}`),
+        });
+      }
+      return this.text(`goal.plots.${goal.shape}`, { color: this.text(`color.${first.color}`) });
     }
     if (goal.kind === 'garden') {
       return goal.count > 1
@@ -772,10 +785,23 @@ export class Pandatuin {
     if (id === POND) {
       return this.text('pond');
     }
-    const [q, r] = spotOf(id);
+    const where = this.where(id);
+    const plot = this.table().plots.find((entry) => entry.at === id);
+    return plot
+      ? this.text('plot', {
+          plot: this.plotText(plot.color, plot.improvement),
+          bamboo: plot.bamboo,
+          where,
+        })
+      : this.text('empty', { where });
+  }
+
+  /** Rij en plaats ten opzichte van de vijver. */
+  private where(at: string): string {
+    const [q, r] = spotOf(at);
     // Halve stappen: elke rij is een half perceel opgeschoven.
     const across = q + r / 2;
-    const where = [
+    return [
       ...(r ? [this.text(r < 0 ? 'where.up' : 'where.down', { count: Math.abs(r) })] : []),
       ...(across
         ? [
@@ -785,14 +811,6 @@ export class Pandatuin {
           ]
         : []),
     ].join(', ');
-    const plot = this.table().plots.find((entry) => entry.at === id);
-    return plot
-      ? this.text('plot', {
-          plot: this.plotText(plot.color, plot.improvement),
-          bamboo: plot.bamboo,
-          where,
-        })
-      : this.text('empty', { where });
   }
 
   private playEvent(event: GameEvent): Promise<void> {
