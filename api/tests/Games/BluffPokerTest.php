@@ -316,6 +316,25 @@ final class BluffPokerTest extends GameContractTestCase
         $this->assertSame([], array_diff(array_keys($keys), array_keys($seen), ['tied']));
     }
 
+    /** Ligt de enige mens eruit, dan spelen de bots het spel in een keer uit. */
+    public function testWholeBotGameStaysFarBelowThePlatformLimit(): void
+    {
+        $limit = (new \ReflectionClassConstant(\Dg\Lobbies\GameRunner::class, 'MAX_BOT_MOVES'))->getValue();
+        $game = $this->game();
+        $rng = $this->rng(2);
+        $longest = 0;
+        for ($i = 0; $i < 6; $i++) {
+            $state = $game->start(range(0, 7), ['points' => '10'], $rng);
+            for ($moves = 0; $game->outcome($state) === null; $moves++) {
+                $seat = $game->activeSeats($state)[0];
+                $state = $game->apply($state, $seat, $game->botMove($state, $seat, 9, $rng), $rng);
+            }
+            $longest = max($longest, $moves);
+        }
+        $this->assertGreaterThan(500, $longest);
+        $this->assertLessThan($limit / 2, $longest);
+    }
+
     public function testBotDoesNotUseHiddenDice(): void
     {
         $game = $this->game();

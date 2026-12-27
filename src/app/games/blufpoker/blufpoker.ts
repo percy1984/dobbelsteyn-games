@@ -186,7 +186,7 @@ const HIDDEN: readonly DieView[] = [0, 1, 2].map(() => ({ value: null, open: fal
                   <select
                     id="bluf-value"
                     class="select"
-                    (change)="value.set(+$any($event.target).value)"
+                    (change)="chosen.set(+$any($event.target).value)"
                   >
                     @for (option of options(); track option) {
                       <option [value]="option" [selected]="option === value()">
@@ -345,16 +345,21 @@ export class Blufpoker {
     );
     return fitting.length > 0 ? fitting : state.announcements;
   });
-  /** Staat eerst op de echte waarde als je die kent en mag melden, anders op de laagste melding. */
-  protected readonly value = linkedSignal<readonly number[], number | null>({
-    source: this.options,
-    computation: (options, previous) => {
-      if (previous?.value && options.includes(previous.value) && this.announcing()) {
-        return previous.value;
-      }
-      const real = this.realValue();
-      return real !== null && options.includes(real) ? real : (options[0] ?? null);
-    },
+  /** De melding die de speler zelf koos in de lijst. */
+  protected readonly chosen = linkedSignal<string, number | null>({
+    source: this.position,
+    computation: () => null,
+  });
+  /** Zonder eigen keuze: de echte waarde als je die kent en mag melden, anders de laagste melding. */
+  protected readonly value = computed(() => {
+    const options = this.options();
+    return (
+      [this.chosen(), this.realValue()].find(
+        (value) => value !== null && options.includes(value),
+      ) ??
+      options[0] ??
+      null
+    );
   });
   private readonly realValue = computed(() => {
     const values = (this.state()?.dice ?? []).map((die) => die.value);
@@ -564,7 +569,8 @@ export class Blufpoker {
           value: event['value'] as number,
           announcerSeat: seat,
           dice: dice.map((value, i) => ({
-            value: value ?? (you ? table.dice[i].value : null),
+            // Wat je al gezien had, blijft liggen.
+            value: value ?? table.dice[i].value,
             open: value !== null,
           })),
         }));

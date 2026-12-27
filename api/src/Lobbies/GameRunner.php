@@ -21,8 +21,12 @@ use PDO;
  */
 final class GameRunner
 {
-    /** Veiligheidsgrens: een bot-reeks stopt hier, zodat een fout in een game nooit eindeloos loopt. */
-    private const MAX_BOT_MOVES = 500;
+    /**
+     * Veiligheidsgrens: een bot-reeks stopt hier, zodat een fout in een game nooit eindeloos loopt. Ruim
+     * boven een heel spel, want bots spelen in een keer uit als alle mensen eruit liggen (Blufpoker met
+     * acht spelers haalt ruim 1100 zetten). Stopt een reeks te vroeg, dan staat het spel stil.
+     */
+    private const MAX_BOT_MOVES = 5000;
 
     /** Zoveel gebeurtenissen gaan er hooguit mee in de lobbyview; oudere heeft de client niet meer nodig. */
     private const EVENTS_IN_VIEW = 100;
@@ -246,7 +250,10 @@ final class GameRunner
         $seq = (int) $stmt->fetchColumn();
 
         $insert = $this->pdo->prepare('INSERT INTO game_events (lobby_id, seq, event) VALUES (?, ?, ?)');
-        foreach ($events as $event) {
+        // Wat meteen weer opgeruimd zou worden, slaan we niet eerst op.
+        $kept = array_slice($events, -self::EVENTS_KEPT);
+        $seq += count($events) - count($kept);
+        foreach ($kept as $event) {
             $insert->execute([$lobbyId, ++$seq, json_encode($event, JSON_THROW_ON_ERROR)]);
         }
 

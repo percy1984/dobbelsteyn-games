@@ -205,6 +205,23 @@ describe('Blufpoker', () => {
     expect(submit).toHaveBeenCalledWith({ type: 'announce', value: 665, open: [0, 1] });
   });
 
+  it('houdt je gekozen melding bij het openleggen van een steen en bij een poll-antwoord', async () => {
+    const state = view({ ...TURN, throwable: [], dice: dice(6, 6, 1) });
+    const { die, select, set, fixture } = await render(state);
+    select().value = '664';
+    select().dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    await die(0);
+    expect(select().value).toBe('664');
+    set('view', structuredClone(state));
+    await fixture.whenStable();
+    expect(select().value).toBe('664');
+
+    // Past hij niet meer, dan komt de echte waarde terug.
+    await die(2);
+    expect(select().value).toBe('661');
+  });
+
   it('geeft alle hogere meldingen als er niets bij de open stenen past', async () => {
     const { options } = await render(
       view({
