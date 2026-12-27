@@ -27,6 +27,7 @@ final class GameRegistry
             new TicTacToe(),
             new ThirtyOne(),
             new Nim(),
+            new SuperTicTacToe(),
         ]);
     }
 

@@ -1,0 +1,292 @@
+.sttt {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.sttt__players {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 1.5rem;
+  margin: 0;
+  font-weight: 600;
+}
+
+.sttt__player {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+
+  &--me {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+}
+
+.sttt__mark {
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--dg-accent);
+  color: var(--dg-on-accent);
+  font-weight: 800;
+
+  &[data-mark='O'] {
+    background: var(--dg-text);
+    color: var(--dg-bg);
+  }
+}
+
+.sttt__message {
+  min-height: 1.5em;
+  margin: 0;
+  text-align: center;
+}
+
+.sttt__play {
+  display: grid;
+  gap: 1rem;
+  justify-items: center;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  width: min(100%, 100dvh - 16rem);
+}
+
+.small {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  padding: 0.125rem;
+  border: 2px solid var(--dg-border);
+  border-radius: 0.5rem;
+
+  // Hier mag gespeeld worden: dikkere rand én een tint, dus niet alleen kleur.
+  &--allowed {
+    border-color: var(--dg-accent);
+    background: color-mix(in srgb, var(--dg-accent) 18%, transparent);
+    box-shadow: 0 0 0 2px var(--dg-accent);
+  }
+
+  &--zoomed {
+    background: color-mix(in srgb, var(--dg-accent) 40%, transparent);
+  }
+
+  &--line {
+    border-color: var(--dg-accent);
+    box-shadow: 0 0 0 3px var(--dg-accent);
+  }
+
+  &[data-result] .cell {
+    opacity: 0.3;
+  }
+}
+
+.small__winner {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 7rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.small__choose {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 3px solid var(--dg-focus);
+    outline-offset: 2px;
+  }
+}
+
+.cell {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 1px solid var(--dg-border);
+  border-radius: 0.25rem;
+  background: var(--dg-surface);
+  color: var(--dg-text);
+  font: inherit;
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1;
+
+  &:enabled {
+    cursor: pointer;
+  }
+
+  &:enabled:hover {
+    border-color: var(--dg-accent);
+    background: color-mix(in srgb, var(--dg-accent) 12%, var(--dg-surface));
+  }
+
+  &:focus-visible {
+    position: relative;
+    z-index: 1;
+    outline: 3px solid var(--dg-focus);
+  }
+
+  &--last {
+    outline: 2px dashed currentcolor;
+    outline-offset: -4px;
+    animation: place 220ms ease-out;
+  }
+}
+
+.cell,
+.small__winner {
+  &[data-mark='X'] {
+    color: var(--dg-accent);
+  }
+
+  &[data-mark='O'] {
+    color: var(--dg-text);
+  }
+}
+
+.zoom__grid {
+  display: grid;
+  grid-template-columns: repeat(3, 3.5rem);
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border: 2px solid var(--dg-accent);
+  border-radius: 0.5rem;
+}
+
+.zoom__hint {
+  max-width: 11.5rem;
+  margin: 0;
+  font-weight: 600;
+  text-align: center;
+}
+
+// Klein scherm: een overzicht met de vergroting eronder, of ernaast als het scherm laag is.
+.sttt--compact {
+  .grid {
+    gap: 0.25rem;
+    width: 12.5rem;
+  }
+
+  .grid .cell {
+    border-radius: 0.125rem;
+    font-size: 0.875rem;
+  }
+
+  .small__winner {
+    font-size: 3rem;
+  }
+
+  .zoom {
+    display: grid;
+    place-items: center;
+    min-height: 11.5rem;
+  }
+
+  @media (orientation: landscape) {
+    .sttt__play {
+      grid-template-columns: auto auto;
+      align-items: center;
+      justify-content: center;
+      gap: 1.5rem;
+    }
+  }
+}
+
+// Lage telefoon: alles iets kleiner, zodat je tijdens je beurt niet hoeft te scrollen.
+@media (max-height: 44rem) {
+  .sttt {
+    gap: 0.5rem;
+  }
+
+  .sttt--compact {
+    .sttt__play {
+      gap: 0.5rem;
+    }
+
+    .grid {
+      width: 10.25rem;
+    }
+
+    .zoom {
+      min-height: 9.75rem;
+    }
+
+    .zoom__grid {
+      grid-template-columns: repeat(3, 2.875rem);
+    }
+  }
+}
+
+// Telefoon op zijn kant: spelers en melding staan naast het bord.
+@media (max-height: 30rem) and (orientation: landscape) {
+  .sttt--compact {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+
+    .sttt__players {
+      flex-direction: column;
+      align-self: end;
+    }
+
+    .sttt__message {
+      align-self: start;
+      text-align: start;
+    }
+
+    .sttt__play {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      gap: 0.75rem;
+    }
+
+    .sttt__help {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+.sttt__help {
+  summary {
+    padding-block: 0.625rem;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 3px solid var(--dg-focus);
+      outline-offset: 2px;
+    }
+  }
+
+  p {
+    margin: 0 0 0.5rem;
+  }
+}
+
+@keyframes place {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cell--last {
+    animation: none;
+  }
+}
