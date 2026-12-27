@@ -162,12 +162,13 @@ describe('StadEnKroon', () => {
   });
 
   it('laat je kiezen welke getrokken kaarten je houdt', async () => {
-    const { click, submit, set, wait, find } = await render(
+    const { click, submit, set, wait, find, message } = await render(
       view({ options: options({ drawn: ['werf', 'abdij'], keep: 1, end: false }) }),
     );
     expect(find('Houd')?.disabled).toBe(true);
     await click('Werf');
     await click('Abdij');
+    expect(message()).toBe('Abdij: blauw, 2 goud.');
     await click('Houd Abdij');
     expect(submit).toHaveBeenCalledWith({ type: 'keep', cards: ['abdij'] });
 
@@ -272,8 +273,8 @@ describe('StadEnKroon', () => {
       'Condottiere',
     ]);
     const spoken = all('.player .sr-only').map((node) => node.textContent);
-    expect(spoken[0]).toBe('Anna: 2 goud, 4 kaarten, 2 gebouwen, 0 punten, heeft de kroon');
-    expect(spoken[2]).toBe('Percy: 2 goud, 4 kaarten, 0 gebouwen, 0 punten, Koning, aan de beurt');
+    expect(spoken[0]).toBe('Anna: goud 2, kaarten 4, gebouwen 2, heeft de kroon');
+    expect(spoken[2]).toBe('Percy: goud 2, kaarten 4, gebouwen 0, Koning, aan de beurt');
     el.querySelector<HTMLButtonElement>('.player')?.click();
     await wait();
     expect(el.querySelector('dg-modal .buildings')?.textContent).toContain('Burcht (rood)');

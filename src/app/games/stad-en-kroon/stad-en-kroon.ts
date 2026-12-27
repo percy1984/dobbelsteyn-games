@@ -183,6 +183,7 @@ const EVENT_MS: Readonly<Record<string, number>> = {
                       ><dg-city-emblem [kind]="color(card)" />{{ price(card) }}</span
                     >
                     <span class="tile__name">{{ building(card) }}</span>
+                    <span class="sr-only">{{ text('color.' + color(card)) }}</span>
                   </button>
                 }
               </div>
@@ -226,6 +227,7 @@ const EVENT_MS: Readonly<Record<string, number>> = {
                           ><dg-city-emblem kind="gold" />{{ price(card) - 1 }}</span
                         >
                         <span class="tile__name">{{ building(card) }}</span>
+                        <span class="sr-only">{{ text('color.' + color(card)) }}</span>
                       </button>
                     }
                   </div>
@@ -247,7 +249,7 @@ const EVENT_MS: Readonly<Record<string, number>> = {
               }
             </div>
 
-            @if (choice().panel !== 'destroy' && choice().panel !== 'swap') {
+            @if (choice().panel === null || choice().panel === 'exchange') {
               <div class="hand" role="group" [attr.aria-label]="text('hand')">
                 @for (card of table().hand; track $index) {
                   <button
@@ -262,6 +264,7 @@ const EVENT_MS: Readonly<Record<string, number>> = {
                       ><dg-city-emblem [kind]="color(card)" />{{ price(card) }}</span
                     >
                     <span class="tile__name">{{ building(card) }}</span>
+                    <span class="sr-only">{{ text('color.' + color(card)) }}</span>
                   </button>
                 } @empty {
                   <p class="hand__empty">{{ text('hand.empty') }}</p>
@@ -392,6 +395,8 @@ export class StadEnKroon {
       state?.draft?.choices,
       state?.options,
       state?.hand,
+      // Tijdens het afspelen staat nog de vorige hand in beeld.
+      this.playback.playing(),
     ]);
   });
   protected readonly choice = linkedSignal<string, Choice>({
@@ -661,7 +666,10 @@ export class StadEnKroon {
       return '';
     }
     if (options.drawn) {
-      return this.text(options.keep === 2 ? 'choose.keepTwo' : 'choose.keep');
+      const last = options.drawn[choice.cards[choice.cards.length - 1]];
+      return last
+        ? this.describe(last)
+        : this.text(options.keep === 2 ? 'choose.keepTwo' : 'choose.keep');
     }
     if (choice.panel) {
       return this.text(`choose.${choice.panel}`);
@@ -732,13 +740,6 @@ export class StadEnKroon {
 
   /** Wat een kaart doet, en in je beurt ook waarom je hem niet kunt bouwen. */
   private aboutCard(card: Building): string {
-    const color = colorOf(card);
-    const about = this.text('about', {
-      card: this.building(card),
-      color: this.text(`color.${color}`),
-      gold: priceOf(card),
-    });
-    const effect = color === 'purple' ? ` ${this.text(`effect.${card}`)}` : '';
     const options = this.options();
     const me = this.state()?.players.find((player) => player.seat === this.mySeatNo());
     const reason = me?.city.includes(card)
@@ -750,7 +751,18 @@ export class StadEnKroon {
           : options.buildsLeft < 1
             ? 'refused.built'
             : 'refused.gold';
-    return `${about}${effect}${reason ? ` ${this.text(reason)}` : ''}`;
+    return this.describe(card) + (reason ? ` ${this.text(reason)}` : '');
+  }
+
+  /** Naam, kleur en prijs, en bij een paars gebouw het voordeel. */
+  private describe(card: Building): string {
+    const color = colorOf(card);
+    const about = this.text('about', {
+      card: this.building(card),
+      color: this.text(`color.${color}`),
+      gold: priceOf(card),
+    });
+    return color === 'purple' ? `${about} ${this.text(`effect.${card}`)}` : about;
   }
 
   private tellNewCards(before: readonly Building[], after: readonly Building[]): void {

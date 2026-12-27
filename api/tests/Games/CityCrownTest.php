@@ -136,6 +136,8 @@ final class CityCrownTest extends GameContractTestCase
         $state = $this->move($state, ['type' => 'dropRole', 'role' => 5]);
         $this->refused($state, ['type' => 'takeRole', 'role' => 5]);
         $state = $this->move($state, ['type' => 'takeRole', 'role' => 7]);
+        // Wat je weglegde gaf je niet door; de rest wel, ook uit je eerste keuze.
+        $this->assertSame([[2, 3, 6, 7], [4, 5, 6]], $state['passed']);
         $this->assertSame([[1, 4], [2, 7]], $state['roles']);
         $this->assertSame([1, 0], [$state['called'], $state['turn']['player']]);
     }
@@ -209,6 +211,11 @@ final class CityCrownTest extends GameContractTestCase
             $this->assertSame(4 + $income + ($role === 6 ? 1 : 0), $state['players'][0]['gold']);
         }
         $this->refused($this->playing([[7], []], [['city' => $city]]), ['type' => 'income']);
+
+        // Vergeten goud krijg je aan het eind van je beurt, ook na het slopen.
+        $state = $this->move($this->playing([[8], []], [['city' => ['burcht', 'gevang']], ['city' => ['kapel']]]), self::GOLD);
+        $this->assertSame(6, $this->move($state, self::END)['players'][0]['gold']);
+        $this->assertSame(6, $this->move($state, ['type' => 'destroy', 'seat' => 1, 'card' => 'kapel'])['players'][0]['gold']);
     }
 
     public function testAssassinSilencesARoleAndTheThiefCannotNameIt(): void

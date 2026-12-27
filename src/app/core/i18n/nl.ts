@@ -966,12 +966,12 @@ export const NL = {
   'game.stad-en-kroon.players': 'Spelers',
   'game.stad-en-kroon.board': 'Jouw keuzes en kaarten',
   'game.stad-en-kroon.player.spoken':
-    '{name}: {gold} goud, {cards} kaarten, {buildings} gebouwen, {points} punten',
+    '{name}: goud {gold}, kaarten {cards}, gebouwen {buildings}',
   'game.stad-en-kroon.player.crown': 'heeft de kroon',
   'game.stad-en-kroon.player.turn': 'aan de beurt',
   'game.stad-en-kroon.player.summary':
-    '{gold} goud, {cards} kaarten in de hand. De stad is nu {points} punten waard.',
-  'game.stad-en-kroon.cards': '{count} kaarten',
+    'Goud: {gold}. Kaarten in de hand: {cards}. Punten nu: {points}.',
+  'game.stad-en-kroon.cards': 'kaarten: {count}',
   'game.stad-en-kroon.hand': 'Jouw kaarten',
   'game.stad-en-kroon.hand.empty': 'Je hebt geen kaarten.',
   'game.stad-en-kroon.hand.new': 'Nieuw in je hand: {cards}',

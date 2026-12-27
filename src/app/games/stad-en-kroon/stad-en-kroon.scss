@@ -326,6 +326,15 @@
     gap: 0.1875rem;
   }
 
+  .board {
+    gap: 0.1875rem;
+  }
+
+  .pick,
+  .tile {
+    min-height: 2.75rem;
+  }
+
   .message {
     font-size: 0.875rem;
     line-height: 1.2;

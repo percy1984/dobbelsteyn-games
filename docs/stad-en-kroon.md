@@ -20,7 +20,7 @@ De spelregels zijn die van Citadels (Machiavelli) met acht rollen. De naam, de t
 | 7 Bouwmeester | 2 kaarten extra en drie keer bouwen                                                                                                    |
 | 8 Condottiere | 1 goud per rood gebouw. Sloopt als laatste actie een gebouw voor de prijs min 1, niet in een volle stad; daarmee is de beurt afgelopen |
 
-Je mag je eigen rollen niet noemen. De krachten zijn nooit verplicht.
+Je mag je eigen rollen niet noemen. De krachten zijn nooit verplicht. Goud voor je gebouwen dat je nog niet pakte, krijg je aan het eind van je beurt vanzelf.
 
 **Einde.** Heeft iemand een volle stad, dan wordt de ronde afgemaakt. Punten: de prijs van je gebouwen, 3 voor vijf kleuren, 4 voor de eerste volle stad en 2 voor elke andere. Bij gelijke stand beslist de waarde van de gebouwen, dan het goud.
 

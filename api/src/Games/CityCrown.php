@@ -198,7 +198,7 @@ final class CityCrown implements EventedGame
             'destroy' => $this->destroy($state, $move['seat'] ?? null, $move['card'] ?? null, $rng),
             'workshop' => $this->workshop($state),
             'pawn' => $this->pawn($state, $move['card'] ?? null),
-            'endTurn' => $turn['gathered'] ? $this->nextCall($state, $rng, []) : throw new InvalidMove('Neem eerst goud of kaarten.'),
+            'endTurn' => $turn['gathered'] ? $this->closeTurn($state, $rng, []) : throw new InvalidMove('Neem eerst goud of kaarten.'),
             default => throw new InvalidMove('Onbekende zet.'),
         };
     }
@@ -216,11 +216,12 @@ final class CityCrown implements EventedGame
         }
         $left = array_values(array_diff($cards, [$role]));
         if ($draft['dropping']) {
-            $state['passed'][$player] = $left;
+            // Wat je weglegt gaf je niet door.
+            $state['passed'][$player] = array_values(array_diff($state['passed'][$player], [$role]));
         } else {
             $state['roles'][$player][] = $role;
             sort($state['roles'][$player]);
-            $state['passed'][$player] = array_values(array_unique([...$state['passed'][$player], ...$left]));
+            $state['passed'][$player] = array_values(array_diff(array_unique([...$state['passed'][$player], ...$left]), [$role]));
             if ($drops && count($left) > 1) {
                 $state['draft'] = [...$draft, 'cards' => $left, 'dropping' => true];
 
@@ -479,6 +480,22 @@ final class CityCrown implements EventedGame
         return new GameStep($state, [['type' => 'tookGold', 'seat' => $state['players'][$player]['seat'], 'gold' => $gold]]);
     }
 
+    /**
+     * Sluit de beurt af. Goud voor je gebouwen dat je nog niet pakte, krijg je alsnog.
+     *
+     * @param array<string, mixed> $state
+     * @param list<array<string, mixed>> $events
+     */
+    private function closeTurn(array $state, Rng $rng, array $events): GameStep
+    {
+        if (($this->incomeOf($state) ?? 0) > 0) {
+            $step = $this->income($state);
+            [$state, $events] = [$step->state, [...$events, ...$step->events]];
+        }
+
+        return $this->nextCall($state, $rng, $events);
+    }
+
     /** @param array<string, mixed> $state */
     private function requirePower(array $state, int $role): void
     {
@@ -598,7 +615,7 @@ final class CityCrown implements EventedGame
         $state['players'][$target]['city'] = $this->without($state['players'][$target]['city'], [$card]);
         $state['deck'][] = $card;
 
-        return $this->nextCall($state, $rng, [['type' => 'destroyed', 'seat' => $state['players'][$player]['seat'], 'from' => $seat, 'card' => $card]]);
+        return $this->closeTurn($state, $rng, [['type' => 'destroyed', 'seat' => $state['players'][$player]['seat'], 'from' => $seat, 'card' => $card]]);
     }
 
     /** @param array<string, mixed> $state */

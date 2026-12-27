@@ -66,7 +66,6 @@ export class CityPlayer {
         gold: player.gold,
         cards: player.cards,
         buildings: player.city.length,
-        points: player.points,
       }),
       ...(this.crown() ? [text('player.crown')] : []),
       ...this.roles().map((role) => text(`role.${role}`)),
