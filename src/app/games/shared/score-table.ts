@@ -1,11 +1,17 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { I18n } from '../../core/i18n/i18n';
 import { SeatView } from '../../core/lobby/lobby.models';
-import { CityScore } from './city-cards';
 
-/** De eindstand: waar ieders punten vandaan komen, van hoog naar laag. */
+/** De punten van een speler: per kolom een getal, en het totaal. */
+export interface ScoreRow {
+  readonly seat: number;
+  readonly cells: readonly number[];
+  readonly total: number;
+}
+
+/** Een eindstand waarin je ziet waar de punten vandaan komen, van hoog naar laag. */
 @Component({
-  selector: 'dg-city-scores',
+  selector: 'dg-score-table',
   styles: `
     table {
       width: 100%;
@@ -47,33 +53,27 @@ import { CityScore } from './city-cards';
     <table>
       <caption>
         {{
-          i18n.t('game.stad-en-kroon.scores')
+          caption()
         }}
       </caption>
       <thead>
         <tr>
           <th scope="col">{{ i18n.t('summary.player') }}</th>
-          <th scope="col">{{ i18n.t('game.stad-en-kroon.scores.buildings') }}</th>
-          <th scope="col">{{ i18n.t('game.stad-en-kroon.scores.colors') }}</th>
-          <th scope="col">{{ i18n.t('game.stad-en-kroon.scores.complete') }}</th>
-          @if (treasury()) {
-            <th scope="col">{{ i18n.t('game.stad-en-kroon.scores.treasury') }}</th>
+          @for (column of columns(); track $index) {
+            <th scope="col">{{ column }}</th>
           }
           <th scope="col">{{ i18n.t('summary.total') }}</th>
         </tr>
       </thead>
       <tbody>
-        @for (score of sorted(); track score.seat) {
+        @for (row of sorted(); track row.seat) {
           <tr>
-            <th scope="row">{{ score.name }}</th>
-            <td>{{ score.buildings }}</td>
-            <td>{{ score.colors }}</td>
-            <td>{{ score.complete }}</td>
-            @if (treasury()) {
-              <td>{{ score.treasury }}</td>
+            <th scope="row">{{ row.name }}</th>
+            @for (cell of row.cells; track $index) {
+              <td>{{ cell }}</td>
             }
             <td>
-              <strong>{{ score.total }}</strong>
+              <strong>{{ row.total }}</strong>
             </td>
           </tr>
         }
@@ -81,18 +81,20 @@ import { CityScore } from './city-cards';
     </table>
   `,
 })
-export class CityScores {
+export class ScoreTable {
   protected readonly i18n = inject(I18n);
-  readonly scores = input.required<readonly CityScore[]>();
+  readonly caption = input.required<string>();
+  readonly columns = input.required<readonly string[]>();
+  /** Bij een gelijk totaal blijft deze volgorde staan. */
+  readonly rows = input.required<readonly ScoreRow[]>();
   readonly seats = input<readonly SeatView[]>([]);
 
-  protected readonly treasury = computed(() => this.scores().some((score) => score.treasury > 0));
   protected readonly sorted = computed(() =>
-    [...this.scores()]
-      .sort((a, b) => b.total - a.total || b.buildings - a.buildings || b.gold - a.gold)
-      .map((score) => ({
-        ...score,
-        name: this.seats().find((seat) => seat.seatNo === score.seat)?.name ?? '',
+    [...this.rows()]
+      .sort((a, b) => b.total - a.total)
+      .map((row) => ({
+        ...row,
+        name: this.seats().find((seat) => seat.seatNo === row.seat)?.name ?? '',
       })),
   );
 }

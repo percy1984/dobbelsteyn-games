@@ -8,8 +8,8 @@ describe('playableGameGuard', () => {
     return TestBed.runInInjectionContext(() => playableGameGuard(route, {} as never));
   }
 
-  it('stuurt een onbekende of nog niet speelbare game terug naar het overzicht', () => {
-    for (const slug of ['bestaat-niet', 'pandatuin']) {
+  it('stuurt een onbekende game terug naar het overzicht', () => {
+    for (const slug of ['bestaat-niet', '']) {
       const result = run(slug);
       expect(TestBed.inject(Router).serializeUrl(result as never)).toBe('/');
     }

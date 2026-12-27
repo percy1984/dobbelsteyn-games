@@ -1,0 +1,61 @@
+@use 'sass:map';
+@use './garden-colors' as *;
+
+:host {
+  display: grid;
+  place-items: center;
+  block-size: 2.25rem;
+  min-width: 0;
+  color: $ink;
+}
+
+svg {
+  width: 100%;
+  height: 2.25rem;
+}
+
+polygon {
+  stroke: $ink;
+  stroke-width: 5;
+}
+
+@each $name, $fill in $plots {
+  .fill-#{$name} {
+    fill: $fill;
+  }
+
+  .part-#{$name} {
+    background: map.get($bamboo, $name);
+  }
+}
+
+.garden,
+.eats {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.stack {
+  display: grid;
+  gap: 1px;
+}
+
+.part {
+  inline-size: 0.625rem;
+  block-size: 0.5rem;
+  border-radius: 0.125rem;
+}
+
+.eats .part {
+  block-size: 1rem;
+}
+
+// "Zonder verbetering": een leeg vakje.
+.plain {
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+  border: 1.5px dashed $ink;
+}
