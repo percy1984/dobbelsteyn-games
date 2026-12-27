@@ -493,6 +493,35 @@ final class LobbyServiceTest extends DbTestCase
         $this->assertSame('Bot 1', $again['seats'][1]['name']);
     }
 
+    public function testManagerSwapsSeats(): void
+    {
+        $created = $this->lobbies->create('canasta-2v2', 'Percy', false, null);
+        [$code, $token] = [$created['lobby']['code'], $created['token']];
+        $anna = $this->lobbies->join($code, 'Anna', null);
+        $this->lobbies->addBot($code, $token, 5);
+
+        $view = $this->lobbies->swapSeats($code, $token, 1, 2);
+        $this->assertSame(['Percy', 'Bot 1', 'Anna'], array_column($view['seats'], 'name'));
+        $this->assertSame([0, 1, 2], array_column($view['seats'], 'seatNo'));
+        // Anna houdt haar eigen token en ziet haar nieuwe plaats.
+        $this->assertSame(2, $this->lobbies->viewFor($code, $anna['token'])['me']['seatNo']);
+
+        $this->assertApiError(403, fn () => $this->lobbies->swapSeats($code, $anna['token'], 0, 2));
+        $this->assertApiError(403, fn () => $this->lobbies->swapSeats($code, null, 0, 2));
+        $this->assertApiError(404, fn () => $this->lobbies->swapSeats($code, $token, 0, 3));
+        $this->assertApiError(404, fn () => $this->lobbies->swapSeats($code, $token, 1, 1));
+    }
+
+    public function testSeatsCannotBeSwappedAfterTheStart(): void
+    {
+        $created = $this->lobbies->create('canasta-1v1', 'Percy', false, null);
+        [$code, $token] = [$created['lobby']['code'], $created['token']];
+        $this->lobbies->addBot($code, $token, 1);
+        $this->lobbies->start($code, $token);
+
+        $this->assertApiError(409, fn () => $this->lobbies->swapSeats($code, $token, 0, 1));
+    }
+
     public function testOnlyManagersChangeBots(): void
     {
         $created = $this->lobbies->create('tic-tac-toe', 'Percy', false, null);

@@ -47,7 +47,9 @@ function lobby(canManage: boolean, seats: SeatView[], maxPlayers = 4): LobbyView
   };
 }
 
-type Api = Partial<Record<'addBot' | 'setBotLevel' | 'removeBot', ReturnType<typeof vi.fn>>>;
+type Api = Partial<
+  Record<'addBot' | 'setBotLevel' | 'removeBot' | 'swapSeats', ReturnType<typeof vi.fn>>
+>;
 
 async function render(view: LobbyView, api: Api = {}, lang: 'nl' | 'en' = 'nl') {
   TestBed.configureTestingModule({ providers: [{ provide: LobbyApi, useValue: api }] });
@@ -80,6 +82,29 @@ describe('LobbyRoom: bots', () => {
     expect(el.querySelector('.seats select')).toBeNull();
     expect(el.querySelector('.add-bot')).toBeNull();
     expect(el.querySelector('.seats')?.textContent).toContain('Niveau 7');
+  });
+
+  it('toont teams en laat een beheerder plaatsen wisselen', async () => {
+    const seats = [human(0, 'Percy', true), human(1, 'Anna'), bot(3, 7)];
+    const swapSeats = vi.fn().mockResolvedValue(lobby(true, seats));
+    const { el } = await render({ ...lobby(true, seats), game: 'canasta-2v2' }, { swapSeats });
+
+    expect(
+      [...el.querySelectorAll('.seat')].map((seat) => /Team [AB]/.exec(seat.textContent!)?.[0]),
+    ).toEqual(['Team A', 'Team B', 'Team A']);
+    const down = [...el.querySelectorAll<HTMLButtonElement>('.seat button')].filter((button) =>
+      button.getAttribute('aria-label')?.includes('omlaag'),
+    );
+    expect(down).toHaveLength(2);
+    down[1].click();
+    expect(swapSeats).toHaveBeenCalledWith('ABCD', 1, 3);
+
+    TestBed.resetTestingModule();
+    const other = await render({ ...lobby(false, seats), game: 'canasta-2v2' });
+    expect(other.el.querySelector('.seat button')).toBeNull();
+    TestBed.resetTestingModule();
+    const noTeams = await render(lobby(true, seats));
+    expect(noTeams.el.querySelector('.seats')?.textContent).not.toContain('Team');
   });
 
   it('laat alleen een beheerder een bot toevoegen, en alleen als er plaats is', async () => {

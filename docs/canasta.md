@@ -1,0 +1,68 @@
+# Canasta
+
+Canasta met huisregels, in drie varianten met dezelfde regels: 1v1 (issue #26), 2v2 (issue #27) en 1v1v1 (issue #28). De regels staan in `api/src/Games/Canasta.php` en `CanastaRules.php`, de bots in `CanastaBot.php`, het scherm in `src/app/games/canasta/`. Een klasse krijgt de variant mee en staat drie keer in het register.
+
+## Regels
+
+- Twee pakken met vier jokers: 108 kaarten. Tweeën en jokers zijn wild. Iedereen krijgt 13 kaarten.
+- Punten: joker 50, aas en twee 20, acht tot en met heer 10, vier tot en met zeven en drieën 5.
+- Een beurt: pak twee kaarten of de aflegstapel, leg combinaties neer en gooi een kaart weg. Een stapel van een kaart levert ook een kaart van de stok op.
+- Een combinatie is minstens drie kaarten van een rang, met minstens twee echte en hooguit drie wilde. Vanaf zeven kaarten is het een canasta: 500 extra zonder wilde kaarten, 300 met.
+- De eerste combinaties van een ronde zijn samen minstens 60 punten, 90 vanaf 1500, 120 vanaf 3000, of 15 bij een negatieve stand. Dit telt per zet.
+- De stapel pakken mag als je de bovenste kaart meteen neerlegt. Heeft je partij nog niets liggen, of zit er een wilde kaart in wat je kunt pakken, dan heb je twee echte kaarten uit je hand nodig. Een zwarte drie of wilde kaart bovenop sluit de stapel.
+- Uitgaan kan alleen door je laatste kaart weg te gooien, met minstens een canasta. Dat is 100 punten, of 200 als je in eerdere beurten nog niets had neergelegd. Zwarte drieën leg je alleen neer in de beurt waarin je uitgaat.
+- Kaarten in de hand gaan van de score af. Een rode drie telt daar als 5.
+- Wie als eerste partij het doel haalt wint, anders volgt een nieuwe ronde.
+
+### Rode drieën
+
+Een rode drie is een gewone kaart in je hand. Speel je hem, dan ligt hij op de stapel, krijgt je partij 100 punten en pak je twee kaarten. Je mag verder neerleggen of nog een rode drie spelen, maar gooit niets meer weg en kunt die beurt niet uit. De vierde van een partij in een ronde is 500 punten, latere weer 100. Alles onder een rode drie zit vast tot de stapel geschud wordt.
+
+### Lege stok
+
+Moet iemand pakken en is de stok leeg, dan wordt de hele stapel geschud, ook wat onder een rode drie lag. De rode drieën van de lopende beurt blijven liggen. Zijn er dan nog te weinig kaarten, dan is dit de laatste beurt van de ronde en krijgt niemand de bonus voor uitgaan. Zonder die regel zouden rode drieën aan het eind eindeloos rond kunnen gaan.
+
+| Instelling | Keuzes | Standaard |
+| --- | --- | --- |
+| `target` | `4000`, `5000` | `5000` |
+| `askPartner` (alleen 2v2) | `on`, `off` | `on` |
+
+Met `askPartner` mag je een keer per beurt vragen of je uit mag. Bij "nee" kun je die beurt niet uit.
+
+## Teams
+
+Bij 2v2 spelen de eerste en derde speler in de lobby tegen de tweede en vierde. De lobby toont de teams (`TEAM_GAMES`) en een beheerder kan spelers wisselen met `POST /lobbies/{code}/swap`.
+
+## Zetten en zetlog
+
+Een kaart is kleur en rang (`HT`), een joker `XX`. Gelijke kaarten zijn uitwisselbaar en hebben geen eigen nummer.
+
+| Zet | Wanneer |
+| --- | --- |
+| `draw` | begin van je beurt |
+| `takePile { cards, groups }` | begin van je beurt; `cards` horen bij de bovenste kaart, `groups` zijn extra combinaties om aan het minimum te komen |
+| `meld { groups: [{ rank, cards }] }` | nieuwe combinaties en aanleggen |
+| `playRedThree { card }`, `endTurn` | na een rode drie sluit je je beurt met `endTurn` |
+| `discard { card }` | einde van je beurt |
+| `askOut`, `answerOut { yes }` | alleen 2v2 |
+
+Gebeurtenissen: `dealt`, `drew` (alleen het aantal), `reshuffled`, `tookPile`, `melded`, `redThree`, `discarded`, `turnEnded`, `asked`, `answered`, `roundEnded` (met de telling en de overgebleven handen).
+
+## Bots
+
+| Niveau | Hoe hij speelt |
+| --- | --- |
+| 1-2 | Legt neer wat kan, gooit willekeurig weg |
+| 3-5 | Bewaart paren, gebruikt zwarte drieën om een grote stapel te sluiten |
+| 6-8 | Pakt de stapel pas vanaf drie kaarten en let bij het wegleggen op welke kaarten al gezien zijn en wat een ander van de stapel pakte |
+| 9-10 | Pakt de stapel pas vanaf vijf kaarten en weegt af of uitgaan nu genoeg oplevert |
+
+De foutkans (`BotErrors`) neemt per niveau af. Gemeten met bots tegen elkaar, ruim duizend spellen per regel:
+
+| Niveaus | 1v1 | 2v2 | 1v1v1 (een sterke tegen twee zwakke) |
+| --- | --- | --- | --- |
+| 4 tegen 1 | 74% | 90% | 77% |
+| 7 tegen 4 | 73% | 68% | 50% |
+| 10 tegen 7 | 60% | 53% | 40% |
+
+Bij drie spelers is 33% gelijkwaardig.

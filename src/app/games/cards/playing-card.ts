@@ -21,7 +21,36 @@ const CONDENSE = 0.55;
   selector: 'dg-card',
   styleUrl: './playing-card.scss',
   template: `
-    @if (face(); as f) {
+    @if (card() === 'XX') {
+      <svg
+        class="pcard__joker"
+        viewBox="0 0 250 350"
+        role="img"
+        [attr.aria-label]="i18n.t('cards.joker')"
+      >
+        <rect
+          x="1"
+          y="1"
+          width="248"
+          height="348"
+          rx="14"
+          fill="#fff"
+          stroke="#8a8a8a"
+          stroke-width="2"
+        />
+        <path d="M125 85l26 54 59 8-43 41 11 59-53-29-53 29 11-59-43-41 59-8z" fill="#b3261e" />
+        <g
+          font-family="Arial, Helvetica, sans-serif"
+          font-weight="700"
+          font-size="54"
+          fill="#1c1c1c"
+          text-anchor="middle"
+        >
+          <text x="125" y="62">JOKER</text>
+          <text x="125" y="62" transform="rotate(180 125 175)">JOKER</text>
+        </g>
+      </svg>
+    } @else if (face(); as f) {
       <img [ngSrc]="f.url" width="250" height="350" [alt]="f.label" />
       <svg
         class="pcard__index"
@@ -54,7 +83,7 @@ export class PlayingCard {
   protected readonly i18n = inject(I18n);
   private readonly prefs = inject(CardPreferences);
 
-  /** De kaart, bijvoorbeeld `HT` (harten tien). Leeg of null: de achterkant. */
+  /** De kaart, bijvoorbeeld `HT` (harten tien) of `XX` (joker). Leeg of null: de achterkant. */
   readonly card = input<string | null>(null);
 
   constructor() {
@@ -67,7 +96,7 @@ export class PlayingCard {
   protected readonly face = computed(() => {
     const card = this.card();
     const set = this.prefs.set();
-    if (!card || !set) {
+    if (!card || card === 'XX' || !set) {
       return null;
     }
 

@@ -39,6 +39,9 @@ export const GAME_COMPONENTS: Readonly<Record<string, () => Promise<Type<unknown
   hofpost: () => import('./hofpost/hofpost').then((m) => m.Hofpost),
   blufpoker: () => import('./blufpoker/blufpoker').then((m) => m.Blufpoker),
   maxxen: () => import('./maxxen/maxxen').then((m) => m.Maxxen),
+  'canasta-1v1': () => import('./canasta/canasta').then((m) => m.Canasta),
+  'canasta-2v2': () => import('./canasta/canasta').then((m) => m.Canasta),
+  'canasta-1v1v1': () => import('./canasta/canasta').then((m) => m.Canasta),
   nim: () => import('./nim/nim').then((m) => m.Nim),
 };
 
@@ -51,10 +54,25 @@ export const GAME_PREFERENCES: Readonly<Record<string, () => Promise<Type<unknow
   '31-en': () => import('./cards/card-preferences-panel').then((m) => m.CardPreferencesPanel),
   'klein-hartenjagen': () =>
     import('./cards/card-preferences-panel').then((m) => m.CardPreferencesPanel),
+  'canasta-1v1': () => import('./cards/card-preferences-panel').then((m) => m.CardPreferencesPanel),
+  'canasta-2v2': () => import('./cards/card-preferences-panel').then((m) => m.CardPreferencesPanel),
+  'canasta-1v1v1': () =>
+    import('./cards/card-preferences-panel').then((m) => m.CardPreferencesPanel),
 };
+
+/**
+ * Games in twee teams: wie op plaats 1 en 3 zit speelt tegen plaats 2 en 4. De lobby laat de teams zien
+ * en een beheerder kan er spelers omwisselen.
+ */
+export const TEAM_GAMES: ReadonlySet<string> = new Set(['canasta-2v2']);
 
 /**
  * Games die tijdens het spel de volle paginabreedte willen hebben (bijvoorbeeld voor een ronde tafel
  * op een groot scherm). Alle andere games staan in de smalle kolom.
  */
-export const WIDE_GAMES: ReadonlySet<string> = new Set(['31-en']);
+export const WIDE_GAMES: ReadonlySet<string> = new Set([
+  '31-en',
+  'canasta-1v1',
+  'canasta-2v2',
+  'canasta-1v1v1',
+]);
