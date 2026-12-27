@@ -394,8 +394,8 @@ describe('Canasta', () => {
       { type: 'dealt', round: 2, starter: 1, pile: ['H3', 'S9'] },
     );
     expect(message()).toBe('Anna pakt 2 kaarten.');
-    // De nieuwe hand is nog niet te zien.
-    expect(labels()).toEqual([]);
+    // De nieuwe hand is nog niet te zien; de oude blijft tot er gedeeld is.
+    expect(labels()).toEqual(['schoppen 5', 'schoppen 6']);
     await advance(600);
     expect(message()).toBe('Anna legt neer: 3 × heer.');
     expect(el.querySelector('.side:not(.side--mine) .meld')?.textContent).toContain('heer');

@@ -66,11 +66,16 @@ export class TablePlayback<T> {
    * spel uit als jij eruit ligt), dan gaat het sneller; de laatste zetten zijn weer goed te volgen.
    */
   pause(ms: number): Promise<void> {
-    const pending = this.feed.pending();
-    const pace = pending > 60 ? 0.1 : pending > 30 ? 0.35 : 1;
+    const pace = this.pace();
     return this.destroyed
       ? Promise.resolve()
       : new Promise((resolve) => setTimeout(resolve, ms * pace));
+  }
+
+  /** Hoeveel van de gewone tijd een zet nu krijgt; minder dan 1 als er veel wacht. */
+  pace(): number {
+    const pending = this.feed.pending();
+    return pending > 60 ? 0.1 : pending > 30 ? 0.35 : 1;
   }
 
   private async playQueue(): Promise<void> {

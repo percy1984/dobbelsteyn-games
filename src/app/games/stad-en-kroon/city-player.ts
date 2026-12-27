@@ -30,9 +30,13 @@ import { CityEmblem } from './city-emblem';
       </span>
       <span class="player__city" aria-hidden="true">
         <span class="player__count"><dg-city-emblem kind="gold" />{{ player().gold }}</span>
-        <span class="player__count"><dg-card-back-fan [count]="player().cards" /></span>
+        <span class="player__count"
+          ><dg-card-back-fan [attr.data-spot]="'seat-' + player().seat" [count]="player().cards"
+        /></span>
         @for (building of city(); track building.card) {
-          <span class="chip city-{{ building.color }}"
+          <span
+            class="chip city-{{ building.color }}"
+            [attr.data-spot]="'city-' + player().seat + '-' + building.card"
             ><dg-city-emblem [kind]="building.color" />{{ building.price }}</span
           >
         }

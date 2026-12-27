@@ -71,6 +71,8 @@ De component van een game staat in `src/app/games/<slug>/` en wordt lazy geladen
 
 **Log.** Kaartspellen (`CARD_GAMES` in `game-components.ts`) hebben op schermen vanaf 1200 pixels breed een log naast het spel, met alle meldingen en de tijd. Een game vult het door bij elke gebeurtenis een tekst te geven: als `describe` van `TablePlayback`, of met `new GameEventFeed(logEvents(...))` (`core/games/game-log.ts`). Een melding verschijnt in het log zodra de gebeurtenis wordt afgespeeld, dus het log loopt niet voor op de tafel. De regels blijven in de tab bewaard, ook na verversen.
 
+**Vliegende kaarten.** `dg-card-flights` laat kaarten in 1 seconde van de ene plek (`data-spot`) naar de andere vliegen; bij meer kaarten vertrekt er elke 0,2 seconde een. Pas de stand pas aan als `fly()` klaar is. Bij "minder beweging" of een tabblad op de achtergrond is `ready()` onwaar en verandert de stand meteen.
+
 **Eigen weergave.** Een game met voorkeuren (`GAME_PREFERENCES`) krijgt in de lobby en tijdens het spel een tandwiel. Een schermvullende game laat rechtsboven dan 5,75rem vrij voor tandwiel en chat.
 
 **Waaier.** Kaarten in een hand liggen in een waaier. Voor je eigen hand is er `CardFan` met `[dgFanCard]` (`games/cards/card-fan.ts`): die past altijd in de breedte en maakt meer rijen als een kaart anders niet meer aan te tikken is. De dichte hand van een ander is `CardBackFan`, met het aantal erbij.

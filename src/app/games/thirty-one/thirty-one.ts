@@ -799,7 +799,7 @@ export class ThirtyOne {
         const to = b.getBoundingClientRect();
         const dx = to.left + to.width / 2 - (from.left + from.width / 2);
         const dy = to.top + to.height / 2 - (from.top + from.height / 2);
-        const duration = short ? 350 : 750;
+        const duration = short ? 350 : 1000;
         return [fly(a, variant, dx, dy, duration), fly(b, variant, -dx, -dy, duration)];
       }),
     );

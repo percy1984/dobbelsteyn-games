@@ -18,6 +18,7 @@ import { PlayingCard } from './playing-card';
         <button
           type="button"
           [dgFanCard]="$index"
+          [attr.data-card]="card"
           [lifted]="selected() === card"
           [dimmed]="isIllegal(card)"
           [disabled]="disabled() || isIllegal(card)"

@@ -19,6 +19,7 @@ import { GamePlayback } from '../../core/games/game-playback';
 import { I18n } from '../../core/i18n/i18n';
 import { GameEvent, GameResult, SeatView } from '../../core/lobby/lobby.models';
 import { CardBackFan } from '../cards/card-back-fan';
+import { CardFlights } from '../cards/card-flights';
 import { CardHand } from '../cards/card-hand';
 import { cardLabel } from '../cards/card-label';
 import { PlayingCard } from '../cards/playing-card';
@@ -78,20 +79,24 @@ interface Table {
 const PLAY_MS = 650;
 const TRICK_MS = 1400;
 const PIT_MS = 2200;
+/** Na een vlucht heb je de kaart al zien komen. */
+const AFTER_FLIGHT_MS = 200;
 
 /** De tafel van Klein Hartenjagen. Kaarten worden een voor een afgespeeld uit de zetlog. */
 @Component({
   selector: 'dg-klein-hartenjagen',
-  imports: [CardBackFan, CardHand, PlayingCard, RoundSummary],
+  imports: [CardBackFan, CardFlights, CardHand, PlayingCard, RoundSummary],
   styleUrl: './klein-hartenjagen.scss',
   template: `
     @if (state(); as state) {
       <div class="harten" [class.harten--summary]="summary()">
+        <dg-card-flights />
         <p class="harten__meta">{{ metaText() }}</p>
         <ul class="players" [attr.aria-label]="i18n.t('game.klein-hartenjagen.players')">
           @for (player of players(); track player.seat) {
             <li
               class="player"
+              [attr.data-spot]="'player-' + player.seat"
               [class.player--me]="player.me"
               [class.player--turn]="player.turn"
               [attr.aria-current]="player.turn ? 'true' : null"
@@ -101,7 +106,7 @@ const PIT_MS = 2200;
                 {{ player.points }}
                 <span class="player__round" aria-hidden="true">{{ player.round }}</span>
               </span>
-              <dg-card-back-fan [count]="player.cards" />
+              <dg-card-back-fan [attr.data-spot]="'seat-' + player.seat" [count]="player.cards" />
               <span class="sr-only">{{
                 i18n.t('game.klein-hartenjagen.thisRound', { points: player.signed })
               }}</span>
@@ -134,7 +139,11 @@ const PIT_MS = 2200;
           >
             @for (played of table().trick; track played.card) {
               <div class="trick__card" [class.trick__card--winner]="table().winner === played.seat">
-                <dg-card [card]="played.card" />
+                <dg-card
+                  [attr.data-spot]="'trick-' + played.card"
+                  [style.visibility]="arriving() === played.card ? 'hidden' : null"
+                  [card]="played.card"
+                />
                 <span class="trick__name">{{ nameOf(played.seat) }}</span>
               </div>
             } @empty {
@@ -169,6 +178,7 @@ const PIT_MS = 2200;
 
           <dg-card-hand
             class="harten__hand"
+            data-spot="hand"
             [attr.aria-label]="i18n.t('game.klein-hartenjagen.hand')"
             [cards]="hideHand() ? [] : state.hand"
             [selected]="selected()"
@@ -208,6 +218,9 @@ export class KleinHartenjagen {
   readonly submit = input.required<(move: unknown) => Promise<void>>();
 
   private readonly tableElement = viewChild<ElementRef<HTMLElement>>('trickArea');
+  private readonly flights = viewChild(CardFlights);
+  /** De kaart die nog onderweg is naar de tafel. */
+  protected readonly arriving = signal<string | null>(null);
   private readonly injector = inject(Injector);
   private readonly playback = inject(GamePlayback, { optional: true });
   private readonly feed = new GameEventFeed(logEvents((event) => this.textOf(event)));
@@ -449,6 +462,7 @@ export class KleinHartenjagen {
   /** Stuurt een zet. Mislukt hij, dan staat de keuze er nog en gaat de focus daarnaar terug. */
   private async send(move: unknown, failed: () => boolean): Promise<void> {
     const button = document.activeElement as HTMLElement | null;
+    this.flights()?.remember();
     await this.submit()(move);
     afterNextRender(
       () =>
@@ -547,14 +561,23 @@ export class KleinHartenjagen {
     switch (event.type) {
       case 'played': {
         const { seat, card } = event as GameEvent & PlayedCard;
-        // De vorige slag gaat pas van tafel als de volgende begint.
+        const flights = this.flights();
+        const flying = flights?.ready() ?? false;
+        this.arriving.set(flying ? card : null);
+        // Zonder vlucht gaat de vorige slag pas van tafel als de volgende begint.
         this.shown.set({
           ...table,
           trick: table.winner === null ? [...table.trick, { seat, card }] : [{ seat, card }],
           winner: null,
         });
         this.announcement.set(this.textOf(event));
-        await sleep(PLAY_MS);
+        if (flights && flying) {
+          const from = seat === this.mySeatNo() ? flights.own(card) : flights.box(`seat-${seat}`);
+          await flights.rendered();
+          await flights.fly([{ card, from, to: flights.box(`trick-${card}`) }]);
+          this.arriving.set(null);
+        }
+        await sleep(flying ? AFTER_FLIGHT_MS : PLAY_MS);
         break;
       }
       case 'trick': {
@@ -564,6 +587,9 @@ export class KleinHartenjagen {
         this.shown.set({ ...table, winner: seat, roundPoints });
         this.announcement.set(this.takenText({ seat, points }));
         await sleep(TRICK_MS);
+        if (this.flights()?.ready() === true) {
+          await this.collect(seat);
+        }
         break;
       }
       case 'pit':
@@ -577,6 +603,19 @@ export class KleinHartenjagen {
         this.shown.set({ ...table, round: event['round'] as number, trick: [], winner: null });
         break;
     }
+  }
+
+  /** De winnaar raapt de slag: de kaarten vliegen een voor een naar zijn plek. */
+  private async collect(seat: number): Promise<void> {
+    const flights = this.flights();
+    const table = this.shown();
+    if (!flights?.ready() || !table) {
+      return;
+    }
+    const to = flights.box(`seat-${seat}`) ?? flights.box(`player-${seat}`);
+    const list = table.trick.map(({ card }) => ({ card, from: flights.box(`trick-${card}`), to }));
+    this.shown.set({ ...table, trick: [], winner: null });
+    await flights.fly(list);
   }
 
   /** Toont de tussenstand tot de speler verder gaat. Na de laatste ronde toont het speelscherm de uitslag. */

@@ -17,6 +17,7 @@ import { Modal } from '../../shared/modal/modal';
 import { cardLabel } from '../cards/card-label';
 import { CardBackFan } from '../cards/card-back-fan';
 import { CardFan, FanCard } from '../cards/card-fan';
+import { CardFlights, FLIGHT_MS, Flight, STAGGER_MS } from '../cards/card-flights';
 import { CardPreferences } from '../cards/card-preferences';
 import { PlayingCard } from '../cards/playing-card';
 import { TablePlayback } from '../shared/table-playback';
@@ -89,6 +90,8 @@ interface Table {
   readonly barrier: string | null;
   readonly players: readonly PlayerView[];
   readonly sides: readonly SideView[];
+  /** Je eigen kaarten; die van de server lopen al voor. */
+  readonly hand: readonly string[];
 }
 
 interface Summary {
@@ -113,17 +116,37 @@ const EVENT_MS: Readonly<Record<string, number>> = {
   answered: 1400,
 };
 
+/** Is een kaart al zichtbaar gevlogen, dan is er minder tijd nodig om de zet te volgen. */
+const AFTER_FLIGHT_MS: Readonly<Record<string, number>> = {
+  reshuffled: 500,
+  drew: 150,
+  tookPile: 300,
+  melded: 600,
+  redThree: 700,
+  discarded: 250,
+};
+
 /**
  * De tafel van Canasta, voor alle drie de varianten: de anderen met hun waaier om de tafel, de combinaties
  * links en rechts van de stok, en je hand als waaier onderaan. Eerste combinaties van een ronde leg je klaar tot ze samen genoeg punten zijn.
  */
 @Component({
   selector: 'dg-canasta',
-  imports: [CanastaMeld, CanastaSummary, CardBackFan, CardFan, FanCard, Modal, PlayingCard],
+  imports: [
+    CanastaMeld,
+    CanastaSummary,
+    CardBackFan,
+    CardFan,
+    CardFlights,
+    FanCard,
+    Modal,
+    PlayingCard,
+  ],
   styleUrl: './canasta.scss',
   template: `
     @if (state(); as state) {
       <div class="canasta" [class.canasta--summary]="summary()">
+        <dg-card-flights />
         <div class="bar">
           <button type="button" class="bar__help" (click)="helpOpen.set(true)">
             <span aria-hidden="true">?</span>
@@ -151,7 +174,11 @@ const EVENT_MS: Readonly<Record<string, number>> = {
               >
                 <span class="seat__name">{{ player.name }}</span>
                 <span class="seat__fan">
-                  <dg-card-back-fan [count]="player.cards" [showCount]="false" />
+                  <dg-card-back-fan
+                    [attr.data-spot]="'seat-' + player.seat"
+                    [count]="player.cards"
+                    [showCount]="false"
+                  />
                 </span>
                 <span class="seat__count" aria-hidden="true">{{ player.cards }}</span>
               </li>
@@ -186,7 +213,12 @@ const EVENT_MS: Readonly<Record<string, number>> = {
                 </p>
                 <ul class="melds" [attr.aria-label]="i18n.t('game.canasta.melds')">
                   @for (meld of side.melds; track meld.rank) {
-                    <li>
+                    <li
+                      [attr.data-spot]="'meld-' + side.index + '-' + meld.rank"
+                      [style.visibility]="
+                        arriving().has(side.index + '-' + meld.rank) ? 'hidden' : null
+                      "
+                    >
                       @if (side.mine) {
                         <button
                           type="button"
@@ -221,7 +253,7 @@ const EVENT_MS: Readonly<Record<string, number>> = {
               [attr.aria-label]="i18n.t('game.canasta.table')"
             >
               <div class="stack">
-                <div class="stack__card">
+                <div class="stack__card" data-spot="stock">
                   @if (table().stock > 0) {
                     <dg-card />
                   }
@@ -231,7 +263,7 @@ const EVENT_MS: Readonly<Record<string, number>> = {
                 }}</span>
               </div>
               <div class="stack">
-                <div class="stack__card">
+                <div class="stack__card" data-spot="pile">
                   @if (table().barrier; as barrier) {
                     <dg-card class="stack__barrier" [card]="barrier" />
                   }
@@ -332,12 +364,18 @@ const EVENT_MS: Readonly<Record<string, number>> = {
             }
           </div>
 
-          <div class="hand" role="group" [attr.aria-label]="i18n.t('game.canasta.hand')">
+          <div
+            class="hand"
+            data-spot="hand"
+            role="group"
+            [attr.aria-label]="i18n.t('game.canasta.hand')"
+          >
             <dg-card-fan [count]="hand().length">
               @for (item of hand(); track item.id) {
                 <button
                   type="button"
                   [dgFanCard]="$index"
+                  [attr.data-card]="item.card"
                   [lifted]="item.selected"
                   [disabled]="!canChoose() || item.locked"
                   [attr.aria-pressed]="item.selected"
@@ -383,6 +421,9 @@ export class Canasta {
   readonly submit = input.required<(move: unknown) => Promise<void>>();
 
   private readonly board = viewChild<ElementRef<HTMLElement>>('board');
+  private readonly flights = viewChild(CardFlights);
+  /** Nieuwe combinaties waarvan de kaarten nog onderweg zijn (partij en rang). */
+  protected readonly arriving = signal<ReadonlySet<string>>(new Set());
   private readonly injector = inject(Injector);
 
   protected readonly state = computed(() => this.view() as CanastaView | undefined);
@@ -400,6 +441,7 @@ export class Canasta {
       barrier: state?.pile.barrier ?? null,
       players: state?.players ?? [],
       sides: state?.sides ?? [],
+      hand: state?.hand ?? [],
     };
   });
   private readonly playback = new TablePlayback<Table>(
@@ -457,7 +499,7 @@ export class Canasta {
   });
 
   private readonly stagedCards = computed(() => this.staged().flatMap((group) => group.cards));
-  private readonly handLeft = computed(() => without(this.state()?.hand ?? [], this.stagedCards()));
+  private readonly handLeft = computed(() => without(this.table().hand, this.stagedCards()));
   protected readonly redThree = computed(() =>
     this.shuffled() ? null : (this.state()?.hand.find(isRedThree) ?? null),
   );
@@ -502,11 +544,6 @@ export class Canasta {
 
   /** Je hand van laag naar hoog, elke kaart apart te kiezen. */
   protected readonly hand = computed(() => {
-    const state = this.state();
-    // Tijdens het naspelen van de vorige ronde zijn de nieuwe kaarten nog niet gedeeld.
-    if (!state || this.table().round !== state.round) {
-      return [];
-    }
     const reserved = [...(this.take()?.cards ?? [])];
     const seen = new Map<string, number>();
     return this.handLeft().map((card) => {
@@ -803,6 +840,7 @@ export class Canasta {
     if (!this.myTurn()) {
       return;
     }
+    this.flights()?.remember();
     await this.submit()(move);
     this.keepFocus();
   }
@@ -963,8 +1001,17 @@ export class Canasta {
       return table.sides.map((side, i) => (i === index ? { ...side, ...change(side) } : side));
     };
 
+    const you = seat === this.mySeatNo();
+    const before = this.playback.table().hand;
+    const arrived = you ? this.arrivedCards(event) : [];
+
     if (event.type !== 'roundEnded') {
       this.announcement.set(this.textOf(event));
+    }
+    const flew = this.flights()?.ready() === true && (await this.flyEvent(event, arrived));
+    if (you) {
+      const gone = playedCards(event);
+      update(() => ({ hand: [...without(before, gone), ...arrived].sort(byRank) }));
     }
     switch (event.type) {
       case 'dealt': {
@@ -980,6 +1027,8 @@ export class Canasta {
           blocked: barrier + 1,
           barrier: pile[barrier] ?? null,
           players: table.players.map((player) => ({ ...player, cards: 13 })),
+          // Is de server al een ronde verder, dan zijn deze kaarten niet meer bekend.
+          hand: this.state()?.round === event['round'] ? (this.state()?.hand ?? []) : [],
           sides: table.sides.map((side) => ({ ...side, melds: [], redThrees: 0, redPoints: 0 })),
         }));
         break;
@@ -1055,7 +1104,141 @@ export class Canasta {
         return;
       }
     }
-    const you = seat === this.mySeatNo();
-    return this.playback.pause((EVENT_MS[event.type] ?? 0) * (you ? 0.6 : 1));
+    return this.playback.pause(
+      flew ? (AFTER_FLIGHT_MS[event.type] ?? 0) : (EVENT_MS[event.type] ?? 0) * (you ? 0.6 : 1),
+    );
   }
+
+  /** Welke kaarten je bij deze gebeurtenis in je hand kreeg; leeg als dat niet meer te zien is. */
+  private arrivedCards(event: GameEvent): readonly string[] {
+    const table = this.playback.table();
+    const state = this.state();
+    const count = event['count'] as number;
+    if (state?.round !== table.round || !['drew', 'tookPile'].includes(event.type)) {
+      return [];
+    }
+    const fresh = without(state.hand, table.hand);
+    // De bovenste kaart van de stapel gaat meteen naar een combinatie.
+    return event.type === 'tookPile'
+      ? fresh.slice(0, count - 1)
+      : fresh.length === count
+        ? fresh
+        : [];
+  }
+
+  /**
+   * Laat de kaarten van een gebeurtenis vliegen. Onderweg zijn ze al weg op de oude plek en nog niet op
+   * de nieuwe; daarna staat de tafel weer zoals ervoor en past `playEvent` hem echt aan.
+   */
+  private async flyEvent(event: GameEvent, arrived: readonly string[]): Promise<boolean> {
+    const flights = this.flights();
+    if (!flights?.ready() || !(event.type in AFTER_FLIGHT_MS)) {
+      return false;
+    }
+    const before = this.playback.table();
+    const seat = event['seat'] as number;
+    const you = seat === this.mySeatNo();
+    const count = event['count'] as number;
+    const player = you ? 'hand' : `seat-${seat}`;
+    const pile = flights.box('pile');
+    const stock = flights.box('stock');
+    const gone = playedCards(event);
+    const leave = (change: Partial<Table> = {}): void =>
+      this.playback.update((table) => ({
+        ...table,
+        ...change,
+        seat: seat ?? table.seat,
+        hand: you ? without(table.hand, gone) : table.hand,
+        players: table.players.map((p) =>
+          p.seat === seat ? { ...p, cards: Math.max(p.cards - gone.length, 0) } : p,
+        ),
+      }));
+    // Eerst meten: na de volgende weergave kan de hand smaller zijn.
+    const sources = gone.map((card) => (you ? flights.own(card) : flights.box(player)));
+    let list: Flight[];
+
+    switch (event.type) {
+      case 'reshuffled':
+        leave({ reachable: 0, blocked: 0, barrier: null });
+        list = Array.from({ length: Math.min(count, 5) }, () => ({
+          card: null,
+          from: pile,
+          to: stock,
+        }));
+        break;
+      case 'drew':
+        leave({ stock: Math.max(before.stock - count, 0) });
+        list = Array.from({ length: count }, (_, index) => ({
+          card: arrived[index] ?? null,
+          from: stock,
+          to: flights.box(player),
+        }));
+        break;
+      case 'tookPile':
+        leave({ reachable: 0 });
+        // Alleen de bovenste kaart was voor iedereen te zien.
+        list = Array.from({ length: count }, (_, index) => ({
+          card: index === 0 ? before.top : (arrived[index - 1] ?? null),
+          from: pile,
+          to: flights.box(player),
+        }));
+        break;
+      case 'melded': {
+        const groups = event['groups'] as readonly MeldGroup[];
+        const side = before.players.find((p) => p.seat === seat)?.side ?? -1;
+        const laid = new Set(before.sides[side]?.melds.map((meld) => meld.rank));
+        const fresh = groups.filter((group) => !laid.has(group.rank));
+        // Een nieuwe combinatie krijgt alvast haar plek, nog onzichtbaar.
+        this.arriving.set(new Set(fresh.map((group) => `${side}-${group.rank}`)));
+        leave({
+          sides: before.sides.map((s, i) =>
+            i === side ? { ...s, melds: mergeGroups(s.melds, fresh) } : s,
+          ),
+        });
+        await flights.rendered();
+        list = groups
+          .flatMap((group) => group.cards.map((card) => ({ card, rank: group.rank })))
+          .map(({ card, rank }, index) => ({
+            card,
+            from: sources[index],
+            to: flights.box(`meld-${side}-${rank}`, 'dg-card'),
+          }));
+        break;
+      }
+      default:
+        leave();
+        list = gone.map((card, index) => ({ card, from: sources[index], to: pile }));
+    }
+    const pace = this.playback.pace();
+    const flew = await flights.fly(list, {
+      duration: FLIGHT_MS * pace,
+      stagger: STAGGER_MS * pace,
+    });
+    this.arriving.set(new Set());
+    this.playback.update(() => before);
+    return flew;
+  }
+}
+
+/** De kaarten die bij een gebeurtenis open uit een hand gaan. */
+function playedCards(event: GameEvent): readonly string[] {
+  switch (event.type) {
+    case 'melded':
+      return (event['groups'] as readonly MeldGroup[]).flatMap((group) => group.cards);
+    case 'redThree':
+    case 'discarded':
+      return [event['card'] as string];
+    default:
+      return [];
+  }
+}
+
+/** De volgorde van de hand, gelijk aan `CanastaRules::sort()` op de server. */
+const HAND_ORDER = '3456789TJQKA2X';
+function byRank(a: string, b: string): number {
+  return (
+    HAND_ORDER.indexOf(a[1]) - HAND_ORDER.indexOf(b[1]) ||
+    Number(isRedThree(b)) - Number(isRedThree(a)) ||
+    (a < b ? -1 : a > b ? 1 : 0)
+  );
 }

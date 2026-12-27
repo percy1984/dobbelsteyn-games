@@ -20,6 +20,7 @@ import { I18n } from '../../core/i18n/i18n';
 import { GameEvent, GameResult, SeatView } from '../../core/lobby/lobby.models';
 import { CardBackFan } from '../cards/card-back-fan';
 import { CardFan, FanCard } from '../cards/card-fan';
+import { Box, CardFlights } from '../cards/card-flights';
 import { RoundScore, RoundSummary } from '../shared/round-summary';
 import { NumberCard, pointsOf, sumPoints } from './number-card';
 
@@ -73,6 +74,8 @@ const PLACE_MS = 700;
 /** Met veel spelers gaat het aanleggen wat sneller. */
 const PLACE_FAST_MS = 450;
 const TAKE_MS = 1600;
+/** Aanleggen is een klein stukje, en er volgen er vaak een paar; dat gaat sneller dan spelen. */
+const SLIDE_MS = 600;
 
 /**
  * Het bord van Zesde kaart. Iedereen kiest tegelijk een kaart; daarna worden de kaarten een voor een
@@ -80,18 +83,29 @@ const TAKE_MS = 1600;
  */
 @Component({
   selector: 'dg-zesde-kaart',
-  imports: [CardBackFan, CardFan, FanCard, NumberCard, RoundSummary],
+  imports: [CardBackFan, CardFan, CardFlights, FanCard, NumberCard, RoundSummary],
   styleUrl: './zesde-kaart.scss',
   template: `
     @if (state(); as state) {
       <div class="zesde">
+        <dg-card-flights>
+          <ng-template let-card><dg-number-card [card]="card" /></ng-template>
+        </dg-card-flights>
         <ul class="players" [attr.aria-label]="i18n.t('game.zesde-kaart.players')">
           @for (player of players(); track player.seat) {
-            <li class="player" [class.player--me]="player.me">
+            <li
+              class="player"
+              [class.player--me]="player.me"
+              [attr.data-spot]="'player-' + player.seat"
+            >
               <span class="player__name">{{ player.name }}</span>
               <span class="player__row">
                 <span class="player__points">{{ player.points }}</span>
-                <dg-card-back-fan [count]="player.cards" [showCount]="false" />
+                <dg-card-back-fan
+                  [attr.data-spot]="'seat-' + player.seat"
+                  [count]="player.cards"
+                  [showCount]="false"
+                />
               </span>
               @if (player.chosen) {
                 <span class="player__chosen" aria-hidden="true">✓</span>
@@ -117,11 +131,18 @@ const TAKE_MS = 1600;
             @let rowNo = $index;
             <div
               class="row"
+              [attr.data-spot]="'row-' + rowNo"
               [class.row--picked]="pickedRow() === rowNo"
               [class.row--changed]="changedRow() === rowNo"
             >
               @for (card of row; track card) {
-                <dg-number-card class="slot" [class.slot--new]="card === current()" [card]="card" />
+                <dg-number-card
+                  class="slot"
+                  [attr.data-spot]="'slot-' + card"
+                  [style.visibility]="arriving().has(card) ? 'hidden' : null"
+                  [class.slot--new]="card === current()"
+                  [card]="card"
+                />
               }
               @for (slot of emptySlots(row); track slot) {
                 <span class="slot slot--empty"></span>
@@ -159,7 +180,12 @@ const TAKE_MS = 1600;
                 [class.revealed__card--placed]="played.placed"
                 [class.revealed__card--current]="played.card === current()"
               >
-                <dg-number-card class="revealed__face" [card]="played.card" />
+                <dg-number-card
+                  class="revealed__face"
+                  [attr.data-spot]="'revealed-' + played.card"
+                  [style.visibility]="arriving().has(played.card) ? 'hidden' : null"
+                  [card]="played.card"
+                />
                 <span class="sr-only">{{ played.card }}</span>
                 <span class="revealed__name">{{ nameOf(played.seat) }}</span>
               </li>
@@ -178,6 +204,7 @@ const TAKE_MS = 1600;
           }
           <div
             class="hand"
+            data-spot="hand"
             [class.hand--waiting]="state.queue.length > 0"
             role="group"
             [attr.aria-label]="i18n.t('game.zesde-kaart.hand')"
@@ -188,6 +215,7 @@ const TAKE_MS = 1600;
                   type="button"
                   class="hand__card"
                   [dgFanCard]="$index"
+                  [attr.data-card]="card"
                   [lifted]="selected() === card || state.yourChoice === card"
                   [disabled]="!canChoose()"
                   [attr.aria-pressed]="selected() === card || state.yourChoice === card"
@@ -226,6 +254,9 @@ export class ZesdeKaart {
   readonly submit = input.required<(move: unknown) => Promise<void>>();
 
   private readonly board = viewChild<ElementRef<HTMLElement>>('board');
+  private readonly flights = viewChild(CardFlights);
+  /** Kaarten die nog onderweg zijn naar hun plek. */
+  protected readonly arriving = signal<ReadonlySet<number>>(new Set());
   private readonly injector = inject(Injector);
   private readonly playback = inject(GamePlayback, { optional: true });
   private readonly feed = new GameEventFeed(logEvents((event) => this.textOf(event)));
@@ -427,6 +458,7 @@ export class ZesdeKaart {
   /** Stuurt een zet. Mislukt hij, dan staat de keuze er nog en gaat de focus daarnaar terug. */
   private async send(move: unknown, failed: () => boolean): Promise<void> {
     const button = document.activeElement as HTMLElement | null;
+    this.flights()?.remember();
     await this.submit()(move);
     this.focusAfterRender(() => (failed() ? button : this.board()?.nativeElement));
   }
@@ -523,26 +555,28 @@ export class ZesdeKaart {
     switch (event.type) {
       case 'revealed': {
         const { cards } = event as RevealedEvent;
-        this.show({ cards, placed: 0 });
         this.announcement.set(this.i18n.t('game.zesde-kaart.allChosen'));
         this.detail.set(this.cardsText(cards));
-        await sleep(REVEAL_MS);
+        const flew = this.flights()?.ready() === true && (await this.flyRevealed(cards));
+        this.show({ cards, placed: 0 });
+        await sleep(flew ? REVEAL_MS / 2 : REVEAL_MS);
         break;
       }
       case 'placed': {
         const placed = event as PlacedEvent;
         const points = new Map(this.shown()?.points);
         points.set(placed.seat, placed.total);
-        this.show({ rows: placed.rows, placed: this.lastPlaced + 1, points });
-        this.current.set(placed.card);
-        this.changedRow.set(placed.row);
         if (placed.points > 0) {
           this.detail.set('');
           this.announcement.set(this.textOf(event));
         }
-        await sleep(
-          placed.points > 0 ? TAKE_MS : this.lastCards.length > 5 ? PLACE_FAST_MS : PLACE_MS,
-        );
+        const flew = this.flights()?.ready() === true && (await this.flyPlaced(placed));
+        this.show({ rows: placed.rows, placed: this.lastPlaced + 1, points });
+        this.current.set(placed.card);
+        this.changedRow.set(placed.row);
+        const pause =
+          placed.points > 0 ? TAKE_MS : this.lastCards.length > 5 ? PLACE_FAST_MS : PLACE_MS;
+        await sleep(flew ? pause / 3 : pause);
         break;
       }
       case 'roundEnded':
@@ -555,6 +589,58 @@ export class ZesdeKaart {
         this.show({ rows: event['rows'] as Shown['rows'], cards: [], placed: 0 });
         break;
     }
+  }
+
+  /** Alle gekozen kaarten vliegen uit de handen naar de tafel. */
+  private async flyRevealed(cards: readonly PlayedCard[]): Promise<boolean> {
+    const flights = this.flights();
+    if (!flights?.ready()) {
+      return false;
+    }
+    const from = cards.map(({ seat, card }) =>
+      seat === this.mySeatNo() ? flights.own(card) : this.seatBox(seat),
+    );
+    this.arriving.set(new Set(cards.map(({ card }) => card)));
+    this.show({ cards, placed: 0 });
+    await flights.rendered();
+    const flew = await flights.fly(
+      cards.map(({ card }, index) => ({
+        card,
+        from: from[index],
+        to: flights.box(`revealed-${card}`),
+      })),
+    );
+    this.arriving.set(new Set());
+    return flew;
+  }
+
+  /** Een kaart schuift naar zijn rij. Wie een rij pakt, krijgt die kaarten eerst een voor een. */
+  private async flyPlaced({ seat, card, row, rows, points }: PlacedEvent): Promise<boolean> {
+    const flights = this.flights();
+    if (!flights?.ready()) {
+      return false;
+    }
+    const from = flights.box(`revealed-${card}`);
+    if (points > 0) {
+      const taken = this.shown()?.rows[row] ?? [];
+      const to = this.seatBox(seat);
+      const list = taken.map((old) => ({ card: old, from: flights.box(`slot-${old}`), to }));
+      this.show({ rows: (this.shown()?.rows ?? []).map((old, i) => (i === row ? [] : old)) });
+      await flights.fly(list);
+    }
+    this.arriving.set(new Set([card]));
+    this.show({ rows });
+    await flights.rendered();
+    const flew = await flights.fly([{ card, from, to: flights.box(`slot-${card}`) }], {
+      duration: SLIDE_MS,
+    });
+    this.arriving.set(new Set());
+    return flew;
+  }
+
+  /** De waaier van een speler, of zijn vak als die geen kaarten meer heeft. */
+  private seatBox(seat: number): Box | null {
+    return this.flights()?.box(`seat-${seat}`) ?? this.flights()?.box(`player-${seat}`) ?? null;
   }
 
   /** Toont de tussenstand tot de speler verder gaat. */
