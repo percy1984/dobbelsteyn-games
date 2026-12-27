@@ -1,3 +1,5 @@
+import { prefersReducedMotion } from '../shared/reduced-motion';
+
 /**
  * De vlucht van een kaart van de ene plek naar de andere, met het Web Animations API: een gewone
  * browsertechniek zonder extra bibliotheek, en daardoor ook aan te sturen vanuit een Angular-component.
@@ -60,11 +62,6 @@ export function flightKeyframes(variant: FlightVariant, dx: number, dy: number):
   }
 }
 
-/** Wil de gebruiker minder beweging? Dan vervangen we de vlucht door een korte, rustige variant. */
-export function prefersReducedMotion(): boolean {
-  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
 /**
  * Laat een element over (dx, dy) pixels vliegen. Klaar zodra de animatie voorbij is. Zonder
  * animatie-ondersteuning (bijvoorbeeld in een testomgeving) is het meteen klaar. Bij "minder beweging"
@@ -75,7 +72,7 @@ export function fly(
   variant: FlightVariant,
   dx: number,
   dy: number,
-  duration = 750,
+  duration = 1000,
 ): Promise<void> {
   if (typeof element.animate !== 'function') {
     return Promise.resolve();

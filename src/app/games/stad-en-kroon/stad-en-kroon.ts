@@ -14,6 +14,7 @@ import { I18n } from '../../core/i18n/i18n';
 import { TranslationKey } from '../../core/i18n/nl';
 import { GameEvent, GameResult, SeatView } from '../../core/lobby/lobby.models';
 import { CardFan, FanCard } from '../cards/card-fan';
+import { Box, CardFlights, FLIGHT_MS, Flight, STAGGER_MS } from '../cards/card-flights';
 import { Modal } from '../../shared/modal/modal';
 import { ScoreTable } from '../shared/score-table';
 import { TablePlayback } from '../shared/table-playback';
@@ -78,17 +79,27 @@ const EVENT_MS: Readonly<Record<string, number>> = {
 /** De tafel van Stad en Kroon: de rollen, alle steden, en wat je in je beurt kunt doen. */
 @Component({
   selector: 'dg-stad-en-kroon',
-  imports: [CardFan, CityEmblem, CityPlayer, FanCard, Modal, ScoreTable],
+  imports: [CardFan, CardFlights, CityEmblem, CityPlayer, FanCard, Modal, ScoreTable],
   styleUrl: './stad-en-kroon.scss',
   template: `
     @if (state(); as state) {
       <div class="game" [class.game--over]="over()">
+        <dg-card-flights>
+          <ng-template let-card>
+            <span class="tile city-{{ color(card) }}">
+              <span class="tile__price"
+                ><dg-city-emblem [kind]="color(card)" />{{ price(card) }}</span
+              >
+              <span class="tile__name">{{ building(card) }}</span>
+            </span>
+          </ng-template>
+        </dg-card-flights>
         <div class="bar">
           <button type="button" class="bar__help" (click)="helpOpen.set(true)">
             <span aria-hidden="true">?</span>
             <span class="sr-only">{{ text('help') }}</span>
           </button>
-          <p class="meta">
+          <p class="meta" data-spot="deck">
             {{ text('meta', { round: table().round, size: state.size, deck: state.deck }) }}
           </p>
         </div>
@@ -256,13 +267,14 @@ const EVENT_MS: Readonly<Record<string, number>> = {
             </div>
 
             @if (choice().panel === null || choice().panel === 'exchange') {
-              <div class="hand" role="group" [attr.aria-label]="text('hand')">
+              <div class="hand" data-spot="hand" role="group" [attr.aria-label]="text('hand')">
                 @if (table().hand.length > 0) {
                   <dg-card-fan [count]="table().hand.length" [minStep]="68">
                     @for (card of table().hand; track $index) {
                       <button
                         type="button"
                         [dgFanCard]="$index"
+                        [attr.data-card]="card"
                         [lifted]="!drawn() && choice().cards.includes($index)"
                         class="tile city-{{ color(card) }}"
                         [class.tile--selected]="!drawn() && choice().cards.includes($index)"
@@ -346,6 +358,7 @@ export class StadEnKroon {
   readonly submit = input.required<(move: unknown) => Promise<void>>();
 
   private readonly board = viewChild<ElementRef<HTMLElement>>('board');
+  private readonly flights = viewChild(CardFlights);
   private readonly injector = inject(Injector);
 
   protected readonly allRoles = ROLES;
@@ -746,6 +759,7 @@ export class StadEnKroon {
     if (!move || !this.myTurn()) {
       return;
     }
+    this.flights()?.remember();
     await this.submit()(move);
     this.keepFocus();
   }
@@ -838,6 +852,83 @@ export class StadEnKroon {
     });
   }
 
+  /**
+   * Laat de kaarten van een gebeurtenis vliegen, voordat `playEvent` de tafel aanpast. Een gebouw gaat
+   * open uit de hand naar de stad; getrokken en geruilde kaarten blijven dicht.
+   */
+  private async flyEvent(event: GameEvent): Promise<boolean> {
+    const flights = this.flights();
+    if (!flights?.ready()) {
+      return false;
+    }
+    const seat = event['seat'] as number;
+    const card = event['card'] as Building;
+    const count = (event['count'] as number | undefined) ?? 0;
+    const cardsOf = (who: unknown): number =>
+      this.table().players.find((player) => player.seat === who)?.cards ?? 0;
+    const hand = (who: unknown): Box | null =>
+      who === this.mySeatNo() ? flights.box('hand') : flights.box(`seat-${who as number}`);
+    const deck = flights.box('deck');
+    const small = deck && { ...deck, width: 20, height: 28 };
+    const backs = (amount: number, from: Box | null, to: Box | null): Flight[] =>
+      Array.from({ length: amount }, () => ({ card: null, from, to }));
+    const before = this.table();
+    let list: Flight[];
+
+    switch (event.type) {
+      case 'drew':
+      case 'workshop':
+        list = backs(count, small, hand(seat));
+        break;
+      case 'pawned':
+        list = backs(1, hand(seat), small);
+        break;
+      case 'swapped': {
+        const other = event['with'];
+        list = [
+          ...backs(cardsOf(seat), hand(seat), hand(other)),
+          ...backs(cardsOf(other), hand(other), hand(seat)),
+        ];
+        break;
+      }
+      case 'exchanged':
+        list = [...backs(count, hand(seat), small), ...backs(count, small, hand(seat))];
+        break;
+      case 'built': {
+        const mine = seat === this.mySeatNo();
+        const from = mine ? flights.own(card) : hand(seat);
+        // Open op leesbare maat, ook als hij uit een kleine waaier komt.
+        const size = { width: 88, height: 56 };
+        this.changePlayer(seat, (player) => ({ ...player, cards: player.cards - 1 }));
+        if (mine) {
+          this.playback.update((table) => ({
+            ...table,
+            hand: table.hand.filter((_, index) => index !== table.hand.indexOf(card)),
+          }));
+        }
+        const chip = flights.box(`seat-${seat}`);
+        list = [{ card, from: from && { ...from, ...size }, to: chip && { ...chip, ...size } }];
+        // De stad ligt naast de waaier van de speler.
+        this.changePlayer(seat, (player) => ({ ...player, city: [...player.city, card] }));
+        await flights.rendered();
+        const target = flights.box(`city-${seat}-${card}`);
+        list = [{ ...list[0], to: target ?? list[0].to }];
+        this.changePlayer(seat, (player) => ({ ...player, city: player.city.slice(0, -1) }));
+        break;
+      }
+      default:
+        return false;
+    }
+    const pace = this.playback.pace();
+    const flew = await flights.fly(list, {
+      duration: FLIGHT_MS * pace,
+      stagger: STAGGER_MS * pace,
+    });
+    // De gespeelde kaart is nu echt uit je hand; de rest zet `playEvent` zo meteen.
+    this.playback.update((table) => ({ ...before, hand: table.hand }));
+    return flew;
+  }
+
   private async playEvent(event: GameEvent): Promise<void> {
     if (event.type === 'ended') {
       return;
@@ -849,6 +940,10 @@ export class StadEnKroon {
     const card = event['card'] as Building;
     this.announcedRole.set(role ?? null);
     let ms = EVENT_MS[event.type] ?? 600;
+    this.announcement.set(this.textOf(event));
+    if (this.flights()?.ready() === true && (await this.flyEvent(event))) {
+      ms /= 3;
+    }
     switch (event.type) {
       case 'roundStarted':
         this.playback.update((table) => ({
@@ -942,7 +1037,6 @@ export class StadEnKroon {
         break;
       }
     }
-    this.announcement.set(this.textOf(event));
     // Wat je zelf net deed hoef je niet nog eens rustig te bekijken.
     const own =
       seat === this.mySeatNo() && !['called', 'robbed', 'roundStarted'].includes(event.type);

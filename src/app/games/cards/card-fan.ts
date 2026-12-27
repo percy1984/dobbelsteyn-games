@@ -37,7 +37,7 @@ const TURNED_WIDTH = 1.25;
 export class CardFan {
   readonly count = input.required<number>();
   /** Zoveel pixels van een kaart moeten minstens zichtbaar blijven. */
-  readonly minStep = input(26);
+  readonly minStep = input(29);
 
   /** De gemeten breedtes van de waaier en van een kaart. */
   private readonly size = signal<{ width: number; card: number } | null>(null);
