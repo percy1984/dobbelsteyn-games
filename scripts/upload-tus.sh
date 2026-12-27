@@ -11,7 +11,7 @@
 #
 # Raakt nooit iets buiten `games/` aan en uploadt nooit config.php (die staat niet in het pakket).
 # Volgorde: eerst alle .htaccess-bestanden, zodat gevoelige bestanden nooit even onbeschermd staan;
-# index.html als laatste, zodat de app pas "aan" gaat als alles er staat.
+# het spelregister en index.html als laatste, zodat de app pas "aan" gaat als alles er staat.
 
 set -euo pipefail
 
@@ -51,8 +51,10 @@ mapfile -t ALL < <(cd "$SRC" && find . -type f | sed 's|^\./||' | sort)
 echo "1/3 .htaccess-bestanden"
 for f in "${ALL[@]}"; do [[ "$f" == *.htaccess ]] && upload "$f"; done
 echo "2/3 overige bestanden"
-for f in "${ALL[@]}"; do [[ "$f" == *.htaccess || "$f" == "index.html" ]] || upload "$f"; done
-echo "3/3 index.html"
+for f in "${ALL[@]}"; do [[ "$f" == *.htaccess || "$f" == "index.html" || "$f" == *GameRegistry.php ]] || upload "$f"; done
+echo "3/3 spelregister en index.html"
+# Het register verwijst naar alle spellen; die staan er nu allemaal.
+for f in "${ALL[@]}"; do [[ "$f" != *GameRegistry.php ]] || upload "$f"; done
 upload "index.html"
 echo "Klaar: ${#ALL[@]} bestanden naar $REMOTE_DIR/."
 

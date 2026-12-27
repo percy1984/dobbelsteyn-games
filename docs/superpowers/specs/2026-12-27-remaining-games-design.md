@@ -321,7 +321,7 @@ The platform design mentions this game as an example of simultaneous turns. In t
 
 **Hidden:** dice under the cup are only in the `view()` of somebody who has looked. After passing blind, nobody knows them except the earlier thrower, whose knowledge lapses as soon as dice are thrown again.
 
-**Bots.** Levels 1-2: believes at random. Levels 3-5: compares the announcement with the chance of throwing it. Levels 6-8: takes open dice and the number of dice thrown again into account; bluffs 10-20% of the time. Levels 9-10: also keeps track of how often each player bluffed this game, and chooses the smallest credible increase.
+**Bots.** Levels 1-2: believes at random. Levels 3-5: compares the announcement with the chance of throwing it. Levels 6-8: takes open dice and the previous announcement into account; bluffs 10-20% of the time. Levels 9-10: also keeps track of how often each player bluffed this game, and chooses the smallest credible increase.
 
 **UI.** Cup in the middle; you lift it with a button. The announcement is chosen from a list that only shows higher values. Large "I believe it" and "Bluff!" buttons. The lifting of the cup is the climax and gets the animation.
 

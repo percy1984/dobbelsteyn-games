@@ -19,7 +19,7 @@ export const GAMES: readonly GameInfo[] = [
   { slug: 'super-tic-tac-toe', playable: true, image: 'images/games/super-tic-tac-toe.svg' },
   { slug: 'zesde-kaart', playable: true, image: 'images/games/zesde-kaart.svg' },
   { slug: '31-en', playable: true, image: 'images/games/31-en.webp' },
-  { slug: 'blufpoker', playable: false },
+  { slug: 'blufpoker', playable: true, image: 'images/games/blufpoker.svg' },
   { slug: 'klein-hartenjagen', playable: true, image: 'images/games/klein-hartenjagen.svg' },
   { slug: 'canasta-1v1', playable: false },
   { slug: 'canasta-2v2', playable: false },

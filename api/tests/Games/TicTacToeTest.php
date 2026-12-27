@@ -152,7 +152,7 @@ final class TicTacToeTest extends GameContractTestCase
         $this->assertTrue($registry->has('tic-tac-toe'));
         $this->assertFalse($registry->has('bestaat-niet'));
         $this->assertSame('tic-tac-toe', $registry->get('tic-tac-toe')->slug());
-        $this->assertSame(['tic-tac-toe', '31-en', 'nim', 'super-tic-tac-toe', 'mancala', 'vuur-en-ijs', 'zesde-kaart', 'klein-hartenjagen', 'hofpost'], $registry->slugs());
+        $this->assertSame(['tic-tac-toe', '31-en', 'nim', 'super-tic-tac-toe', 'mancala', 'vuur-en-ijs', 'zesde-kaart', 'klein-hartenjagen', 'hofpost', 'blufpoker'], $registry->slugs());
     }
 
     public function testRegistryRejectsUnknownGame(): void

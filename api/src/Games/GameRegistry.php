@@ -33,6 +33,7 @@ final class GameRegistry
             new SixthCard(),
             new SmallHearts(),
             new CourtMail(),
+            new BluffPoker(),
         ]);
     }
 
