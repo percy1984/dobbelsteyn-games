@@ -290,7 +290,8 @@ final class Canasta implements EventedGame
 
     /**
      * Waarmee de speler aan de beurt de bovenste kaart kan gebruiken, beste keuze eerst. Een lege lijst
-     * kaarten betekent: aanleggen bij een combinatie die er al ligt.
+     * kaarten betekent: aanleggen bij een combinatie die er al ligt. Anders zijn er altijd twee echte
+     * kaarten uit de hand nodig; een wilde kaart telt daarvoor niet.
      *
      * @param array<string, mixed> $state
      * @return list<list<string>>
@@ -305,7 +306,6 @@ final class Canasta implements EventedGame
         $side = $state['side'][$state['turn']];
         $hand = $state['hands'][$state['turn']];
         $same = array_values(array_filter($hand, static fn (string $card): bool => $card[1] === $top[1]));
-        $wild = array_values(array_filter($hand, CanastaRules::isWild(...)));
         $frozen = self::isFrozen($state, $side);
 
         $options = [];
@@ -314,10 +314,6 @@ final class Canasta implements EventedGame
         }
         if (count($same) >= 2) {
             $options[] = array_slice($same, 0, 2);
-        }
-        if (!$frozen && !isset($state['melds'][$side][$top[1]]) && $same !== [] && $wild !== []) {
-            // Liever een twee dan een joker; die staat achteraan.
-            $options[] = [$same[0], $wild[0]];
         }
 
         return $options;
@@ -338,7 +334,7 @@ final class Canasta implements EventedGame
         sort($cards);
         $allowed = false;
         foreach (self::takeOptions($state) as $option) {
-            // Welke wilde kaart en welke kleur maakt niet uit.
+            // Welke kleur maakt niet uit.
             $allowed = $allowed || $this->shape($option) === $this->shape($cards);
         }
         if (!$allowed) {

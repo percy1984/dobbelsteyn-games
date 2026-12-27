@@ -844,7 +844,7 @@ export const EN = {
   'game.canasta.help.meld':
     'A meld is at least three cards of the same rank, with at least two natural and at most three wild cards (twos and jokers). Seven or more is a canasta. Your first melds of a round must be worth 60 points together, 90 from 1500, 120 from 3000, or 15 if you are below zero.',
   'game.canasta.help.pile':
-    'You may only take the pile if you can meld the top card at once. If you have not melded yet, or there is a wild card in the pile, you need two natural cards from your hand with it. A black three or a wild card on top closes the pile for one turn.',
+    'You may only take the pile if you meld the top card at once: with two natural cards of that rank from your hand, or on a meld you already have. A joker or two does not count for this. If there is a wild card in the pile, only two natural cards will do. A black three or a wild card on top closes the pile for one turn.',
   'game.canasta.help.red':
     'A red three gives 100 points and two extra cards; the fourth of your side gives 500 points. You do not discard that turn. Everything underneath is locked.',
   'game.canasta.help.shuffled':
