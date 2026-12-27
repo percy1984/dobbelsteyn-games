@@ -46,6 +46,10 @@ Een game die spelers elkaars zetten laat zien (bijvoorbeeld welke kaart er gewis
 
 `api/tests/Games/CounterGame.php` is een minimale voorbeeldgame, en `api/tests/EventLogTest.php` laat zien hoe je dit test.
 
+## Spelersmaximum per instelling (optioneel: `PlayerLimits`)
+
+Hangt het maximum aantal spelers van een instelling af, implementeer dan `Dg\Games\PlayerLimits`. `maxPlayersFor($settings)` bepaalt het maximum van de lobby, bij het aanmaken en bij elke wijziging. Zitten er al meer spelers, dan weigert het platform de wijziging (`too_many_players`). `maxPlayers()` blijft het hoogste maximum. Voorbeeld: `CourtMail`.
+
 ## Instellingen en vertalingen
 
 Elk veld in `settingsSchema()` is `['key', 'type' => 'choice', 'default', 'choices']`. De frontend toont het veld met de vertaalsleutels `game.<slug>.setting.<key>` en `game.<slug>.setting.<key>.<keuze>`.

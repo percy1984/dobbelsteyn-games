@@ -19,8 +19,8 @@ export interface RoundScore {
 }
 
 /**
- * De stand na een ronde, van laag naar hoog. Met `next` staat er een knop bij om verder te gaan; die
- * krijgt meteen de focus.
+ * De stand na een ronde, van laag naar hoog (of andersom met `highestFirst`). Met `next` staat er
+ * een knop bij om verder te gaan; die krijgt meteen de focus.
  */
 @Component({
   selector: 'dg-round-summary',
@@ -65,6 +65,7 @@ export class RoundSummary {
   readonly caption = input.required<string>();
   readonly scores = input.required<readonly RoundScore[]>();
   readonly seats = input<readonly SeatView[]>([]);
+  readonly highestFirst = input(false);
   readonly next = input(false);
   readonly proceed = output<void>();
 
@@ -72,7 +73,7 @@ export class RoundSummary {
 
   protected readonly sorted = computed(() =>
     [...this.scores()]
-      .sort((a, b) => a.total - b.total)
+      .sort((a, b) => (this.highestFirst() ? b.total - a.total : a.total - b.total))
       .map((score) => ({
         ...score,
         name: this.seats().find((seat) => seat.seatNo === score.seat)?.name ?? '',
