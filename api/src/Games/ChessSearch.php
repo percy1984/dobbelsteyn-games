@@ -127,7 +127,7 @@ final class ChessSearch
         }
         $this->tick();
         $board = $this->board;
-        if ($board->halfMoves >= 100) {
+        if ($board->halfMoves >= 100 && ($board->legalMoves() !== [] || !$board->inCheck())) {
             return 0;
         }
         $killers = $this->killers[$ply] ?? [0, 0];

@@ -68,7 +68,7 @@ final class ChessBoardTest extends TestCase
     public function testSearchFindsMate(): void
     {
         $rng = new Rng(static fn (int $min, int $max): int => $min);
-        foreach (['r1bq2r1/b4pk1/p1pp1p2/1p2pP2/1P2P1PB/3P4/1PPQ2P1/R3K2R w - - 0 1' => 'd2h6', '6k1/5ppp/8/8/8/8/8/4R1K1 w - - 0 1' => 'e1e8', '4r1k1/8/8/8/8/8/5PPP/6K1 b - - 0 1' => 'e8e1'] as $fen => $expected) {
+        foreach (['r1bq2r1/b4pk1/p1pp1p2/1p2pP2/1P2P1PB/3P4/1PPQ2P1/R3K2R w - - 0 1' => 'd2h6', '6k1/5ppp/8/8/8/8/8/4R1K1 w - - 0 1' => 'e1e8', '6k1/5ppp/8/8/8/8/8/4R1K1 w - - 99 80' => 'e1e8', '4r1k1/8/8/8/8/8/5PPP/6K1 b - - 0 1' => 'e8e1'] as $fen => $expected) {
             $board = ChessBoard::fromFen($fen);
             $found = (new ChessSearch($board))->search(4, 60_000, true, [], $rng);
             $move = $found['moves'][0][0];

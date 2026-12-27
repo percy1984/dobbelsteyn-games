@@ -152,6 +152,7 @@ const SLIDE_MS = 450;
           @if (promoting(); as to) {
             <div
               class="promotion"
+              (keydown.escape)="cancelPromotion()"
               role="group"
               [attr.aria-label]="i18n.t('game.vechtschaak.promotion')"
             >
@@ -161,12 +162,26 @@ const SLIDE_MS = 450;
                   <span>{{ pieceName(kind) }}</span>
                 </button>
               }
+              <button
+                type="button"
+                class="button button--secondary promotion__cancel"
+                (click)="cancelPromotion()"
+              >
+                {{ i18n.t('game.vechtschaak.promotion.cancel') }}
+              </button>
             </div>
           }
         </div>
 
         <div class="actions">
-          @if (answering()) {
+          @if (resigning() && !state.end) {
+            <button type="button" class="button button--danger" data-resign (click)="resign()">
+              {{ i18n.t('game.vechtschaak.resign.yes') }}
+            </button>
+            <button type="button" class="button button--secondary" (click)="askResign(false)">
+              {{ i18n.t('game.vechtschaak.resign.no') }}
+            </button>
+          } @else if (answering()) {
             <button type="button" class="button" (click)="send({ type: 'answerDraw', yes: true })">
               {{ i18n.t('game.vechtschaak.draw.accept') }}
             </button>
@@ -177,12 +192,13 @@ const SLIDE_MS = 450;
             >
               {{ i18n.t('game.vechtschaak.draw.decline') }}
             </button>
-          } @else if (resigning()) {
-            <button type="button" class="button button--danger" (click)="resign()">
-              {{ i18n.t('game.vechtschaak.resign.yes') }}
-            </button>
-            <button type="button" class="button button--secondary" (click)="resigning.set(false)">
-              {{ i18n.t('game.vechtschaak.resign.no') }}
+            <button
+              type="button"
+              class="button button--secondary"
+              data-resign
+              (click)="askResign(true)"
+            >
+              {{ i18n.t('game.vechtschaak.resign') }}
             </button>
           } @else {
             <button type="button" class="button button--secondary" (click)="movesOpen.set(true)">
@@ -200,8 +216,9 @@ const SLIDE_MS = 450;
               <button
                 type="button"
                 class="button button--secondary"
+                data-resign
                 [disabled]="disabled()"
-                (click)="resigning.set(true)"
+                (click)="askResign(true)"
               >
                 {{ i18n.t('game.vechtschaak.resign') }}
               </button>
@@ -251,6 +268,7 @@ export class Vechtschaak {
 
   private readonly board = viewChild<ElementRef<HTMLElement>>('board');
   private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   protected readonly promotions = PROMOTIONS;
   protected readonly helpOpen = signal(false);
@@ -403,6 +421,9 @@ export class Vechtschaak {
         name: state.end.winner === null ? '' : this.nameOf(this.opponentOf(state.end.winner)),
       });
     }
+    if (this.resigning()) {
+      return this.i18n.t('game.vechtschaak.resign.ask');
+    }
     if (state.offerSeat !== null) {
       return state.offerSeat === this.mySeatNo()
         ? this.i18n.t('game.vechtschaak.draw.waiting')
@@ -443,13 +464,7 @@ export class Vechtschaak {
       const pawn = state.board && this.table().pieces.find((p) => p.square === from)?.kind === 'p';
       if (pawn && (square[1] === '8' || square[1] === '1')) {
         this.promoting.set(square);
-        afterNextRender(
-          () =>
-            this.board()
-              ?.nativeElement.querySelector<HTMLElement>('.promotion__option')
-              ?.focus({ preventScroll: true }),
-          { injector: this.injector },
-        );
+        this.focusAfterRender('.promotion__option');
         return;
       }
       void this.send({ type: 'move', from, to: square });
@@ -460,6 +475,17 @@ export class Vechtschaak {
 
   protected promote(to: string, promotion: PieceKind): void {
     void this.send({ type: 'move', from: this.selected(), to, promotion });
+  }
+
+  protected cancelPromotion(): void {
+    this.promoting.set(null);
+    this.keepFocus();
+  }
+
+  /** Vraagt om bevestiging of trekt dat in. De focus gaat mee naar de knop die ervoor in de plaats komt. */
+  protected askResign(ask: boolean): void {
+    this.resigning.set(ask);
+    this.focusAfterRender('[data-resign]');
   }
 
   protected async resign(): Promise<void> {
@@ -481,6 +507,13 @@ export class Vechtschaak {
   protected skip(): void {
     this.skipFight?.();
     this.keepFocus();
+  }
+
+  private focusAfterRender(selector: string): void {
+    afterNextRender(
+      () => this.host.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true }),
+      { injector: this.injector },
+    );
   }
 
   /** Een knop die verdwijnt neemt de focus mee; dan gaat die terug naar het bord. */

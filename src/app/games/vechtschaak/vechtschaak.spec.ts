@@ -129,13 +129,17 @@ describe('Vechtschaak', () => {
   });
 
   it('vraagt bij een promotie welk stuk het wordt', async () => {
-    const { click, square, button, submit, message } = await render(
+    const { click, square, label, button, submit, message } = await render(
       view({ board: '7k/P7/8/8/8/8/8/K7', legal: { a7: ['a8'] } }),
     );
     await click(square('a7'));
     await click(square('a8'));
     expect(submit).not.toHaveBeenCalled();
     expect(message()).toBe('Kies een nieuw stuk');
+    await click(button('Terug')!);
+    expect(button('paard')).toBeUndefined();
+    expect(label('a8')).toContain('mogelijke zet');
+    await click(square('a8'));
     await click(button('paard')!);
     expect(submit).toHaveBeenCalledWith({ type: 'move', from: 'a7', to: 'a8', promotion: 'n' });
   });
@@ -197,6 +201,42 @@ describe('Vechtschaak', () => {
     expect(submit).toHaveBeenCalledWith({ type: 'resign' });
   });
 
+  it('laat ook opgeven bij een remisevoorstel, met de focus op de bevestiging', async () => {
+    const { button, click, submit, message, set, fixture } = await render(
+      view({ offerSeat: 1, legal: {} }),
+    );
+    await click(button('Opgeven')!);
+    expect(message()).toBe('Wil je opgeven?');
+    expect(document.activeElement).toBe(button('Ja, ik geef op'));
+    await click(button('Doorspelen')!);
+    expect(document.activeElement).toBe(button('Opgeven'));
+    await click(button('Opgeven')!);
+    set('view', view({ legal: {}, turnSeat: null, end: { reason: 'resigned', winner: 0 } }));
+    await fixture.whenStable();
+    expect(button('Ja, ik geef op')).toBeUndefined();
+    expect(submit).not.toHaveBeenCalled();
+  });
+
+  it('speelt een zet die tijdens een gevecht binnenkomt daarna af', async () => {
+    vi.useFakeTimers();
+    const rendered = render(view({ board: '4k3/8/8/3p4/4P3/8/8/4K3' }));
+    await vi.advanceTimersByTimeAsync(100);
+    const { set, el, message, label } = await rendered;
+    const first = moved(2, { from: 'e4', to: 'd5', captured: 'p' });
+    set('view', view({ board: '4k3/8/8/3P4/8/8/8/4K3', turnSeat: 1, legal: {} }));
+    set('events', [first]);
+    await vi.advanceTimersByTimeAsync(500);
+    set('view', view({ board: '8/4k3/8/3P4/8/8/8/4K3' }));
+    set('events', [first, moved(3, { seat: 1, piece: 'k', from: 'e8', to: 'e7' })]);
+    await vi.advanceTimersByTimeAsync(300);
+    expect(el.querySelector('dg-fight')).not.toBeNull();
+    await vi.advanceTimersByTimeAsync(2500);
+    expect(message()).toBe('Anna: koning naar e7');
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(label('e7')).toBe('e7, koning zwart');
+    expect(message()).toBe('Jij bent aan zet');
+  });
+
   it('toont bij een slag een gevecht dat over te slaan is', async () => {
     vi.useFakeTimers();
     const before = view({ board: '4k3/8/8/3p4/4P3/8/8/4K3' });
@@ -224,20 +264,16 @@ describe('Vechtschaak', () => {
 
   it('haalt en passant de goede pion weg en zet bij de rokade ook de toren', async () => {
     vi.useFakeTimers();
-    const rendered = render(
-      view({
-        settings: { color: 'random', fights: 'short' },
-        board: '4k3/8/8/3pP3/8/8/8/4K2R',
-      }),
-    );
+    const settings = { color: 'random', fights: 'short' } as const;
+    const rendered = render(view({ settings, board: '4k3/8/8/3pP3/8/8/8/4K2R' }));
     await vi.advanceTimersByTimeAsync(100);
     const { set, label } = await rendered;
-    set('view', view({ board: '4k3/8/3P4/8/8/8/8/5RK1', turnSeat: 1, legal: {} }));
+    set('view', view({ settings, board: '4k3/8/3P4/8/8/8/8/5RK1', turnSeat: 1, legal: {} }));
     set('events', [
       moved(2, { from: 'e5', to: 'd6', captured: 'p', enPassant: true }),
       moved(3, { piece: 'k', from: 'e1', to: 'g1' }),
     ]);
-    await vi.advanceTimersByTimeAsync(1000);
+    await vi.advanceTimersByTimeAsync(800);
     expect(label('d5')).toBe('d5, leeg');
     expect(label('d6')).toBe('d6, pion wit');
     await vi.advanceTimersByTimeAsync(500);
