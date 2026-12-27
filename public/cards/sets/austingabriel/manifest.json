@@ -1,6 +1,6 @@
 {
   "id": "austingabriel",
-  "name": "Classic faces, four colours (AustinGabriel)",
+  "name": "Classic faces (AustinGabriel)",
   "credit": "AustinGabriel, Public Domain and CC0 Playing Cards",
   "source": {
     "url": "https://github.com/AustinGabriel/Public-Domain-and-CC0-Playing-Cards",
@@ -22,5 +22,12 @@
     "top": 0.028570238095238176,
     "height": 0.10012499999999981
   },
-  "cardFile": "{card}.svg"
+  "cardFile": "{card}.svg",
+  "twoColour": {
+    "cardFile": "two-colour/{card}.svg",
+    "colors": {
+      "D": "#cc0000",
+      "C": "#111111"
+    }
+  }
 }

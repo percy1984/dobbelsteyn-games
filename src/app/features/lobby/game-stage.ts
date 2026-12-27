@@ -118,22 +118,36 @@ export class GameStage {
     const me = lobby.me?.seatNo;
     const name = (seatNo: number | undefined): string =>
       lobby.seats.find((seat) => seat.seatNo === seatNo)?.name ?? '';
+    const names = (seatNos: readonly number[]): string =>
+      new Intl.ListFormat(this.i18n.lang(), { type: 'conjunction' }).format(seatNos.map(name));
 
     if (lobby.status === 'ended') {
       return this.i18n.t('stage.ended');
     }
     if (lobby.result) {
-      const [winner] = lobby.result.winners;
+      const winners = lobby.result.winners;
+      const [winner] = winners;
       if (winner === undefined) {
         return this.i18n.t('result.draw');
+      }
+      if (winners.length > 1) {
+        // Een gedeelde winst (gelijke stand of een team).
+        return me !== undefined && winners.includes(me)
+          ? this.i18n.t('result.win.together', {
+              names: names(winners.filter((seatNo) => seatNo !== me)),
+            })
+          : this.i18n.t('result.win.others', { names: names(winners) });
       }
       return winner === me
         ? this.i18n.t('result.win.you')
         : this.i18n.t('result.win.other', { name: name(winner) });
     }
     const active = lobby.activeSeats ?? [];
-    return me !== undefined && active.includes(me)
-      ? this.i18n.t('stage.yourTurn')
+    if (me !== undefined && active.includes(me)) {
+      return this.i18n.t('stage.yourTurn');
+    }
+    return active.length > 1
+      ? this.i18n.t('stage.waitingFor', { names: names(active) })
       : this.i18n.t('stage.turnOf', { name: name(active[0]) });
   });
 

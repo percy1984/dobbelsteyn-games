@@ -147,6 +147,26 @@ describe('GameStage', () => {
     expect(el.querySelector('.stage__status')?.textContent).toBe(text);
   });
 
+  it.each<[string, number[], number, string]>([
+    ['jij wint samen met een ander', [0, 1], 0, 'Jij wint, samen met Anna!'],
+    ['jij wint met twee anderen', [0, 1, 2], 1, 'Jij wint, samen met Percy en Bob!'],
+    ['twee anderen winnen', [1, 2], 0, 'Anna en Bob winnen!'],
+  ])('noemt alle winnaars: %s', async (_label, winners, meSeat, text) => {
+    const seats = [seat(0, 'Percy'), seat(1, 'Anna'), seat(2, 'Bob')];
+    const { el } = await render(
+      lobby({ status: 'finished', result: { winners }, activeSeats: [], seats }, meSeat),
+    );
+
+    expect(el.querySelector('.stage__status')?.textContent).toBe(text);
+  });
+
+  it('noemt alle spelers op wie gewacht wordt als er meer tegelijk mogen zetten', async () => {
+    const seats = [seat(0, 'Percy'), seat(1, 'Anna'), seat(2, 'Bob')];
+    const { el } = await render(lobby({ activeSeats: [1, 2], seats }));
+
+    expect(el.querySelector('.stage__status')?.textContent).toBe('Wachten op Anna en Bob');
+  });
+
   it('laat alleen de maker een nieuw spel starten', async () => {
     const finished = { status: 'finished', result: { winners: [0] }, activeSeats: [] } as const;
 

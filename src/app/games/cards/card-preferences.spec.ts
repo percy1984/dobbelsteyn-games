@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { CardPreferences } from './card-preferences';
-import { flushCardAssets } from './card-test-helpers';
+import { flushCardAssets, testSet } from './card-test-helpers';
 
 describe('CardPreferences', () => {
   let http: HttpTestingController;
@@ -95,7 +95,12 @@ describe('CardPreferences', () => {
     prefs.backId.set('maastricht');
     TestBed.tick();
 
-    expect(stored()).toEqual({ set: null, back: 'maastricht', letters: 'german' });
+    expect(stored()).toEqual({
+      set: null,
+      back: 'maastricht',
+      letters: 'german',
+      colours: 'four',
+    });
     http.verify();
   });
 
@@ -133,5 +138,56 @@ describe('CardPreferences', () => {
     expect(prefs.cardUrl('HT')).toContain('cards/sets/heratexx/HT.svg');
     expect(prefs.backUrl()).toContain('cards/backs/dice/back.svg');
     http.verify();
+  });
+
+  describe('kleuren', () => {
+    const twoColour = {
+      cardFile: 'two-colour/{card}.svg',
+      colors: { D: '#cc0000', C: '#111111' },
+    };
+
+    async function loaded(set = testSet('heratexx', { twoColour })): Promise<CardPreferences> {
+      const prefs = setup();
+      const loading = prefs.load();
+      await flushCardAssets(http, [set]);
+      await loading;
+      return prefs;
+    }
+
+    it('gebruikt standaard vier kleuren, ook bij een oude opgeslagen keuze', async () => {
+      localStorage.setItem('dg.cards', JSON.stringify({ set: null, back: null, letters: 'dutch' }));
+      const prefs = await loaded();
+
+      expect(prefs.colours()).toBe('four');
+      expect(prefs.cardUrl('D7')).toContain('heratexx/D7.svg');
+      expect(prefs.suitColour('D')).toBe('#0000cc');
+    });
+
+    it('tekent met twee kleuren de ruiten rood en de klaveren zwart', async () => {
+      localStorage.setItem('dg.cards', JSON.stringify({ colours: 'two' }));
+      const prefs = await loaded();
+
+      expect(prefs.cardUrl('D7')).toContain('heratexx/two-colour/D7.svg');
+      expect(prefs.cardUrl('CK')).toContain('heratexx/two-colour/CK.svg');
+      expect(prefs.cardUrl('H7')).toContain('heratexx/H7.svg');
+      expect(prefs.cardUrl('S7')).toContain('heratexx/S7.svg');
+      expect(prefs.suitColour('D')).toBe('#cc0000');
+      expect(prefs.suitColour('C')).toBe('#111111');
+      expect(prefs.suitColour('H')).toBe('#cc0000');
+    });
+
+    it('houdt de eigen kleuren van een set zonder tweekleurige kaarten', async () => {
+      localStorage.setItem('dg.cards', JSON.stringify({ colours: 'two' }));
+      const prefs = await loaded(testSet('heratexx'));
+
+      expect(prefs.cardUrl('D7')).toContain('heratexx/D7.svg');
+      expect(prefs.suitColour('D')).toBe('#0000cc');
+    });
+
+    it('negeert een onbekende kleurkeuze', async () => {
+      localStorage.setItem('dg.cards', JSON.stringify({ colours: 'roze' }));
+
+      expect((await loaded()).colours()).toBe('four');
+    });
   });
 });

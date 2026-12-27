@@ -13,6 +13,7 @@ use Dg\Limits;
 use Dg\RateLimiter;
 use InvalidArgumentException;
 use PDO;
+use PDOException;
 use Throwable;
 
 /** Bedrijfslogica rond lobby's: aanmaken, joinen, verlaten en het overzicht per speler. */
@@ -20,6 +21,9 @@ final class LobbyService
 {
     /** Na zoveel seconden zonder heartbeat telt een speler als weg (instelbaar). */
     public const AWAY_AFTER_SECONDS = 15;
+    /** Zo vaak probeert de server een transactie die MySQL door een deadlock heeft afgebroken. */
+    private const TRANSACTION_ATTEMPTS = 3;
+    private const MYSQL_DEADLOCK = 1213;
     /** Een heartbeat wordt hooguit zo vaak naar de database geschreven; polling blijft zo goedkoop. */
     private const HEARTBEAT_WRITE_SECONDS = 5;
 
@@ -571,8 +575,7 @@ final class LobbyService
                 throw new ApiException(409, 'Het spel is nog niet afgelopen.', 'not_finished');
             }
 
-            $this->pdo->prepare('DELETE FROM game_states WHERE lobby_id = ?')->execute([$lobby['id']]);
-            $this->pdo->prepare('DELETE FROM game_events WHERE lobby_id = ?')->execute([$lobby['id']]);
+            $this->runner->clear((int) $lobby['id']);
             $this->pdo->prepare("UPDATE lobbies SET status = 'waiting', ready_check = 0, countdown_ends_at = NULL WHERE id = ?")->execute([$lobby['id']]);
             $this->pdo->prepare('UPDATE seats SET is_ready = 0 WHERE lobby_id = ?')->execute([$lobby['id']]);
             $this->touch((int) $lobby['id']);
@@ -1057,23 +1060,31 @@ final class LobbyService
     }
 
     /**
+     * Voert `$fn` uit in een transactie. Breekt MySQL die af door een deadlock (bijvoorbeeld omdat twee
+     * lobby's tegelijk een spel beginnen), dan is alles teruggedraaid en begint `$fn` opnieuw.
+     *
      * @template T
      * @param callable(): T $fn
      * @return T
      */
     private function transaction(callable $fn): mixed
     {
-        $this->pdo->beginTransaction();
-        try {
-            $result = $fn();
-            $this->pdo->commit();
+        for ($attempt = 1; ; $attempt++) {
+            $this->pdo->beginTransaction();
+            try {
+                $result = $fn();
+                $this->pdo->commit();
 
-            return $result;
-        } catch (Throwable $e) {
-            if ($this->pdo->inTransaction()) {
-                $this->pdo->rollBack();
+                return $result;
+            } catch (Throwable $e) {
+                if ($this->pdo->inTransaction()) {
+                    $this->pdo->rollBack();
+                }
+                $deadlock = $e instanceof PDOException && ($e->errorInfo[1] ?? null) === self::MYSQL_DEADLOCK;
+                if (!$deadlock || $attempt >= self::TRANSACTION_ATTEMPTS) {
+                    throw $e;
+                }
             }
-            throw $e;
         }
     }
 }

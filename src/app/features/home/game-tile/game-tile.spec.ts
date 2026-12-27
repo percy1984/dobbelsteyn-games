@@ -71,9 +71,9 @@ describe('GameTile', () => {
 
   it('toont de naam en status in de gekozen taal', async () => {
     TestBed.inject(I18n).setLang('en');
-    const el = await render({ slug: 'love-letters', playable: false });
+    const el = await render({ slug: 'hofpost', playable: false });
 
-    expect(el.textContent).toContain('Love Letter');
+    expect(el.textContent).toContain('Court Mail');
     expect(el.textContent).toContain('Coming soon');
   });
 });

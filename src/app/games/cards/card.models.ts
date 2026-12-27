@@ -60,12 +60,28 @@ export interface CardSetManifest {
   };
   /** Bestandsnaam van een kaart, met `{card}` voor het kaart-id. */
   readonly cardFile: string;
+  /**
+   * De ruiten en klaveren in rood en zwart (`scripts/two-colour-cards.mjs`). Ontbreekt dit, dan heeft
+   * de set alleen zijn eigen kleuren.
+   */
+  readonly twoColour?: {
+    readonly cardFile: string;
+    readonly colors: Readonly<Record<'D' | 'C', string>>;
+  };
 }
 
 /** Inhoud van `public/cards/sets/index.json`. */
 export interface CardSetIndex {
   readonly sets: readonly string[];
 }
+
+/** Vier kleuren (ruiten blauw, klaveren groen) of twee (rood en zwart). */
+export type CardColours = 'four' | 'two';
+
+export const CARD_COLOURS: readonly CardColours[] = ['four', 'two'];
+
+/** Standaard: het vierkleurendeck. */
+export const DEFAULT_CARD_COLOURS: CardColours = 'four';
 
 /** De letters op plaatjes en aas die een speler kan kiezen. */
 export type LetterSetId = 'international' | 'dutch' | 'french' | 'german';

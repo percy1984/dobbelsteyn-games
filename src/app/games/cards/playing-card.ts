@@ -67,12 +67,16 @@ export class PlayingCard {
   protected readonly face = computed(() => {
     const card = this.card();
     const set = this.prefs.set();
-    const url = card ? this.prefs.cardUrl(card) : null;
-    if (!card || !set || !url) {
+    if (!card || !set) {
       return null;
     }
 
     const { suit, rank } = parseCard(card);
+    const url = this.prefs.cardUrl(card);
+    const color = this.prefs.suitColour(suit);
+    if (!url || !color) {
+      return null;
+    }
     const [width, height] = set.index.viewBox;
     const capHeight = set.index.height * height;
     const x = set.index.centerX * width;
@@ -87,7 +91,7 @@ export class PlayingCard {
         rank: rankName,
       }),
       text: rankLabel(rank, this.prefs.letters()),
-      color: set.colors[suit],
+      color,
       viewBox: `0 0 ${width} ${height}`,
       fontSize: capHeight / CAP_HEIGHT,
       transform: `translate(${x} ${baseline}) scale(${CONDENSE} 1)`,

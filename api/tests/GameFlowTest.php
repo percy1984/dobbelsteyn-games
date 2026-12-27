@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace Dg\Tests;
 
 use Dg\ApiException;
+use Dg\Config;
+use Dg\Database;
 use Dg\Games\GameRegistry;
 use Dg\Games\Rng;
+use Dg\Lobbies\GameRunner;
 use Dg\Lobbies\LobbyService;
 
 /** Het hele spelverloop via de lobbyservice: starten, aftellen, zetten, bots, einde en rematch. */
@@ -61,6 +64,97 @@ final class GameFlowTest extends DbTestCase
         $this->pdo->exec('UPDATE lobbies SET countdown_ends_at = NOW(3) - INTERVAL 1 SECOND');
 
         return $this->lobbies->poll($code, $token, null);
+    }
+
+    /**
+     * Beginnen twee lobby's op hetzelfde moment een spel, dan kan MySQL een van de twee transacties
+     * afbreken (deadlock). Die moet gewoon opnieuw, zonder dat de speler er iets van merkt.
+     *
+     * @return array{code: string, host: string, attempts: int, error: ?\PDOException}
+     */
+    private function beginWithDatabaseError(int $mysqlCode, int $times): array
+    {
+        $attempts = 0;
+        $failing = false;
+        $this->lobbies = new LobbyService($this->pdo, GameRegistry::default(), new Rng(
+            static function (int $min) use (&$attempts, &$failing, $mysqlCode, $times): int {
+                if ($failing && $attempts++ < $times) {
+                    $error = new \PDOException('Nagebootste databasefout');
+                    $error->errorInfo = ['40001', $mysqlCode, 'Nagebootst'];
+                    throw $error;
+                }
+
+                return $min;
+            }
+        ));
+        $created = $this->lobbies->create('nim', 'Percy', false, null);
+        $code = $created['lobby']['code'];
+        $this->lobbies->addBot($code, $created['token'], 5);
+        $this->startReady($code, $created['token']);
+
+        $failing = true;
+        $caught = null;
+        try {
+            $this->finishCountdown($code, $created['token']);
+        } catch (\PDOException $e) {
+            $caught = $e;
+        }
+        $failing = false;
+
+        return ['code' => $code, 'host' => $created['token'], 'attempts' => $attempts, 'error' => $caught];
+    }
+
+    public function testADeadlockIsRetriedWithoutAnError(): void
+    {
+        $result = $this->beginWithDatabaseError(1213, 2);
+
+        $this->assertNull($result['error']);
+        $this->assertSame('playing', $this->lobbies->poll($result['code'], $result['host'], null)['status']);
+    }
+
+    /** Een lobby die begint, mag een andere lobby die op hetzelfde moment begint niet laten wachten. */
+    public function testTwoLobbiesCanBeginAtTheSameTime(): void
+    {
+        $lobbies = [$this->twoHumans(), $this->twoHumans()];
+        foreach ($lobbies as $lobby) {
+            $this->startReady($lobby['code'], $lobby['host']);
+        }
+        $this->pdo->exec('UPDATE lobbies SET countdown_ends_at = NOW(3) - INTERVAL 1 SECOND');
+
+        $other = Database::connect(Config::load(__DIR__ . '/../config.php')->database());
+        $other->exec('SET SESSION innodb_lock_wait_timeout = 1');
+        $second = new LobbyService($other, GameRegistry::default());
+
+        // De eerste lobby is begonnen, maar zijn transactie staat nog open als de tweede begint.
+        $this->pdo->beginTransaction();
+        try {
+            $lobbyRow = $this->pdo->query("SELECT * FROM lobbies WHERE code = '{$lobbies[0]['code']}' FOR UPDATE")->fetch();
+            $seats = $this->pdo->query("SELECT * FROM seats WHERE lobby_id = {$lobbyRow['id']}")->fetchAll();
+            (new GameRunner($this->pdo, GameRegistry::default(), new Rng()))->begin($lobbyRow, $seats);
+
+            $view = $second->poll($lobbies[1]['code'], $lobbies[1]['host'], null);
+        } finally {
+            $this->pdo->commit();
+        }
+
+        $this->assertSame('playing', $view['status']);
+        $this->assertSame('playing', $this->lobbies->poll($lobbies[0]['code'], $lobbies[0]['host'], null)['status']);
+    }
+
+    public function testRetryingADeadlockStopsAfterAFewTimes(): void
+    {
+        $result = $this->beginWithDatabaseError(1213, 100);
+
+        $this->assertNotNull($result['error']);
+        $this->assertSame(3, $result['attempts']);
+    }
+
+    public function testOtherDatabaseErrorsAreNotRetried(): void
+    {
+        $result = $this->beginWithDatabaseError(1062, 100);
+
+        $this->assertNotNull($result['error']);
+        $this->assertSame(1, $result['attempts']);
     }
 
     public function testStartNeedsEnoughPlayersAndAManager(): void

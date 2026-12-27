@@ -20,6 +20,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { optimize } from 'svgo';
+import { makeTwoColourCards } from './two-colour-cards.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outRoot = path.join(root, 'public', 'cards', 'sets');
@@ -33,13 +34,13 @@ const AG_COLORS = { S: '#111111', H: '#cc0000', D: '#1c3fb7', C: '#1b7a2b' };
 /** Kleur van de letters per set (met voldoende contrast op een witte kaart). */
 const SETS = {
   heratexx: {
-    name: '4-color deck (heratexx)',
+    name: 'Modern (heratexx)',
     credit: 'heratexx, OpenGameArt.org',
     source: { url: 'https://opengameart.org/sites/default/files/4color_deck_by_heratexx.zip' },
     colors: { S: '#111111', H: '#cc0000', D: '#0000cc', C: '#007000' },
   },
   austingabriel: {
-    name: 'Classic faces, four colours (AustinGabriel)',
+    name: 'Classic faces (AustinGabriel)',
     credit: 'AustinGabriel, Public Domain and CC0 Playing Cards',
     source: { url: 'https://github.com/AustinGabriel/Public-Domain-and-CC0-Playing-Cards' },
     colors: AG_COLORS,
@@ -373,6 +374,9 @@ for (const [id, manifest] of Object.entries(manifests)) {
   );
   console.log(`${id}: 52 kaarten, ${JSON.stringify(manifest.index)}`);
 }
+
+// De tweekleurige variant (rood en zwart), afgeleid van de kaarten hierboven.
+makeTwoColourCards();
 
 // De index van alle sets: elke map met een manifest.json. Een nieuwe set toevoegen is dus een map met
 // kaarten en een manifest erbij, zonder codewijziging.

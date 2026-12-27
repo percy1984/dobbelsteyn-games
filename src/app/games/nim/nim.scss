@@ -1,0 +1,178 @@
+:host {
+  // Hout en kop zijn minstens 3:1 op de achtergrond, in het lichte en het donkere thema.
+  --nim-wood: #a06f33;
+  --nim-head: #b3261e;
+
+  @media (prefers-color-scheme: dark) {
+    --nim-wood: #d8ab6b;
+    --nim-head: #ff7a68;
+  }
+}
+
+.nim {
+  display: grid;
+  gap: 1rem;
+  justify-items: center;
+}
+
+.nim__rule,
+.nim__last {
+  margin: 0;
+  text-align: center;
+}
+
+.nim__rule {
+  color: var(--dg-muted);
+}
+
+.nim__last {
+  min-height: 1.5em;
+  font-weight: 600;
+}
+
+.nim__take {
+  min-width: 12rem;
+}
+
+.nim__help {
+  width: 100%;
+
+  summary {
+    padding-block: 0.625rem;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 3px solid var(--dg-focus);
+      outline-offset: 2px;
+    }
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+.nim__board {
+  display: grid;
+  gap: 0.75rem;
+  // Iets breder dan de tekst: zo is elke lucifer ook op 360 px breed nog 44 px.
+  width: min(100% + 1rem, 24rem);
+  margin-inline: -0.5rem;
+  container-type: inline-size;
+
+  &:has(.row--long) {
+    width: calc(100% + 1rem);
+  }
+}
+
+.row {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+// Eén lange rij loopt door over regels van vijf, zodat je hem met een vinger goed raakt. Met een muis
+// en genoeg breedte ligt hij echt op één rij.
+.row--long {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.5rem 0;
+
+  @media (pointer: fine) {
+    @container (min-width: 28rem) {
+      grid-template-columns: repeat(15, minmax(0, 1fr));
+    }
+  }
+}
+
+.match {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  height: 5.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.5rem;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+  }
+
+  &:enabled:hover {
+    background: color-mix(in srgb, var(--dg-accent) 12%, transparent);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--dg-focus);
+    outline-offset: -3px;
+  }
+}
+
+.match__stick {
+  position: relative;
+  width: 0.5rem;
+  height: 4.25rem;
+  border-radius: 0.125rem;
+  background: var(--nim-wood);
+  transition: transform 150ms ease;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: -0.25rem;
+    left: 50%;
+    width: 0.875rem;
+    height: 1.25rem;
+    border-radius: 50%;
+    background: var(--nim-head);
+    transform: translateX(-50%);
+  }
+}
+
+// Gekozen: omhoog geschoven en met een rand, dus niet alleen aan de kleur te zien.
+.match--selected {
+  border-radius: 0;
+  background: color-mix(in srgb, var(--dg-accent) 22%, transparent);
+  box-shadow: inset 0 -0.25rem 0 var(--dg-accent);
+
+  .match__stick {
+    transform: translateY(-0.375rem);
+  }
+}
+
+.match--gone {
+  cursor: default;
+
+  .match__stick {
+    visibility: hidden;
+  }
+}
+
+// Wat net genomen is blijft als omtrek staan, zodat de ander ziet wat er gebeurde.
+.match--just-taken .match__stick {
+  visibility: visible;
+  border: 2px dashed var(--dg-muted);
+  background: none;
+  animation: taken 500ms ease-out;
+
+  &::before {
+    display: none;
+  }
+}
+
+@keyframes taken {
+  from {
+    background: var(--nim-wood);
+    transform: translateY(0.75rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .match__stick,
+  .match--just-taken .match__stick {
+    transition: none;
+    animation: none;
+  }
+}
