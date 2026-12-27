@@ -59,15 +59,30 @@ final class GameRunner
         $step = $this->startStep($game, $seatNos, $game->normalizeSettings($settings));
         $state = $step->state;
 
-        $this->pdo->prepare('DELETE FROM game_states WHERE lobby_id = ?')->execute([$lobby['id']]);
         // Een nieuwe wedstrijd begint met een lege zetlog.
-        $this->pdo->prepare('DELETE FROM game_events WHERE lobby_id = ?')->execute([$lobby['id']]);
+        $this->clear((int) $lobby['id']);
         $this->pdo->prepare('INSERT INTO game_states (lobby_id, state, turn_no) VALUES (?, ?, 0)')
             ->execute([$lobby['id'], json_encode($state, JSON_THROW_ON_ERROR)]);
         $this->pdo->prepare("UPDATE lobbies SET status = 'playing', countdown_ends_at = NULL WHERE id = ?")
             ->execute([$lobby['id']]);
 
         $this->continueAfterChange($lobby, $seats, $game, $state, 0, $step->events);
+    }
+
+    /**
+     * Wist de spelstaat en de zetlog van een lobby. Kijkt eerst of er iets te wissen is: een DELETE die
+     * niets vindt, laat MySQL een heel bereik vergrendelen, en dan zitten lobby's die tegelijk een spel
+     * beginnen elkaar in de weg.
+     */
+    public function clear(int $lobbyId): void
+    {
+        foreach (['game_states', 'game_events'] as $table) {
+            $exists = $this->pdo->prepare("SELECT 1 FROM $table WHERE lobby_id = ? LIMIT 1");
+            $exists->execute([$lobbyId]);
+            if ($exists->fetchColumn() !== false) {
+                $this->pdo->prepare("DELETE FROM $table WHERE lobby_id = ?")->execute([$lobbyId]);
+            }
+        }
     }
 
     /**

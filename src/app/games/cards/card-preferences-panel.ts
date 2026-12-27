@@ -4,12 +4,12 @@ import { TranslationKey } from '../../core/i18n/nl';
 import { CardBacks } from './card-backs';
 import { CardPreferences } from './card-preferences';
 import { CardSets } from './card-sets';
-import { LETTER_SET_IDS, LetterSetId } from './card.models';
+import { CARD_COLOURS, LETTER_SET_IDS, LetterSetId } from './card.models';
 import { PlayingCard } from './playing-card';
 
 /**
- * Wat een speler voor zichzelf kiest voor de kaarten: ontwerp van de voorkant, achterkant en letters
- * op de plaatjes en de aas, met een voorbeeld. Staat in de lobby (zie `GAME_PREFERENCES`) en kan ook
+ * Wat een speler voor zichzelf kiest voor de kaarten: ontwerp van de voorkant, vier of twee
+ * kleuren, achterkant en letters op de plaatjes en de aas, met een voorbeeld. Staat in de lobby (zie `GAME_PREFERENCES`) en kan ook
  * in het spel zelf worden getoond. De keuze blijft bewaard in de browser.
  */
 @Component({
@@ -26,6 +26,21 @@ import { PlayingCard } from './playing-card';
         <select id="card-set" class="select" (change)="prefs.setId.set($any($event.target).value)">
           @for (set of sets.sets(); track set.id) {
             <option [value]="set.id" [selected]="set.id === prefs.set()?.id">{{ set.name }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="card-colours">{{ i18n.t('cards.prefs.colours') }}</label>
+        <select
+          id="card-colours"
+          class="select"
+          (change)="prefs.colours.set($any($event.target).value)"
+        >
+          @for (choice of colourChoices; track choice) {
+            <option [value]="choice" [selected]="choice === prefs.colours()">
+              {{ i18n.text('cards.colours.' + choice) }}
+            </option>
           }
         </select>
       </div>
@@ -75,8 +90,9 @@ export class CardPreferencesPanel {
   protected readonly backs = inject(CardBacks);
 
   protected readonly letterSets = LETTER_SET_IDS;
-  /** De achterkant en drie kaarten met een letter, zodat de keuze meteen zichtbaar is. */
-  protected readonly previewCards: readonly (string | null)[] = [null, 'HA', 'SK', 'DJ'];
+  protected readonly colourChoices = CARD_COLOURS;
+  /** De achterkant en van elke kleur een kaart met een letter, zodat de keuze meteen zichtbaar is. */
+  protected readonly previewCards: readonly (string | null)[] = [null, 'HA', 'SK', 'DJ', 'CQ'];
 
   constructor() {
     void this.prefs.load();

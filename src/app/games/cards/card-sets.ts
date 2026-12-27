@@ -31,9 +31,12 @@ export class CardSets {
     return sets.find((set) => set.id === id) ?? sets[0];
   }
 
-  /** Het adres van de SVG van één kaart (bijvoorbeeld `HT`) in een set. */
-  cardUrl(set: CardSetManifest, card: string): string {
-    return `${this.root}${set.id}/${set.cardFile.replace('{card}', card)}`;
+  /**
+   * Het adres van de SVG van één kaart (bijvoorbeeld `HT`) in een set. Met `file` een andere
+   * bestandsnaam dan de gewone, bijvoorbeeld die van de tweekleurige kaarten.
+   */
+  cardUrl(set: CardSetManifest, card: string, file = set.cardFile): string {
+    return `${this.root}${set.id}/${file.replace('{card}', card)}`;
   }
 
   private async fetchAll(): Promise<void> {

@@ -1,6 +1,6 @@
 {
   "id": "heratexx",
-  "name": "4-color deck (heratexx)",
+  "name": "Modern (heratexx)",
   "credit": "heratexx, OpenGameArt.org",
   "source": {
     "url": "https://opengameart.org/sites/default/files/4color_deck_by_heratexx.zip"
@@ -21,5 +21,12 @@
     "top": 0.03161676646706588,
     "height": 0.10742514970059878
   },
-  "cardFile": "{card}.svg"
+  "cardFile": "{card}.svg",
+  "twoColour": {
+    "cardFile": "two-colour/{card}.svg",
+    "colors": {
+      "D": "#cc0000",
+      "C": "#111111"
+    }
+  }
 }

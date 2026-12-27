@@ -14,10 +14,10 @@ export interface GameInfo {
  */
 export const GAMES: readonly GameInfo[] = [
   { slug: 'mancala', playable: false },
-  { slug: 'nim', playable: false },
+  { slug: 'nim', playable: true, image: 'images/games/nim.svg' },
   { slug: 'tic-tac-toe', playable: true },
   { slug: 'super-tic-tac-toe', playable: false },
-  { slug: 'take-5', playable: false },
+  { slug: 'zesde-kaart', playable: false },
   { slug: '31-en', playable: true, image: 'images/games/31-en.webp' },
   { slug: 'blufpoker', playable: false },
   { slug: 'klein-hartenjagen', playable: false },
@@ -25,9 +25,11 @@ export const GAMES: readonly GameInfo[] = [
   { slug: 'canasta-2v2', playable: false },
   { slug: 'canasta-1v1v1', playable: false },
   { slug: 'drie-op-een-rij', playable: true },
-  { slug: 'love-letters', playable: false },
-  { slug: 'machiavelli', playable: false },
-  { slug: 'takenoko', playable: false },
-  { slug: 'fire-and-ice', playable: false },
+  { slug: 'hofpost', playable: false },
+  { slug: 'stad-en-kroon', playable: false },
+  { slug: 'pandatuin', playable: false },
+  { slug: 'vuur-en-ijs', playable: false },
   { slug: 'maxxen', playable: false },
+  { slug: 'vechtschaak', playable: false },
+  { slug: 'schaken-zonder-beurten', playable: false },
 ];

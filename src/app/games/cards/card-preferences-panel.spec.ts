@@ -45,6 +45,7 @@ describe('CardPreferencesPanel', () => {
     await render();
 
     expect(options('card-set')).toEqual(['Set heratexx', 'Set austingabriel']);
+    expect(options('card-colours')).toEqual(['Vier kleuren', 'Twee kleuren (rood en zwart)']);
     expect(options('card-back')).toEqual(['Achter dice', 'Achter maastricht']);
     expect(options('card-letters')).toEqual([
       'Internationaal (J Q K A)',
@@ -78,6 +79,7 @@ describe('CardPreferencesPanel', () => {
     choose('card-set', 'austingabriel');
     choose('card-back', 'maastricht');
     choose('card-letters', 'dutch');
+    choose('card-colours', 'two');
     TestBed.tick();
 
     expect(prefs.setId()).toBe('austingabriel');
@@ -87,6 +89,7 @@ describe('CardPreferencesPanel', () => {
       set: 'austingabriel',
       back: 'maastricht',
       letters: 'dutch',
+      colours: 'two',
     });
   });
 
@@ -95,17 +98,17 @@ describe('CardPreferencesPanel', () => {
     await render();
 
     const cards = el().querySelectorAll('dg-card');
-    expect(cards).toHaveLength(4);
+    expect(cards).toHaveLength(5);
     expect(cards[0].querySelector('svg')).toBeNull();
     const texts = [...el().querySelectorAll('svg text')].map((t) => t.textContent?.trim());
-    // HA, SK en DJ, elk twee keer, in de Nederlandse letters.
-    expect(texts).toEqual(['A', 'A', 'H', 'H', 'B', 'B']);
+    // HA, SK, DJ en CQ, elk twee keer, in de Nederlandse letters.
+    expect(texts).toEqual(['A', 'A', 'H', 'H', 'B', 'B', 'V', 'V']);
   });
 
   it('heeft bij elk veld een label en zegt dat het alleen voor het eigen scherm geldt', async () => {
     await render();
 
-    for (const id of ['card-set', 'card-back', 'card-letters']) {
+    for (const id of ['card-set', 'card-colours', 'card-back', 'card-letters']) {
       expect(el().querySelector(`label[for="${id}"]`)?.textContent?.trim()).toBeTruthy();
     }
     expect(el().textContent).toContain('alleen voor jouw eigen scherm');

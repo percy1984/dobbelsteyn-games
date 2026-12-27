@@ -12,6 +12,7 @@ Wijzigingen ten opzichte van de originelen (gedaan door `scripts/import-cards.mj
 - Bestanden hernoemd naar `<kleur><rang>.svg` en geoptimaliseerd met SVGO.
 - De rangletters in de hoeken zijn weggehaald; de app tekent ze zelf zodat spelers hun letterset kunnen kiezen.
 - `austingabriel`: de kleurtekens zijn omgekleurd naar het vierkleurendeck (schoppen zwart, harten rood, klaveren groen, ruiten blauw). De illustraties van de plaatjes zijn niet gewijzigd.
+- `<set>/two-colour/`: ruiten rood en klaveren zwart, voor spelers die liever met twee kleuren spelen (gemaakt door `scripts/two-colour-cards.mjs`). Verder gelijk aan de kaarten hierboven.
 
 Elke map bevat het licentiebestand van de bron (`LICENSE.txt`).
 
