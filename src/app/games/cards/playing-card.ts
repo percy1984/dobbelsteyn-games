@@ -1,7 +1,7 @@
 import { NgOptimizedImage } from '@angular/common';
 import { Component, computed, inject, input } from '@angular/core';
 import { I18n } from '../../core/i18n/i18n';
-import { TranslationKey } from '../../core/i18n/nl';
+import { cardLabel } from './card-label';
 import { CardPreferences } from './card-preferences';
 import { parseCard, rankLabel } from './card.models';
 
@@ -81,15 +81,10 @@ export class PlayingCard {
     const capHeight = set.index.height * height;
     const x = set.index.centerX * width;
     const baseline = (set.index.top + set.index.height) * height;
-    const rankName =
-      rank === 'T' || 'JQKA'.includes(rank) ? this.i18n.text(`cards.rank.${rank}`) : rank;
 
     return {
       url,
-      label: this.i18n.t('cards.label' as TranslationKey, {
-        suit: this.i18n.text(`cards.suit.${suit}`),
-        rank: rankName,
-      }),
+      label: cardLabel(this.i18n, card),
       text: rankLabel(rank, this.prefs.letters()),
       color,
       viewBox: `0 0 ${width} ${height}`,

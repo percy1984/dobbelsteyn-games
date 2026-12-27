@@ -34,6 +34,8 @@ export const GAME_COMPONENTS: Readonly<Record<string, () => Promise<Type<unknown
   mancala: () => import('./mancala/mancala').then((m) => m.Mancala),
   'vuur-en-ijs': () => import('./vuur-en-ijs/vuur-en-ijs').then((m) => m.VuurEnIjs),
   'zesde-kaart': () => import('./zesde-kaart/zesde-kaart').then((m) => m.ZesdeKaart),
+  'klein-hartenjagen': () =>
+    import('./klein-hartenjagen/klein-hartenjagen').then((m) => m.KleinHartenjagen),
   nim: () => import('./nim/nim').then((m) => m.Nim),
 };
 
@@ -44,6 +46,8 @@ export const GAME_COMPONENTS: Readonly<Record<string, () => Promise<Type<unknown
  */
 export const GAME_PREFERENCES: Readonly<Record<string, () => Promise<Type<unknown>>>> = {
   '31-en': () => import('./cards/card-preferences-panel').then((m) => m.CardPreferencesPanel),
+  'klein-hartenjagen': () =>
+    import('./cards/card-preferences-panel').then((m) => m.CardPreferencesPanel),
 };
 
 /**

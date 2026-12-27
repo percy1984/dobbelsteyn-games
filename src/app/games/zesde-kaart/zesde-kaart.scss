@@ -212,33 +212,6 @@
   }
 }
 
-.summary {
-  display: grid;
-  gap: 0.75rem;
-  justify-items: center;
-
-  table {
-    width: min(100%, 24rem);
-    border-collapse: collapse;
-  }
-
-  caption {
-    padding-bottom: 0.25rem;
-    font-weight: 700;
-  }
-
-  th,
-  td {
-    padding: 0.125rem 0.5rem;
-    border-bottom: 1px solid var(--dg-border);
-    text-align: end;
-  }
-
-  th:first-child {
-    text-align: start;
-  }
-}
-
 .zesde__help {
   summary {
     padding-block: 0.625rem;

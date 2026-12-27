@@ -31,6 +31,7 @@ final class GameRegistry
             new Mancala(),
             new FireAndIce(),
             new SixthCard(),
+            new SmallHearts(),
         ]);
     }
 

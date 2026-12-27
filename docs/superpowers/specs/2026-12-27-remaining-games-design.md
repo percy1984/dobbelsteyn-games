@@ -238,7 +238,7 @@ Penalty points: 55 = 7; other multiples of 11 = 5; multiples of 10 = 3; other mu
 - If you take all 15 points (a "pit"), you score 0 and everybody else gets 15. In the original you may also choose to have 15 taken off your own score; that is a setting.
 - 4 players: 8 cards each. 3 players: remove the 7 and 8 of diamonds, 10 cards each.
 
-**The end [P].** The game ends when somebody reaches the limit; the lowest total wins. With `countdown` on, reaching the limit is the turning point: from the next round on, penalty points are subtracted, and the first player at 0 wins. With `zero: exact` you must land on exactly 0; if you go past it, the rest is counted up again (3 minus 5 becomes 2) [C]. With `zero: past` going below 0 is also enough. If several players finish in the same round, the lowest total wins, and equal totals share the win [C].
+**The end [P].** The game ends when somebody reaches the limit; the lowest total wins. With `countdown` on, reaching the limit is the turning point: from the next round on, penalty points are subtracted, and the first player at 0 wins. With `zero: exact` you must land on exactly 0; if you go past it, the rest is counted up again (3 minus 5 becomes 2) [C]. With `zero: past` going below 0 is also enough. If several players finish in the same round, the lowest total wins, and equal totals share the win [C]. On the way down penalty points are good for you, so a pit then simply takes 15 off your own score, whatever the `pit` setting says [C, added while building].
 
 **Settings**
 
@@ -254,7 +254,7 @@ Penalty points: 55 = 7; other multiples of 11 = 5; multiples of 10 = 3; other mu
 
 **Dealer and leading:** random dealer in round 1, then clockwise; the player after the dealer leads [C].
 
-**Bots.** Levels 1-2: random legal card. Levels 3-5: stays below the trick, throws off the highest penalty card. Levels 6-7: remembers played cards and who is out of a suit. Levels 8-9: samples possible hands (20 and 40). Level 10: 80 samples, tries a pit when it is likely and stops somebody else's.
+**Bots.** Levels 1-2: random legal card. Levels 3-5: stays below the trick, throws off the highest penalty card. Levels 6-10: remember played cards and who is out of a suit, and sample possible hands (4, 8, 20, 40 and 80) [C, changed while building]. Deliberately going for a pit was tried for level 10 and dropped: it did not lower the bot's score.
 
 **UI.** Reuses the 31-en table, card sets, backs and letters. Illegal cards are dimmed with an explanation. The last trick can be looked at again.
 
