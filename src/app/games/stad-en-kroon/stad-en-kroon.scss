@@ -1,0 +1,365 @@
+@use './city-colors';
+
+// Het spel vult het scherm (zie `WIDE_GAMES`) en past erin. Alleen het vak met je keuzes en je hand
+// scrolt als er heel veel in staat.
+:host {
+  display: block;
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+.game {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  max-width: 44rem;
+  max-block-size: 100%;
+  margin-inline: auto;
+
+  > * {
+    flex: none;
+  }
+}
+
+// Rechts blijft een vakje vrij voor de chatknop van het platform (zie GameStage).
+.bar {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 2.75rem;
+}
+
+.bar__help {
+  block-size: 2.75rem;
+  border: 2px solid var(--dg-border);
+  border-radius: 50%;
+  background: var(--dg-surface);
+  color: var(--dg-text);
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 3px solid var(--dg-focus);
+    outline-offset: 2px;
+  }
+}
+
+.meta {
+  margin: 0;
+  color: var(--dg-muted);
+  font-size: 0.8125rem;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.table {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.roles {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 0.1875rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.role {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.125rem;
+  min-height: 1.75rem;
+  border: 1px solid var(--dg-border);
+  border-radius: 0.375rem;
+  background: var(--dg-surface);
+  font-size: 0.875rem;
+  font-weight: 700;
+
+  // Jouw rol: dikke streep eronder.
+  &--mine {
+    border-bottom: 4px solid var(--dg-text);
+  }
+
+  // Al geweest: gestippeld en grijs.
+  &--called {
+    border-style: dashed;
+    color: var(--dg-muted);
+  }
+
+  // Open weggelegd of vermoord: doorgestreept.
+  &--open,
+  &--murdered {
+    color: var(--dg-muted);
+
+    &::after {
+      position: absolute;
+      inset: 50% 0.125rem auto;
+      border-top: 2px solid var(--dg-danger);
+      content: '';
+      transform: rotate(-25deg);
+    }
+  }
+
+  &--murdered {
+    border: 2px solid var(--dg-danger);
+  }
+
+  &--current {
+    border-style: solid;
+    border-color: var(--dg-accent);
+    background: var(--dg-accent);
+    color: var(--dg-on-accent);
+  }
+}
+
+.role__robbed {
+  position: absolute;
+  top: -0.25rem;
+  right: -0.125rem;
+  border-radius: 50%;
+  background: #f2c744;
+  color: #2b2100;
+}
+
+.players {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  gap: 0.25rem;
+}
+
+.players__me {
+  grid-column: 1 / -1;
+}
+
+.board {
+  display: grid;
+  flex: 0 1 auto;
+  align-content: start;
+  gap: 0.375rem;
+  min-block-size: 0;
+  overflow-y: auto;
+
+  &:focus-visible {
+    outline: 3px solid var(--dg-focus);
+    outline-offset: -3px;
+  }
+}
+
+.message {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.6em;
+  line-height: 1.3;
+
+  p {
+    margin: 0;
+  }
+}
+
+.message__role {
+  font-size: 1.75rem;
+}
+
+.choices,
+.hand {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(5rem, 1fr));
+  gap: 0.25rem;
+  // Ruimte voor de rand van een gekozen kaart.
+  padding: 0.1875rem;
+}
+
+.hand__empty {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--dg-muted);
+  text-align: center;
+}
+
+.pick,
+.tile {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-width: 0;
+  min-height: 3rem;
+  padding: 0.125rem;
+  border: 1px solid var(--dg-border);
+  border-radius: 0.375rem;
+  font: inherit;
+  line-height: 1.15;
+  text-align: center;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 3px solid var(--dg-focus);
+    outline-offset: 0;
+  }
+
+  &--selected {
+    box-shadow:
+      0 0 0 1px var(--dg-bg),
+      0 0 0 3px var(--dg-text);
+    font-weight: 700;
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+.pick {
+  background: var(--dg-surface);
+  color: var(--dg-text);
+
+  &--selected {
+    background: var(--dg-accent);
+    color: var(--dg-on-accent);
+  }
+}
+
+.pick__name,
+.tile__name {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: 0.75rem;
+}
+
+.pick__note {
+  font-size: 0.75rem;
+  font-style: italic;
+}
+
+.tile__price {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+  font-weight: 800;
+}
+
+.target__name {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  min-height: 2.75rem;
+
+  .button {
+    flex: 1 1 auto;
+    padding-inline: 0.5rem;
+    font-size: 0.875rem;
+    line-height: 1.2;
+  }
+}
+
+.buildings {
+  display: grid;
+  gap: 0.375rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: grid;
+    grid-template-columns: 2.75rem minmax(0, 1fr);
+    align-items: center;
+    gap: 0.5rem;
+  }
+}
+
+.buildings__price {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.125rem;
+  border-radius: 0.25rem;
+  font-weight: 700;
+}
+
+// De eindstand: de rollen doen er niet meer toe.
+.game--over .roles {
+  display: none;
+}
+
+// Telefoon op zijn kant en brede schermen: de tafel links, jouw keuzes en kaarten rechts.
+@media ((max-height: 30rem) and (min-width: 34rem)) or (min-width: 60rem) {
+  .game {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 0.25rem 0.75rem;
+    max-width: 72rem;
+    block-size: 100%;
+  }
+
+  .bar {
+    grid-column: 1 / -1;
+  }
+
+  .table {
+    align-content: start;
+  }
+
+  .board {
+    align-self: start;
+    max-block-size: 100%;
+  }
+}
+
+@media (max-height: 30rem) and (min-width: 34rem) {
+  .table,
+  .players {
+    gap: 0.1875rem;
+  }
+
+  .board {
+    gap: 0.1875rem;
+  }
+
+  .pick,
+  .tile {
+    min-height: 2.75rem;
+  }
+
+  .message {
+    font-size: 0.875rem;
+    line-height: 1.2;
+  }
+}
+
+// Genoeg ruimte: grotere kaarten.
+@media (min-width: 48rem) and (min-height: 45rem) {
+  .choices,
+  .hand {
+    grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+    gap: 0.375rem;
+  }
+
+  .pick,
+  .tile {
+    min-height: 5rem;
+  }
+
+  .tile__price {
+    font-size: 1.25rem;
+  }
+
+  .pick__name,
+  .tile__name {
+    font-size: 0.9375rem;
+  }
+}

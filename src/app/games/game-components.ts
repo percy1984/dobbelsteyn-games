@@ -45,6 +45,7 @@ export const GAME_COMPONENTS: Readonly<Record<string, () => Promise<Type<unknown
   'schaken-zonder-beurten': () =>
     import('./schaken-zonder-beurten/schaken-zonder-beurten').then((m) => m.SchakenZonderBeurten),
   vechtschaak: () => import('./vechtschaak/vechtschaak').then((m) => m.Vechtschaak),
+  'stad-en-kroon': () => import('./stad-en-kroon/stad-en-kroon').then((m) => m.StadEnKroon),
   nim: () => import('./nim/nim').then((m) => m.Nim),
 };
 
@@ -80,4 +81,5 @@ export const WIDE_GAMES: ReadonlySet<string> = new Set([
   'canasta-1v1v1',
   'vechtschaak',
   'schaken-zonder-beurten',
+  'stad-en-kroon',
 ]);
