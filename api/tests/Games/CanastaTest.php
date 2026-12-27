@@ -265,7 +265,7 @@ final class CanastaTest extends GameContractTestCase
 
     public function testGoingOutInTheLastTurnStillScores(): void
     {
-        $state = $this->state(['hands' => [['S6'], ['S9']], 'last' => true, 'melds' => [['4' => $this->canasta()], []], 'melded' => [true, false]]);
+        $state = $this->state(['hands' => [['S6'], ['S9']], 'last' => true, 'melds' => [['4' => $this->canasta()], []]]);
         $this->assertSame(100, $this->step($state, ['type' => 'discard', 'card' => 'S6'])->events[1]['scores'][0]['out']);
     }
 
@@ -455,7 +455,7 @@ final class CanastaTest extends GameContractTestCase
 
     public function testGoingOutNeedsACanastaAndADiscard(): void
     {
-        $state = $this->state(['hands' => [['S6'], ['S9', 'XX']], 'melds' => [['Q' => ['SQ', 'HQ', 'DQ']], []], 'melded' => [true, false]]);
+        $state = $this->state(['hands' => [['S6'], ['S9', 'XX']], 'melds' => [['Q' => ['SQ', 'HQ', 'DQ']], []]]);
         $this->assertRefused($state, ['type' => 'discard', 'card' => 'S6'], 'niet uit');
         $canasta = [...$state, 'melds' => [['4' => $this->canasta(), 'Q' => ['SQ', 'HQ', 'S2']], ['7' => ['S7', 'H7', 'D7']]], 'redPoints' => [100, 0], 'totals' => [200, 300]];
         $step = $this->step($canasta, ['type' => 'discard', 'card' => 'S6']);
@@ -467,12 +467,15 @@ final class CanastaTest extends GameContractTestCase
         $this->assertSame([2, 1, [1175, 255]], [$step->state['round'], $step->state['turn'], $step->state['totals']]);
     }
 
-    public function testGoingOutConcealedCountsDouble(): void
+    public function testGoingOutIsAlwaysAHundredUntilTheReshuffle(): void
     {
         $state = $this->state(['hands' => [[...$this->canasta(), 'SA', 'HA', 'DA', 'S6'], ['S9']]]);
         $step = $this->step($state, ['type' => 'meld', 'groups' => [$this->group('4', ...$this->canasta()), $this->group('A', 'SA', 'HA', 'DA')]]);
-        $out = $this->step($step->state, ['type' => 'discard', 'card' => 'S6']);
-        $this->assertSame(200, $out->events[1]['scores'][0]['out']);
+        // Ook wie alles in een keer neerlegt krijgt 100.
+        foreach ([[false, 100], [true, 0]] as [$shuffled, $points]) {
+            $out = $this->step([...$step->state, 'shuffled' => $shuffled], ['type' => 'discard', 'card' => 'S6'])->events[1];
+            $this->assertSame([0, $points], [$out['out'], $out['scores'][0]['out']]);
+        }
     }
 
     public function testRedThreeInHandCountsFive(): void

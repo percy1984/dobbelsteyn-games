@@ -858,7 +858,7 @@ export const NL = {
   'game.canasta.help.shuffled':
     'Is de stok leeg, dan wordt de stapel een keer geschud als nieuwe stok. Daarna kun je de stapel die ronde niet meer pakken: je pakt altijd twee kaarten van de stok. Rode en zwarte drieën zijn dan gewone kaarten van 5 punten, net als een vier: een rode geeft geen 100 punten meer. Is de stok weer leeg, dan maakt wie de laatste kaart pakte de beurt af en is de ronde klaar.',
   'game.canasta.help.out':
-    'Uitgaan kan met minstens een canasta, en alleen door je laatste kaart weg te gooien. Dat levert 100 punten op, of 200 als je nog niets had neergelegd.',
+    'Uitgaan kan met minstens een canasta, en alleen door je laatste kaart weg te gooien. Dat levert 100 punten op, maar niets meer als de stapel al geschud is.',
   'game.canasta.help.score':
     'Joker 50, aas en twee 20, acht tot en met heer 10, de rest 5. Een canasta zonder wilde kaarten is 700 extra, met wilde kaarten 300. Kaarten in je hand gaan eraf.',
   'chess.piece.p': 'pion',

@@ -15,10 +15,9 @@ use InvalidArgumentException;
  *  - `totals` per partij, van de vorige rondes
  *  - `hands` per speler, `stock` (dicht) en `pile` (aflegstapel, bovenste achteraan)
  *  - `melds` per partij: rang naar kaarten; `redThrees` en `redPoints` per partij in deze ronde
- *  - `melded` per speler: heeft die deze ronde in een eerdere beurt al iets neergelegd
  *  - `phase`: `draw` (kaarten pakken), `play`, `answer` (de partner antwoordt) of `over`
  *  - `redPlayed`: aantal rode drieën dat deze beurt gespeeld is; is dat er een, dan legt de speler niets meer weg
- *  - `meldedNow`: er is deze beurt iets neergelegd; `answer`: wat de partner antwoordde
+ *  - `answer`: wat de partner antwoordde
  *  - `last`: de kaarten zijn op (de stapel wordt maar een keer geschud), dus na deze beurt is de ronde klaar
  *  - `shuffled`: de stapel is deze ronde geschud; drieën zijn nu gewone kaarten en de stapel is niet meer te pakken
  *  - `taken` per speler: kaarten die iedereen van de stapel in die hand zag gaan (voor de bots)
@@ -138,10 +137,8 @@ final class Canasta implements EventedGame
             'melds' => array_fill(0, $sides, []),
             'redThrees' => array_fill(0, $sides, 0),
             'redPoints' => array_fill(0, $sides, 0),
-            'melded' => array_fill(0, $players, false),
             'taken' => array_fill(0, $players, []),
             'redPlayed' => 0,
-            'meldedNow' => false,
             'answer' => null,
             'last' => false,
             'shuffled' => false,
@@ -366,7 +363,6 @@ final class Canasta implements EventedGame
         $this->checkCardsLeft($state, $melds, count($hand) + count($rest) + $extra);
 
         $state['melds'][$side] = $melds;
-        $state['meldedNow'] = true;
         $state['pile'] = $below;
         $state['hands'][$player] = CanastaRules::sort([...$hand, ...$rest]);
         $state['taken'][$player] = [...$state['taken'][$player], ...$rest];
@@ -504,7 +500,6 @@ final class Canasta implements EventedGame
 
         $state['melds'][$side] = $melds;
         $state['hands'][$player] = $hand;
-        $state['meldedNow'] = true;
         $events[] = ['type' => 'melded', 'seat' => $state['players'][$player], 'groups' => $groups];
 
         return $state;
@@ -600,7 +595,6 @@ final class Canasta implements EventedGame
         if ($state['last']) {
             return $this->endRound($state, null, $rng, $events);
         }
-        $state['melded'][$state['turn']] = $state['melded'][$state['turn']] || $state['meldedNow'];
         // Wat er op tafel ligt, zit niet meer in een hand.
         foreach ($state['taken'] as $player => $cards) {
             $left = $state['hands'][$player];
@@ -617,7 +611,6 @@ final class Canasta implements EventedGame
             'turn' => ($state['turn'] + 1) % count($state['players']),
             'phase' => 'draw',
             'redPlayed' => 0,
-            'meldedNow' => false,
             'answer' => null,
         ];
     }
@@ -673,10 +666,8 @@ final class Canasta implements EventedGame
         $scores = [];
         foreach ($state['totals'] as $side => $total) {
             $members = array_keys($state['side'], $side, true);
-            $bonus = $out !== null && $state['side'][$out] === $side
-                // Verborgen uit: in een eerdere beurt had deze speler nog niets neergelegd.
-                ? self::GOING_OUT * ($state['melded'][$out] ? 1 : 2)
-                : 0;
+            // Na het schudden levert uitgaan niets meer op.
+            $bonus = $out !== null && $state['side'][$out] === $side && !self::isShuffled($state) ? self::GOING_OUT : 0;
             $score = [
                 'seats' => array_map(static fn (int $p): int => $state['players'][$p], $members),
                 'cards' => array_sum(array_map(CanastaRules::valueOf(...), $state['melds'][$side])),

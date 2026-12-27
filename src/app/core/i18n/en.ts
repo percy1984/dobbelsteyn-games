@@ -850,7 +850,7 @@ export const EN = {
   'game.canasta.help.shuffled':
     'When the stock is empty, the pile is shuffled once and becomes the new stock. After that nobody can take the pile for the rest of the round: you always draw two cards from the stock. Red and black threes are then ordinary cards worth 5 points, just like a four: a red one no longer gives 100 points. When the stock is empty again, whoever drew the last card finishes the turn and the round is over.',
   'game.canasta.help.out':
-    'You need at least one canasta to go out, and you can only do it by discarding your last card. That gives 100 points, or 200 if you had not melded before.',
+    'You need at least one canasta to go out, and you can only do it by discarding your last card. That gives 100 points, but nothing once the pile has been shuffled.',
   'game.canasta.help.score':
     'Joker 50, ace and two 20, eight to king 10, the rest 5. A canasta without wild cards is 700 extra, with wild cards 300. Cards in your hand are subtracted.',
   'chess.piece.p': 'pawn',
