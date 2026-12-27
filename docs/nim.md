@@ -8,11 +8,12 @@ Er liggen rijen met lucifers. In je beurt kies je één rij en neem je daar een 
 
 | Instelling | Keuzes | Standaard |
 | --- | --- | --- |
-| `rows` | `7-5-3` (drie rijen, zoveel nemen als je wilt), `15` (één rij, hooguit drie per beurt) | `7-5-3` |
+| `rows` | `7-5-3` (drie rijen), `15` (één rij) | `7-5-3` |
+| `max` | `3` (hooguit drie per beurt), `free` (zoveel als je wilt uit één rij) | `3` |
 | `last` | `loses`, `wins` | `loses` |
 | `starter` | `random`, `first`, `second` | `random` |
 
-Bij één rij is een maximum nodig: zonder maximum wint de beginner altijd in één zet.
+Bij één rij geldt het maximum van drie altijd, ook met `max: free`: zonder maximum wint de beginner daar in één zet.
 
 ## Zet
 
