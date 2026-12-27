@@ -60,6 +60,8 @@ export interface LobbyView {
   readonly turnNo?: number;
   /** De zetlog: de laatste publieke gebeurtenissen van het spel, oplopend op `seq` (leeg bij games zonder zetlog). */
   readonly events?: readonly GameEvent[];
+  /** Zo vaak wil de game de stand opvragen (alleen bij een spel zonder beurten). */
+  readonly pollMs?: number;
   /** Is elke mens ready? */
   readonly allReady?: boolean;
   /** De beheerder heeft op Start gedrukt en nog niet iedereen is ready. */

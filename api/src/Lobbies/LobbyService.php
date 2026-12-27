@@ -9,6 +9,7 @@ use Dg\ApiException;
 use Dg\Games\Game;
 use Dg\Games\GameRegistry;
 use Dg\Games\PlayerLimits;
+use Dg\Games\RealTimeGame;
 use Dg\Games\Rng;
 use Dg\Input;
 use Dg\Limits;
@@ -28,6 +29,8 @@ final class LobbyService
     private const MYSQL_DEADLOCK = 1213;
     /** Een heartbeat wordt hooguit zo vaak naar de database geschreven; polling blijft zo goedkoop. */
     private const HEARTBEAT_WRITE_SECONDS = 5;
+    /** In een spel zonder beurten staat de klok stil als een speler weg is; dan moeten we het preciezer weten. */
+    private const REAL_TIME_HEARTBEAT_SECONDS = 1;
 
     /** Zoveel chatberichten krijgt een speler mee in het overzicht. */
     private const CHAT_HISTORY = 50;
@@ -829,9 +832,19 @@ final class LobbyService
         $lobbyId = (int) $lobby['id'];
         $me = $this->seatForToken($lobbyId, $token);
 
+        // Eerst naspelen wat er gebeurd is, en dan pas doorgeven dat deze speler er is: was die weg, dan
+        // stond de klok al die tijd stil.
+        if ($this->runner->isDue($lobby, $this->seats($lobbyId))) {
+            $this->transaction(function () use ($code, $lobbyId): void {
+                $lobby = $this->load($code, lock: true);
+                $this->runner->tick($lobby, $this->seats($lobbyId));
+            });
+            $lobby = $this->load($code);
+        }
+
         $changed = false;
         if ($me !== null) {
-            $changed = $this->heartbeat($me);
+            $changed = $this->heartbeat($me, $this->games->get($lobby['game']) instanceof RealTimeGame ? self::REAL_TIME_HEARTBEAT_SECONDS : self::HEARTBEAT_WRITE_SECONDS);
         }
         if (in_array($lobby['status'], ['waiting', 'countdown', 'playing'], true)) {
             $changed = $this->markAbsentPlayers($lobbyId) || $changed;
@@ -940,7 +953,7 @@ final class LobbyService
     /** @return list<array<string, mixed>> */
     private function seats(int $lobbyId): array
     {
-        $stmt = $this->pdo->prepare('SELECT * FROM seats WHERE lobby_id = ? ORDER BY seat_no');
+        $stmt = $this->pdo->prepare('SELECT *, TIMESTAMPDIFF(MICROSECOND, last_seen_at, NOW(3)) DIV 1000 AS silent_ms FROM seats WHERE lobby_id = ? ORDER BY seat_no');
         $stmt->execute([$lobbyId]);
 
         return $stmt->fetchAll();
@@ -1036,12 +1049,12 @@ final class LobbyService
      *
      * @param array<string, mixed> $seat
      */
-    private function heartbeat(array $seat): bool
+    private function heartbeat(array $seat, int $writeSeconds): bool
     {
         $stmt = $this->pdo->prepare(
             'UPDATE seats SET last_seen_at = NOW(3), is_away = 0
              WHERE id = ? AND (is_away = 1 OR last_seen_at IS NULL
-                OR last_seen_at < NOW(3) - INTERVAL ' . self::HEARTBEAT_WRITE_SECONDS . ' SECOND)'
+                OR last_seen_at < NOW(3) - INTERVAL ' . $writeSeconds . ' SECOND)'
         );
         $stmt->execute([$seat['id']]);
 

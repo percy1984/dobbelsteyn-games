@@ -703,4 +703,57 @@ final class LobbyServiceTest extends DbTestCase
         $this->assertGreaterThan($v1, $v2);
         $this->assertGreaterThan($v2, $v3);
     }
+
+    public function testRealTimeGameRunsOnPollsAndPausesWhenSomeoneIsGone(): void
+    {
+        $now = 1_700_000_000_000;
+        $lobbies = new LobbyService($this->pdo, GameRegistry::default(), clock: static function () use (&$now): int {
+            return $now;
+        });
+        $created = $lobbies->create('schaken-zonder-beurten', 'Percy', false, null);
+        [$code, $percy] = [$created['lobby']['code'], $created['token']];
+        $anna = $lobbies->join($code, 'Anna', null)['token'];
+        $lobbies->start($code, $percy);
+        $lobbies->setReady($code, $percy, true);
+        $lobbies->setReady($code, $anna, true);
+        $this->pdo->exec('UPDATE lobbies SET countdown_ends_at = NOW(3)');
+        $view = $lobbies->poll($code, $percy, null);
+        $this->assertSame([500, 3000], [$view['pollMs'], $view['gameView']['clock']['resumeIn']]);
+
+        $now += 3000;
+        $this->assertTrue($lobbies->poll($code, $anna, null)['gameView']['clock']['running']);
+        $white = $view['gameView']['white'] === 0 ? $percy : $anna;
+        $moved = $lobbies->move($code, $white, ['type' => 'order', 'piece' => 8, 'to' => 'a4']);
+        // Er is niets te melden zolang er niets gebeurt.
+        $now += 400;
+        $this->assertSame(['changed' => false, 'version' => $moved['version']], $lobbies->poll($code, $percy, $moved['version']));
+        $now += 1600;
+        $this->assertSame('a4', $lobbies->poll($code, $percy, $moved['version'])['gameView']['pieces'][8]['square']);
+
+        // Anna is weg: de klok staat stil tot Anna terug is.
+        $this->pdo->exec("UPDATE seats SET last_seen_at = NOW(3) - INTERVAL 6 SECOND WHERE name = 'Anna'");
+        $this->assertSame(1, $lobbies->poll($code, $percy, null)['gameView']['clock']['waitFor']);
+        $lobbies->poll($code, $anna, null);
+        $clock = $lobbies->poll($code, $anna, null)['gameView']['clock'];
+        $this->assertSame([false, null, 3000], [$clock['running'], $clock['waitFor'], $clock['resumeIn']]);
+    }
+
+    public function testRealTimeGameAgainstABot(): void
+    {
+        $now = 1_700_000_000_000;
+        $lobbies = new LobbyService($this->pdo, GameRegistry::default(), clock: static function () use (&$now): int {
+            return $now;
+        });
+        $created = $lobbies->create('schaken-zonder-beurten', 'Percy', false, null);
+        [$code, $token] = [$created['lobby']['code'], $created['token']];
+        $lobbies->addBot($code, $token, 10);
+        $lobbies->start($code, $token);
+        $this->pdo->exec('UPDATE lobbies SET countdown_ends_at = NOW(3)');
+        for ($i = 0; $i < 30; $i++) {
+            $view = $lobbies->poll($code, $token, null);
+            $now += 500;
+        }
+        $moved = array_filter($view['gameView']['pieces'], static fn (array $piece): bool => $piece['readyAt'] > 0 || $piece['frames'] !== []);
+        $this->assertNotSame([], $moved);
+    }
 }

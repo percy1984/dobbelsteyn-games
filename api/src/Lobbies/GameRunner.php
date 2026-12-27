@@ -11,6 +11,7 @@ use Dg\Games\Game;
 use Dg\Games\GameStep;
 use Dg\Games\GameRegistry;
 use Dg\Games\InvalidMove;
+use Dg\Games\RealTimeGame;
 use Dg\Games\Rng;
 use PDO;
 
@@ -140,10 +141,80 @@ final class GameRunner
     }
 
     /**
+     * Is er in een spel zonder beurten iets na te spelen? Altijd false bij andere games. Kijkt zonder de
+     * lobby te vergrendelen, zodat gewone polls elkaar niet ophouden.
+     *
+     * @param array<string, mixed> $lobby
+     * @param list<array<string, mixed>> $seats
+     */
+    public function isDue(array $lobby, array $seats): bool
+    {
+        $game = $this->games->get($lobby['game']);
+        if ($lobby['status'] !== 'playing' || !$game instanceof RealTimeGame) {
+            return false;
+        }
+        [$state] = $this->loadState((int) $lobby['id']);
+
+        return $game->isDue($state, $this->bots($seats), $this->silentMs($seats), ($this->clock)());
+    }
+
+    /**
+     * Speelt in een spel zonder beurten na wat er tot nu gebeurd is.
+     *
+     * @param array<string, mixed> $lobby
+     * @param list<array<string, mixed>> $seats
+     */
+    public function tick(array $lobby, array $seats): void
+    {
+        // Een andere poll kan ons net voor geweest zijn.
+        if (!$this->isDue($lobby, $seats)) {
+            return;
+        }
+        /** @var RealTimeGame $game */
+        $game = $this->games->get($lobby['game']);
+        [$state, $turnNo] = $this->loadState((int) $lobby['id']);
+        $step = $game->tick($state, $this->bots($seats), $this->silentMs($seats), $this->rng, ($this->clock)());
+
+        $this->continueAfterChange($lobby, $seats, $game, $step->state, $turnNo + 1, $step->events);
+    }
+
+    /**
+     * @param list<array<string, mixed>> $seats
+     * @return array<int, int> plaats naar niveau
+     */
+    private function bots(array $seats): array
+    {
+        $bots = [];
+        foreach ($seats as $seat) {
+            if ($seat['kind'] === 'bot') {
+                $bots[(int) $seat['seat_no']] = (int) $seat['bot_level'];
+            }
+        }
+
+        return $bots;
+    }
+
+    /**
+     * @param list<array<string, mixed>> $seats
+     * @return array<int, int> per mens hoe lang we niets hoorden
+     */
+    private function silentMs(array $seats): array
+    {
+        $silent = [];
+        foreach ($seats as $seat) {
+            if ($seat['kind'] === 'human') {
+                $silent[(int) $seat['seat_no']] = max(0, (int) $seat['silent_ms']);
+            }
+        }
+
+        return $silent;
+    }
+
+    /**
      * Wat een speler van het lopende of afgelopen spel mag zien.
      *
      * @param array<string, mixed> $lobby
-     * @return array{gameView: array<string, mixed>, activeSeats: list<int>, result: array{winners: list<int>}|null, turnNo: int, events: list<array<string, mixed>>}|null
+     * @return array{gameView: array<string, mixed>, activeSeats: list<int>, result: array{winners: list<int>}|null, turnNo: int, events: list<array<string, mixed>>, pollMs?: int}|null
      */
     public function viewFor(array $lobby, int $seatNo): ?array
     {
@@ -155,13 +226,13 @@ final class GameRunner
         [$state, $turnNo] = $this->loadState((int) $lobby['id']);
 
         return [
-            'gameView' => $game->view($state, $seatNo),
+            'gameView' => $game instanceof RealTimeGame ? $game->viewAt($state, $seatNo, ($this->clock)()) : $game->view($state, $seatNo),
             'activeSeats' => $game->activeSeats($state),
             'result' => $game->outcome($state),
             'turnNo' => $turnNo,
             // De zetlog: publieke gebeurtenissen met volgnummer seq, oplopend. Leeg bij games zonder zetlog.
             'events' => $this->recentEvents((int) $lobby['id']),
-        ];
+        ] + ($game instanceof RealTimeGame && $lobby['status'] === 'playing' ? ['pollMs' => $game->pollMs($state)] : []);
     }
 
     /**
@@ -174,12 +245,8 @@ final class GameRunner
      */
     private function continueAfterChange(array $lobby, array $seats, Game $game, array $state, int $turnNo, array $events = []): void
     {
-        $bots = [];
-        foreach ($seats as $seat) {
-            if ($seat['kind'] === 'bot') {
-                $bots[(int) $seat['seat_no']] = (int) $seat['bot_level'];
-            }
-        }
+        // In een spel zonder beurten spelen bots in `tick()`.
+        $bots = $game instanceof RealTimeGame ? [] : $this->bots($seats);
 
         for ($i = 0; $i < self::MAX_BOT_MOVES && $game->outcome($state) === null; $i++) {
             $botSeats = array_values(array_filter($game->activeSeats($state), static fn (int $seatNo): bool => isset($bots[$seatNo])));

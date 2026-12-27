@@ -74,7 +74,7 @@ const SLIDE_MS = 450;
 @Component({
   selector: 'dg-vechtschaak',
   imports: [ChessPiece, FightScene, Modal],
-  styleUrl: './vechtschaak.scss',
+  styleUrls: ['../chess/chess-board.scss', './vechtschaak.scss'],
   template: `
     @if (state(); as state) {
       <div class="chess">
