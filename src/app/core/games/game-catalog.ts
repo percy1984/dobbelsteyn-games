@@ -29,7 +29,7 @@ export const GAMES: readonly GameInfo[] = [
   { slug: 'stad-en-kroon', playable: false },
   { slug: 'pandatuin', playable: false },
   { slug: 'vuur-en-ijs', playable: true, image: 'images/games/vuur-en-ijs.svg' },
-  { slug: 'maxxen', playable: false },
+  { slug: 'maxxen', playable: true, image: 'images/games/maxxen.svg' },
   { slug: 'vechtschaak', playable: false },
   { slug: 'schaken-zonder-beurten', playable: false },
 ];

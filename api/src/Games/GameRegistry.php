@@ -34,6 +34,7 @@ final class GameRegistry
             new SmallHearts(),
             new CourtMail(),
             new BluffPoker(),
+            new Maxxen(),
         ]);
     }
 
