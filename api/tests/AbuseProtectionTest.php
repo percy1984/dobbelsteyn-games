@@ -323,13 +323,28 @@ final class AbuseProtectionTest extends DbTestCase
 
     public function testCreatingLobbiesIsLimitedPerIpAddress(): void
     {
-        $router = $this->api(new Limits(createPerHour: 2));
+        $router = $this->api(new Limits(createLobbies: 2));
         $body = ['game' => 'tic-tac-toe', 'name' => 'Percy'];
 
         $this->assertSame(201, $this->call($router, 'POST', '/lobbies', $body, '203.0.113.7')->status);
         $this->assertSame(201, $this->call($router, 'POST', '/lobbies', $body, '203.0.113.7')->status);
         $this->assertRateLimited(fn () => $this->call($router, 'POST', '/lobbies', $body, '203.0.113.7'));
         $this->assertSame(201, $this->call($router, 'POST', '/lobbies', $body, '203.0.113.8')->status, 'Een ander IP is niet geraakt.');
+    }
+
+    public function testByDefaultTwentyFiveLobbiesPerTenMinutesAreAllowed(): void
+    {
+        $router = $this->api(new Limits());
+        $create = fn () => $this->call($router, 'POST', '/lobbies', ['game' => 'tic-tac-toe', 'name' => 'Percy'], '203.0.113.9');
+        for ($i = 0; $i < 25; $i++) {
+            $this->assertSame(201, $create()->status);
+        }
+        $this->assertRateLimited($create);
+
+        $this->pdo->exec("UPDATE rate_limits SET window_start = NOW(3) - INTERVAL 9 MINUTE WHERE bucket LIKE 'create:%'");
+        $this->assertRateLimited($create);
+        $this->pdo->exec("UPDATE rate_limits SET window_start = NOW(3) - INTERVAL 601 SECOND WHERE bucket LIKE 'create:%'");
+        $this->assertSame(201, $create()->status);
     }
 
     public function testJoiningAndListingAreLimitedPerIpAddress(): void

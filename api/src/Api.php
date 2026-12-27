@@ -101,7 +101,7 @@ final class Api
     private function createLobby(array $params, Request $request): Response
     {
         $this->housekeeping();
-        $this->limiter()->hit('create:' . RateLimiter::client($request->ip), $this->limits->createPerHour, 3600);
+        $this->limiter()->hit('create:' . RateLimiter::client($request->ip), $this->limits->createLobbies, $this->limits->createWindowSeconds);
 
         $result = $this->lobbies()->create(
             $request->string('game') ?? '',
