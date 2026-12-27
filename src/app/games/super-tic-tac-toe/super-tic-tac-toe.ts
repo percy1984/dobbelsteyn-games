@@ -46,7 +46,7 @@ const COMPACT = '(max-width: 34rem), (max-height: 44rem)';
 
 /**
  * Het bord van Super-Tic-Tac-Toe. Op een groot scherm speel je rechtstreeks in de 81 vakjes; op een
- * klein scherm kies je in het overzicht een bord en speel je in de vergroting.
+ * klein scherm kies je in het overzicht een bord en speel je in de vergroting (kiezen en bevestigen).
  */
 @Component({
   selector: 'dg-super-tic-tac-toe',
@@ -147,16 +147,18 @@ const COMPACT = '(max-width: 34rem), (max-height: 44rem)';
                       type="button"
                       class="cell"
                       [class.cell--last]="isLast(board, $index)"
-                      [attr.data-mark]="mark"
+                      [class.cell--picked]="picked() === $index"
+                      [attr.data-mark]="picked() === $index ? state.yourMark : mark"
+                      [attr.aria-pressed]="picked() === $index"
                       [disabled]="!canPlay(board, $index)"
                       [attr.aria-label]="cellLabel(board, $index)"
-                      (click)="play(board, $index)"
+                      (click)="pick(board, $index)"
                     >
-                      {{ mark }}
+                      {{ picked() === $index ? state.yourMark : mark }}
                     </button>
                   }
                 </div>
-              } @else {
+              } @else if (myTurn()) {
                 <p class="zoom__hint">{{ i18n.t('game.super-tic-tac-toe.chooseHint') }}</p>
               }
             </div>
@@ -197,7 +199,7 @@ export class SuperTicTacToe {
   protected readonly compact = signal(false);
   protected readonly state = computed(() => this.view() as SuperTicTacToeView | undefined);
   protected readonly allowed = computed(() => new Set(this.state()?.allowedBoards ?? []));
-  private readonly myTurn = computed(
+  protected readonly myTurn = computed(
     () => !this.disabled() && this.activeSeats().includes(this.mySeatNo()),
   );
 
@@ -222,6 +224,18 @@ export class SuperTicTacToe {
     computation: ({ forced }) => forced,
   });
 
+  /**
+   * Op een klein scherm kies je eerst een vakje in de vergroting en tik je nog een keer om te plaatsen:
+   * een duim zit er zo naast. De keuze vervalt bij een ander bord of een nieuwe stand.
+   */
+  protected readonly picked = linkedSignal<
+    { board: number | null; position: string },
+    number | null
+  >({
+    source: () => ({ board: this.zoomed(), position: this.position() }),
+    computation: () => null,
+  });
+
   /** Wie speelt welk teken, in de volgorde X, O. */
   protected readonly players = computed(() => {
     const marks = Object.entries(this.state()?.marks ?? {});
@@ -236,6 +250,9 @@ export class SuperTicTacToe {
     const state = this.state();
     if (!state) {
       return '';
+    }
+    if (this.compact() && this.picked() !== null) {
+      return this.i18n.t('game.super-tic-tac-toe.confirm', { cell: this.picked()! + 1 });
     }
     const parts: string[] = [];
     const last = state.lastMove;
@@ -283,6 +300,14 @@ export class SuperTicTacToe {
     return last?.board === board && last.cell === cell;
   }
 
+  protected pick(board: number, cell: number): void {
+    if (this.picked() === cell) {
+      void this.play(board, cell);
+    } else if (this.canPlay(board, cell)) {
+      this.picked.set(cell);
+    }
+  }
+
   protected async play(board: number, cell: number): Promise<void> {
     if (this.canPlay(board, cell)) {
       await this.submit()({ type: 'place', board, cell });
@@ -291,7 +316,7 @@ export class SuperTicTacToe {
     }
   }
 
-  /** Bijvoorbeeld "Bord 5: open, 2 kruisjes en 1 rondje". */
+  /** Bijvoorbeeld "Bord 5: open. Vakjes met X: 1, 9. Vakjes met O: geen.". */
   protected boardLabel(board: number): string {
     const state = this.state();
     const outcome = state?.boardResults[board];
@@ -300,12 +325,14 @@ export class SuperTicTacToe {
         ? this.i18n.t('game.super-tic-tac-toe.board.draw', { board: board + 1 })
         : this.i18n.t('game.super-tic-tac-toe.board.won', { board: board + 1, mark: outcome });
     }
-    const count = (mark: Mark): number =>
-      state?.boards[board].filter((cell) => cell === mark).length ?? 0;
+    const cellsOf = (mark: Mark): string =>
+      (state?.boards[board] ?? [])
+        .flatMap((cell, index) => (cell === mark ? [index + 1] : []))
+        .join(', ') || this.i18n.t('game.super-tic-tac-toe.board.none');
     return this.i18n.t('game.super-tic-tac-toe.board.open', {
       board: board + 1,
-      x: count('X'),
-      o: count('O'),
+      x: cellsOf('X'),
+      o: cellsOf('O'),
     });
   }
 

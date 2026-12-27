@@ -319,7 +319,8 @@ export const EN = {
   'game.super-tic-tac-toe.setting.starter.first': 'First player in the list',
   'game.super-tic-tac-toe.setting.starter.second': 'Second player in the list',
   'game.super-tic-tac-toe.board': 'Super Tic-Tac-Toe board',
-  'game.super-tic-tac-toe.board.open': 'Board {board}: open, {x} times X and {o} times O',
+  'game.super-tic-tac-toe.board.open': 'Board {board}: open. Cells with X: {x}. Cells with O: {o}.',
+  'game.super-tic-tac-toe.board.none': 'none',
   'game.super-tic-tac-toe.board.won': 'Board {board}: won by {mark}',
   'game.super-tic-tac-toe.board.draw': 'Board {board}: full, no winner',
   'game.super-tic-tac-toe.cell': 'Board {board}, cell {cell}: {state}',
@@ -330,6 +331,7 @@ export const EN = {
   'game.super-tic-tac-toe.last': '{name} played in board {board}, cell {cell}.',
   'game.super-tic-tac-toe.playIn': 'Play in board {board}.',
   'game.super-tic-tac-toe.playAnywhere': 'Choose any open board.',
+  'game.super-tic-tac-toe.confirm': 'Cell {cell} selected. Tap again to place your mark.',
   'game.super-tic-tac-toe.help': 'How does it work?',
   'game.super-tic-tac-toe.help.text':
     'Win three small boards in a row. The cell you play in decides which board the other player must play in: play top left, and they must play in the top left board. If that board is already won or full, they may choose any open board.',

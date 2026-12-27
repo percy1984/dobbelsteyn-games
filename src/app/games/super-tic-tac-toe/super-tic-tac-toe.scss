@@ -116,6 +116,7 @@
   display: grid;
   place-items: center;
   min-width: 0;
+  min-height: 0;
   aspect-ratio: 1;
   padding: 0;
   border: 1px solid var(--dg-border);
@@ -160,6 +161,11 @@
   }
 }
 
+.cell--picked {
+  border: 3px dashed currentcolor;
+  background: color-mix(in srgb, var(--dg-accent) 22%, var(--dg-surface));
+}
+
 .zoom__grid {
   display: grid;
   grid-template-columns: repeat(3, 3.5rem);
@@ -186,6 +192,13 @@
   .grid .cell {
     border-radius: 0.125rem;
     font-size: 0.875rem;
+  }
+
+  // Een stippellijn is hier te grof; de laatste zet krijgt een gevulde achtergrond en een rand.
+  .grid .cell--last {
+    border-color: currentcolor;
+    outline: 0;
+    background: color-mix(in srgb, var(--dg-accent) 25%, var(--dg-surface));
   }
 
   .small__winner {
@@ -246,6 +259,7 @@
 
     .sttt__message {
       align-self: start;
+      font-size: 0.875rem;
       text-align: start;
     }
 
@@ -253,6 +267,14 @@
       grid-column: 2;
       grid-row: 1 / span 2;
       gap: 0.75rem;
+    }
+
+    .grid {
+      width: 9.25rem;
+    }
+
+    .grid .cell {
+      font-size: 0.6875rem;
     }
 
     .sttt__help {

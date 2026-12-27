@@ -97,18 +97,19 @@ describe('SuperTicTacToe', () => {
     it('toont een gewonnen bord met een groot teken en zonder knoppen', async () => {
       const { el, playable } = await render(
         view({
+          boards: ALL.map((b) => ALL.map((c) => (b === 2 && c % 8 === 0 ? 'X' : null))),
           boardResults: ['X', 'draw', ...ALL.slice(2).map(() => null)],
           allowedBoards: ALL.slice(2),
         }),
       );
 
       expect(el.querySelectorAll('.small__winner')).toHaveLength(1);
-      expect(playable()).toHaveLength(63);
+      expect(playable()).toHaveLength(61);
       const labels = [...el.querySelectorAll('.small')].map((b) => b.getAttribute('aria-label'));
       expect(labels.slice(0, 3)).toEqual([
         'Bord 1: gewonnen door X',
         'Bord 2: vol, geen winnaar',
-        'Bord 3: open, 0 keer X en 0 keer O',
+        'Bord 3: open. Vakjes met X: 1, 9. Vakjes met O: geen.',
       ]);
     });
 
@@ -124,13 +125,20 @@ describe('SuperTicTacToe', () => {
 
   describe('klein scherm', () => {
     it('vergroot het verplichte bord meteen', async () => {
-      const { el, playable, click, submit } = await render(view({ allowedBoards: [6] }), {
+      const { el, playable, click, submit, message } = await render(view({ allowedBoards: [6] }), {
         compact: true,
       });
 
       expect(el.querySelector('.zoom__grid')?.getAttribute('aria-label')).toBe('Bord 7, vergroot');
       expect(playable()).toHaveLength(9);
+      await click('Bord 7, vakje 1: leeg');
       await click('Bord 7, vakje 9: leeg');
+      expect(submit).not.toHaveBeenCalled();
+      expect(message()).toBe('Vakje 9 gekozen. Tik nog een keer om te plaatsen.');
+      expect(el.querySelectorAll('[aria-pressed="true"]')).toHaveLength(1);
+
+      await click('Bord 7, vakje 9: leeg');
+      expect(submit).toHaveBeenCalledTimes(1);
       expect(submit).toHaveBeenCalledWith({ type: 'place', board: 6, cell: 8 });
     });
 
@@ -148,6 +156,13 @@ describe('SuperTicTacToe', () => {
 
       await click('Kies bord 3');
       expect(el.querySelector('.zoom__grid')?.getAttribute('aria-label')).toBe('Bord 3, vergroot');
+    });
+
+    it('vraagt de ander niet om een bord te kiezen', async () => {
+      const { el } = await render(view({ turnSeat: 1 }), { compact: true, activeSeats: [1] });
+
+      expect(el.querySelector('.zoom__hint')).toBeNull();
+      expect(el.querySelector('.small__choose')).toBeNull();
     });
 
     it('haalt de vergroting weg na afloop', async () => {

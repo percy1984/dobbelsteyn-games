@@ -320,7 +320,8 @@ export const NL = {
   'game.super-tic-tac-toe.setting.starter.first': 'Eerste speler in de lijst',
   'game.super-tic-tac-toe.setting.starter.second': 'Tweede speler in de lijst',
   'game.super-tic-tac-toe.board': 'Super-Tic-Tac-Toe-bord',
-  'game.super-tic-tac-toe.board.open': 'Bord {board}: open, {x} keer X en {o} keer O',
+  'game.super-tic-tac-toe.board.open': 'Bord {board}: open. Vakjes met X: {x}. Vakjes met O: {o}.',
+  'game.super-tic-tac-toe.board.none': 'geen',
   'game.super-tic-tac-toe.board.won': 'Bord {board}: gewonnen door {mark}',
   'game.super-tic-tac-toe.board.draw': 'Bord {board}: vol, geen winnaar',
   'game.super-tic-tac-toe.cell': 'Bord {board}, vakje {cell}: {state}',
@@ -331,6 +332,7 @@ export const NL = {
   'game.super-tic-tac-toe.last': '{name} speelde in bord {board}, vakje {cell}.',
   'game.super-tic-tac-toe.playIn': 'Speel in bord {board}.',
   'game.super-tic-tac-toe.playAnywhere': 'Kies zelf een open bord.',
+  'game.super-tic-tac-toe.confirm': 'Vakje {cell} gekozen. Tik nog een keer om te plaatsen.',
   'game.super-tic-tac-toe.help': 'Hoe werkt het?',
   'game.super-tic-tac-toe.help.text':
     'Win drie kleine borden op een rij. Het vakje waarin je speelt, bepaalt in welk bord de ander moet spelen: speel je linksboven, dan moet de ander in het bord linksboven. Is dat bord al gewonnen of vol, dan mag de ander zelf een bord kiezen.',

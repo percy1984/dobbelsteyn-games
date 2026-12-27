@@ -30,4 +30,4 @@ Het zoeken doet `api/src/Games/Search/AlphaBeta.php`. Die is niet aan dit spel g
 
 ## Scherm
 
-Op een groot scherm speel je rechtstreeks in de 81 vakjes. Op een klein of laag scherm is het grote bord een overzicht en speel je in het uitvergrote bord eronder of ernaast. Het verplichte bord staat meteen vergroot; bij een vrije keuze tik je eerst een bord aan.
+Op een groot scherm speel je rechtstreeks in de 81 vakjes. Op een klein of laag scherm is het grote bord een overzicht en speel je in het uitvergrote bord eronder of ernaast. Het verplichte bord staat meteen vergroot; bij een vrije keuze tik je eerst een bord aan. In de vergroting kies je een vakje en tik je nog een keer om te plaatsen.
