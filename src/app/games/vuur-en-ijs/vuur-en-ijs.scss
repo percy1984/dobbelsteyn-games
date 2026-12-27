@@ -1,0 +1,241 @@
+.vuur {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.vuur__players {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 1.5rem;
+  margin: 0;
+  font-weight: 600;
+}
+
+.vuur__player {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+
+  &--me {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+}
+
+// Een lichte ondergrond, zodat vlam en kristal ook in het donkere thema goed te zien zijn.
+.vuur__side {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: #fffaf0;
+
+  [data-side='fire'] {
+    fill: #c2340b;
+  }
+
+  [data-side='ice'] {
+    fill: #1864ab;
+  }
+
+  path {
+    transform: scale(0.8);
+  }
+}
+
+.vuur__message {
+  min-height: 3em;
+  margin: 0;
+  text-align: center;
+}
+
+.vuur__play {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: center;
+}
+
+// Vier rijen in hetzelfde driehoekspatroon als de plekken op een eiland.
+.overview {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  grid-template-rows: repeat(4, 1fr);
+  width: min(100%, 23rem);
+  aspect-ratio: 290 / 228;
+
+  &:focus-visible {
+    outline: 3px solid var(--dg-focus);
+    outline-offset: 2px;
+  }
+}
+
+.overview__lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+
+  path {
+    fill: none;
+    stroke: var(--dg-muted);
+    stroke-width: 2;
+    vector-effect: non-scaling-stroke;
+  }
+}
+
+.overview__island {
+  position: relative;
+  display: grid;
+  align-items: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 0 0.125rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: none;
+  cursor: pointer;
+
+  &:focus-visible {
+    z-index: 1;
+    outline: 3px solid var(--dg-focus);
+  }
+
+  &--target {
+    background: color-mix(in srgb, var(--dg-accent) 30%, transparent);
+  }
+
+  &[data-island='0'] {
+    grid-area: 1 / 3 / 2 / 5;
+  }
+
+  &[data-island='1'] {
+    grid-area: 2 / 2 / 3 / 4;
+  }
+
+  &[data-island='2'] {
+    grid-area: 2 / 4 / 3 / 6;
+  }
+
+  &[data-island='3'] {
+    grid-area: 4 / 1 / 5 / 3;
+  }
+
+  &[data-island='4'] {
+    grid-area: 3 / 3 / 4 / 5;
+  }
+
+  &[data-island='5'] {
+    grid-area: 4 / 5 / 5 / 7;
+  }
+
+  &[data-island='6'] {
+    grid-area: 4 / 3 / 5 / 5;
+  }
+}
+
+.zoom {
+  position: relative;
+  width: min(100%, 24rem);
+}
+
+// 44 van de 290 breed: op de smalste telefoon precies 44 px.
+.zoom__hole {
+  position: absolute;
+  width: 15.2%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  transform: translate(-50%, -50%);
+
+  &:enabled {
+    cursor: pointer;
+  }
+
+  &:enabled:hover {
+    box-shadow: 0 0 0 3px #1c1c1c;
+  }
+
+  &:focus-visible {
+    outline: 4px solid #1c1c1c;
+    outline-offset: 0;
+    box-shadow: 0 0 0 7px #fffaf0;
+  }
+}
+
+// Lage telefoon rechtop: het overzicht iets kleiner, zodat je tijdens je beurt niet hoeft te scrollen.
+@media (max-height: 44rem) {
+  .vuur {
+    gap: 0.25rem;
+  }
+
+  .vuur__play {
+    gap: 0.375rem;
+  }
+
+  .overview {
+    width: min(100%, 16rem);
+    aspect-ratio: 16 / 11;
+  }
+
+  .zoom {
+    width: min(100%, 20rem);
+  }
+}
+
+// Telefoon op zijn kant: overzicht links, melding en vergroting rechts.
+@media (max-height: 30rem) and (min-width: 34rem) {
+  .vuur {
+    grid-template-columns: 12.75rem 18.125rem;
+    grid-template-rows: auto auto 1fr;
+    justify-content: center;
+    gap: 0 0.5rem;
+  }
+
+  .vuur__players,
+  .vuur__help {
+    grid-column: 1 / -1;
+  }
+
+  .vuur__message {
+    grid-area: 2 / 2;
+    min-height: 2.5em;
+    font-size: 0.8125rem;
+    line-height: 1.25;
+  }
+
+  .vuur__play {
+    display: contents;
+  }
+
+  .overview {
+    grid-area: 2 / 1 / 4 / 2;
+    width: 100%;
+    aspect-ratio: 204 / 176;
+  }
+
+  .zoom {
+    grid-area: 3 / 2;
+    align-self: end;
+    width: 100%;
+  }
+}
+
+.vuur__help {
+  summary {
+    padding-block: 0.625rem;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 3px solid var(--dg-focus);
+      outline-offset: 2px;
+    }
+  }
+
+  p {
+    margin: 0 0 0.5rem;
+  }
+}
