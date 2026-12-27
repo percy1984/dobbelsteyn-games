@@ -6,7 +6,9 @@ namespace Dg\Lobbies;
 
 use Closure;
 use Dg\ApiException;
+use Dg\Games\Game;
 use Dg\Games\GameRegistry;
+use Dg\Games\PlayerLimits;
 use Dg\Games\Rng;
 use Dg\Input;
 use Dg\Limits;
@@ -88,7 +90,7 @@ final class LobbyService
                 $private ? 1 : 0,
                 $pin,
                 $definition->minPlayers(),
-                $definition->maxPlayers(),
+                self::maxPlayers($definition, $definition->normalizeSettings([])),
                 json_encode($definition->normalizeSettings([]), JSON_THROW_ON_ERROR),
             ]);
             $lobbyId = (int) $this->pdo->lastInsertId();
@@ -255,14 +257,20 @@ final class LobbyService
                 throw new ApiException(409, 'De instellingen kunnen niet meer gewijzigd worden.', 'cannot_change');
             }
 
+            $game = $this->games->get($lobby['game']);
             try {
-                $normalized = $this->games->get($lobby['game'])->normalizeSettings($settings);
+                $normalized = $game->normalizeSettings($settings);
             } catch (InvalidArgumentException) {
                 throw new ApiException(422, 'Ongeldige instelling.', 'bad_settings');
             }
 
-            $this->pdo->prepare('UPDATE lobbies SET settings = ? WHERE id = ?')
-                ->execute([json_encode($normalized, JSON_THROW_ON_ERROR), $lobby['id']]);
+            $maxPlayers = self::maxPlayers($game, $normalized);
+            if (count($this->seats((int) $lobby['id'])) > $maxPlayers) {
+                throw new ApiException(409, 'Er zitten te veel spelers in de lobby voor deze instelling.', 'too_many_players');
+            }
+
+            $this->pdo->prepare('UPDATE lobbies SET settings = ?, max_players = ? WHERE id = ?')
+                ->execute([json_encode($normalized, JSON_THROW_ON_ERROR), $maxPlayers, $lobby['id']]);
             $this->touch((int) $lobby['id']);
         });
 
@@ -1057,6 +1065,16 @@ final class LobbyService
         }
 
         return true;
+    }
+
+    /**
+     * Hoeveel spelers er met deze instellingen mee mogen doen.
+     *
+     * @param array<string, string> $settings
+     */
+    private static function maxPlayers(Game $game, array $settings): int
+    {
+        return $game instanceof PlayerLimits ? $game->maxPlayersFor($settings) : $game->maxPlayers();
     }
 
     /**

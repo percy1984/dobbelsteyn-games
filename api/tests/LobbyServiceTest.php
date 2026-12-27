@@ -374,6 +374,27 @@ final class LobbyServiceTest extends DbTestCase
         $this->assertGreaterThan($created['lobby']['version'], $view['version']);
     }
 
+    public function testSettingsCanChangeTheMaximumNumberOfPlayers(): void
+    {
+        $created = $this->lobbies->create('hofpost', 'Percy', false, null);
+        [$code, $token] = [$created['lobby']['code'], $created['token']];
+        $this->assertSame(4, $created['lobby']['maxPlayers']);
+
+        $this->assertSame(6, $this->lobbies->updateSettings($code, $token, ['edition' => '21-cards'])['maxPlayers']);
+        for ($i = 0; $i < 4; $i++) {
+            $this->lobbies->addBot($code, $token, 1);
+        }
+        // Vijf spelers: terug naar de kleine uitgave kan niet, en de instelling blijft staan.
+        $this->assertApiError(409, fn () => $this->lobbies->updateSettings($code, $token, ['edition' => '16-cards']));
+        $view = $this->lobbies->viewFor($code, $token);
+        $this->assertSame('21-cards', $view['settings']['edition']);
+        $this->assertSame(6, $view['maxPlayers']);
+
+        $this->lobbies->removeBot($code, $token, 4);
+        $this->assertSame(4, $this->lobbies->updateSettings($code, $token, ['edition' => '16-cards'])['maxPlayers']);
+        $this->assertApiError(409, fn () => $this->lobbies->addBot($code, $token, 1));
+    }
+
     public function testOrdinaryPlayerCannotChangeSettings(): void
     {
         $created = $this->lobbies->create('tic-tac-toe', 'Percy', false, null);
