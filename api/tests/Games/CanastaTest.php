@@ -230,8 +230,13 @@ final class CanastaTest extends GameContractTestCase
             'hands' => [['SK', 'S2', 'XX', 'S6', 'H7'], ['S9']],
             'melds' => [['Q' => ['SQ', 'HQ', 'DQ']], []],
         ]);
-        $this->assertSame([['SK', 'S2']], Canasta::takeOptions($state));
-        $this->step($state, ['type' => 'takePile', 'cards' => ['SK', 'XX']]);
+        // Een echte kaart met een wilde kaart is niet genoeg, ook niet als er al iets ligt.
+        $this->assertSame([], Canasta::takeOptions($state));
+        $this->assertRefused($state, ['type' => 'takePile', 'cards' => ['SK', 'XX']]);
+        $this->assertRefused($state, ['type' => 'takePile', 'cards' => ['SK', 'S2']]);
+        $pair = [...$state, 'hands' => [['SK', 'HK', 'S2', 'S6', 'H7'], ['S9']]];
+        $this->assertSame([['SK', 'HK']], Canasta::takeOptions($pair));
+        $this->step($pair, ['type' => 'takePile', 'cards' => ['SK', 'HK']]);
         // Aanleggen bij een combinatie die er al ligt.
         $laid = [...$state, 'melds' => [['K' => ['SK', 'HK', 'DK']], []]];
         $this->assertSame([[]], Canasta::takeOptions($laid));
