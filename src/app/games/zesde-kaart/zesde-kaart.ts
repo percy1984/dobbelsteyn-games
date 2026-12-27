@@ -14,9 +14,12 @@ import {
   viewChild,
 } from '@angular/core';
 import { GameEventFeed } from '../../core/games/game-event-feed';
+import { logEvents } from '../../core/games/game-log';
 import { GamePlayback } from '../../core/games/game-playback';
 import { I18n } from '../../core/i18n/i18n';
 import { GameEvent, GameResult, SeatView } from '../../core/lobby/lobby.models';
+import { CardBackFan } from '../cards/card-back-fan';
+import { CardFan, FanCard } from '../cards/card-fan';
 import { RoundScore, RoundSummary } from '../shared/round-summary';
 import { NumberCard, pointsOf, sumPoints } from './number-card';
 
@@ -77,7 +80,7 @@ const TAKE_MS = 1600;
  */
 @Component({
   selector: 'dg-zesde-kaart',
-  imports: [NumberCard, RoundSummary],
+  imports: [CardBackFan, CardFan, FanCard, NumberCard, RoundSummary],
   styleUrl: './zesde-kaart.scss',
   template: `
     @if (state(); as state) {
@@ -86,7 +89,10 @@ const TAKE_MS = 1600;
           @for (player of players(); track player.seat) {
             <li class="player" [class.player--me]="player.me">
               <span class="player__name">{{ player.name }}</span>
-              <span class="player__points">{{ player.points }}</span>
+              <span class="player__row">
+                <span class="player__points">{{ player.points }}</span>
+                <dg-card-back-fan [count]="player.cards" [showCount]="false" />
+              </span>
               @if (player.chosen) {
                 <span class="player__chosen" aria-hidden="true">✓</span>
                 <span class="sr-only">{{ i18n.t('game.zesde-kaart.hasChosen') }}</span>
@@ -176,19 +182,22 @@ const TAKE_MS = 1600;
             role="group"
             [attr.aria-label]="i18n.t('game.zesde-kaart.hand')"
           >
-            @for (card of state.hand; track card) {
-              <button
-                type="button"
-                class="hand__card"
-                [class.hand__card--selected]="selected() === card || state.yourChoice === card"
-                [disabled]="!canChoose()"
-                [attr.aria-pressed]="selected() === card || state.yourChoice === card"
-                [attr.aria-label]="cardLabel(card)"
-                (click)="chooseCard(card)"
-              >
-                <dg-number-card [card]="card" />
-              </button>
-            }
+            <dg-card-fan [count]="state.hand.length">
+              @for (card of state.hand; track card) {
+                <button
+                  type="button"
+                  class="hand__card"
+                  [dgFanCard]="$index"
+                  [lifted]="selected() === card || state.yourChoice === card"
+                  [disabled]="!canChoose()"
+                  [attr.aria-pressed]="selected() === card || state.yourChoice === card"
+                  [attr.aria-label]="cardLabel(card)"
+                  (click)="chooseCard(card)"
+                >
+                  <dg-number-card [card]="card" />
+                </button>
+              }
+            </dg-card-fan>
           </div>
         }
 
@@ -219,7 +228,7 @@ export class ZesdeKaart {
   private readonly board = viewChild<ElementRef<HTMLElement>>('board');
   private readonly injector = inject(Injector);
   private readonly playback = inject(GamePlayback, { optional: true });
-  private readonly feed = new GameEventFeed();
+  private readonly feed = new GameEventFeed(logEvents((event) => this.textOf(event)));
   private destroyed = false;
 
   protected readonly state = computed(() => this.view() as ZesdeKaartView | undefined);
@@ -247,6 +256,8 @@ export class ZesdeKaart {
       name: this.nameOf(player.seat),
       me: player.seat === this.mySeatNo(),
       points: shown?.points.get(player.seat) ?? player.points,
+      // Iedereen heeft evenveel kaarten; een gekozen kaart ligt al dicht op tafel.
+      cards: this.cardsLeft() - Number(!shown && this.state()?.phase === 'choose' && player.chosen),
       chosen: !shown && this.state()?.phase === 'choose' && player.chosen,
     }));
   });
@@ -431,12 +442,8 @@ export class ZesdeKaart {
     }
     this.playback?.set(true);
     // De punten van voor deze gebeurtenissen: die van nu, min wat er nog afgespeeld wordt.
-    const events: GameEvent[] = [];
-    for (let event = this.feed.take(); event; event = this.feed.take()) {
-      events.push(event);
-    }
     const points = new Map(state.players.map((player) => [player.seat, player.points]));
-    for (const event of events) {
+    for (const event of this.feed.queue()) {
       if (event.type === 'placed') {
         const { seat, points: taken } = event as PlacedEvent;
         points.set(seat, (points.get(seat) ?? 0) - taken);
@@ -444,15 +451,12 @@ export class ZesdeKaart {
     }
     this.shown.set({ rows: this.lastRows, cards: this.lastCards, placed: this.lastPlaced, points });
 
-    for (let index = 0; index < events.length && !this.destroyed; index++) {
-      await this.playEvent(events[index], index === events.length - 1);
-      // Wat er tijdens het afspelen binnenkomt, sluit achteraan.
-      for (let event = this.feed.take(); event; event = this.feed.take()) {
-        events.push(event);
+    // Een voor een: zo loopt het log niet voor. Wat er intussen binnenkomt, sluit achteraan.
+    for (let event = this.feed.take(); event; event = this.feed.take()) {
+      await this.playEvent(event, this.feed.pending() === 0);
+      if (this.destroyed) {
+        return;
       }
-    }
-    if (this.destroyed) {
-      return;
     }
     this.current.set(null);
     this.changedRow.set(null);
@@ -473,6 +477,46 @@ export class ZesdeKaart {
     this.lastPlaced = 0;
   }
 
+  /** Hoeveel kaarten iedereen nu nog heeft: de view telt al mee wat nog afgespeeld wordt. */
+  private readonly cardsLeft = computed(() => {
+    const queue = this.feed.queue();
+    const end = queue.findIndex((event) => event.type === 'roundEnded');
+    const tricks = (end < 0 ? queue : queue.slice(0, end)).filter(
+      (event) => event.type === 'revealed',
+    ).length;
+    return tricks + (end < 0 && !this.summary() ? (this.state()?.hand.length ?? 0) : 0);
+  });
+
+  private cardsText(cards: readonly PlayedCard[]): string {
+    return cards.map(({ seat, card }) => `${this.nameOf(seat)}: ${card}`).join(', ');
+  }
+
+  /** De melding bij een gebeurtenis, ook voor het log. */
+  private textOf(event: GameEvent): string {
+    switch (event.type) {
+      case 'revealed':
+        return `${this.i18n.t('game.zesde-kaart.allChosen')} ${this.cardsText((event as RevealedEvent).cards)}`;
+      case 'placed': {
+        const { seat, card, row, points } = event as PlacedEvent;
+        const params = { name: this.nameOf(seat), card, row: row + 1, points };
+        if (points === 0) {
+          return this.i18n.t('game.zesde-kaart.placed', params);
+        }
+        return seat === this.mySeatNo()
+          ? this.i18n.t('game.zesde-kaart.took.you', params)
+          : this.i18n.t('game.zesde-kaart.took.other', params);
+      }
+      case 'roundEnded':
+        return `${this.i18n.t('game.zesde-kaart.roundDone', { round: event['round'] as number })}: ${(
+          event['scores'] as readonly RoundScore[]
+        )
+          .map((score) => `${this.nameOf(score.seat)} ${score.total}`)
+          .join(', ')}`;
+      default:
+        return '';
+    }
+  }
+
   private async playEvent(event: GameEvent, isLast: boolean): Promise<void> {
     this.current.set(null);
     this.changedRow.set(null);
@@ -481,7 +525,7 @@ export class ZesdeKaart {
         const { cards } = event as RevealedEvent;
         this.show({ cards, placed: 0 });
         this.announcement.set(this.i18n.t('game.zesde-kaart.allChosen'));
-        this.detail.set(cards.map(({ seat, card }) => `${this.nameOf(seat)}: ${card}`).join(', '));
+        this.detail.set(this.cardsText(cards));
         await sleep(REVEAL_MS);
         break;
       }
@@ -494,16 +538,7 @@ export class ZesdeKaart {
         this.changedRow.set(placed.row);
         if (placed.points > 0) {
           this.detail.set('');
-          const params = {
-            name: this.nameOf(placed.seat),
-            row: placed.row + 1,
-            points: placed.points,
-          };
-          this.announcement.set(
-            placed.seat === this.mySeatNo()
-              ? this.i18n.t('game.zesde-kaart.took.you', params)
-              : this.i18n.t('game.zesde-kaart.took.other', params),
-          );
+          this.announcement.set(this.textOf(event));
         }
         await sleep(
           placed.points > 0 ? TAKE_MS : this.lastCards.length > 5 ? PLACE_FAST_MS : PLACE_MS,

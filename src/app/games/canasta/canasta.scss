@@ -24,7 +24,7 @@
   max-block-size: 100%;
   margin-inline: auto;
 
-  > :not(.sides) {
+  > :not(.field) {
     flex: none;
   }
 
@@ -33,10 +33,10 @@
   }
 }
 
-// Rechts blijft een vakje vrij voor de chatknop van het platform (zie GameStage).
+// Rechts blijft ruimte vrij voor het tandwiel en de chatknop van het platform (zie GameStage).
 .bar {
   display: grid;
-  grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
+  grid-template-columns: 2.75rem minmax(0, 1fr) 5.75rem;
   align-items: center;
   gap: 0.5rem;
   min-block-size: 2.75rem;
@@ -59,13 +59,93 @@
   }
 }
 
-.sides {
+.opponents {
+  display: flex;
+  justify-content: center;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// Een andere speler: naam, zijn kaarten in een waaier en het aantal.
+.seat {
+  --back: 1.25rem;
+  --fan: 2.75rem;
+
+  display: grid;
+  flex: 0 1 12rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  justify-items: center;
+  min-width: 0;
+  padding: 0.125rem 0.375rem;
+  border: 1px solid var(--dg-border);
+  border-radius: 0.5rem;
+  font-size: 0.8125rem;
+  line-height: 1.25;
+
+  &--partner {
+    border-width: 2px;
+  }
+
+  // Aan de beurt: dikke rand en vet, dus niet alleen kleur.
+  &--turn {
+    border-color: var(--dg-accent);
+    box-shadow: inset 0 0 0 2px var(--dg-accent);
+
+    .seat__name {
+      font-weight: 700;
+    }
+  }
+}
+
+.seat__name {
+  grid-column: 1 / -1;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.seat__fan {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+}
+
+.seat__count {
+  font-weight: 700;
+}
+
+// De tafel: de combinaties van beide kanten naast elkaar, stok en stapel eronder (breed: ertussen).
+.field {
   display: grid;
   flex: 0 1 auto;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(0, auto) auto;
   gap: 0.25rem;
   min-block-size: 0;
+
+  &--3 {
+    grid-template-rows: minmax(0, auto) minmax(0, auto) auto;
+
+    .side--mine {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+.side {
+  min-block-size: 0;
+  padding: 0.125rem 0.3125rem 0.25rem;
   overflow-y: auto;
+  border: 1px solid var(--dg-border);
+  border-radius: 0.5rem;
+
+  &--mine {
+    border-width: 2px;
+  }
 
   &:focus-visible {
     outline: 3px solid var(--dg-focus);
@@ -73,23 +153,19 @@
   }
 }
 
-.side {
-  padding: 0.125rem 0.375rem 0.25rem;
-  border: 1px solid var(--dg-border);
-  border-radius: 0.5rem;
-
-  &--mine {
-    border-width: 2px;
-  }
-}
-
 .side__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.375rem;
+  gap: 0 0.375rem;
   margin: 0;
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   line-height: 1.4;
+}
+
+.side__names {
+  display: flex;
+  min-width: 0;
 }
 
 .side__total {
@@ -99,44 +175,26 @@
 }
 
 .player {
-  display: inline-flex;
   min-width: 0;
-  gap: 0.25rem;
   padding-inline: 0.25rem;
+  overflow: hidden;
   border-radius: 0.25rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 
-  // Aan de beurt: omkaderd en vet, dus niet alleen kleur.
   &--turn {
     box-shadow: inset 0 0 0 2px var(--dg-accent);
     font-weight: 700;
   }
 }
 
-.player__name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-// Een klein kaartje met het aantal kaarten in de hand.
-.player__cards {
-  min-width: 1.25rem;
-  padding-inline: 0.1875rem;
-  border: 1px solid currentcolor;
-  border-radius: 0.1875rem;
-  font-size: 0.75rem;
-  line-height: 1.35;
-  text-align: center;
-}
-
 .melds {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-start;
   gap: 0.25rem;
-  min-height: 1.5rem;
   margin: 0.125rem 0 0;
-  padding: 0;
+  padding: 0.125rem;
   list-style: none;
 }
 
@@ -146,35 +204,17 @@
 }
 
 .meld {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.1875rem;
-  min-width: 2.25rem;
-  min-height: 1.5rem;
-  padding: 0 0.3125rem;
-  border: 1px solid #6b6b6b;
-  border-radius: 0.3125rem;
-  background: #ffffff;
-  color: #1c1c1c;
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 0.25rem;
+  background: none;
+  color: inherit;
   font: inherit;
-  font-size: 0.875rem;
-  line-height: 1.2;
-
-  // Canasta: vol gekleurd. Zuiver goud, met wilde kaarten blauw.
-  &--natural {
-    border-color: #6b4e00;
-    background: #ffd34d;
-  }
-
-  &--mixed {
-    border-color: #0d3b66;
-    background: #cfe3f7;
-  }
 
   &--staged {
-    border-style: dashed;
-    border-width: 2px;
+    outline: 2px dashed var(--dg-text);
+    outline-offset: 1px;
   }
 
   &--target {
@@ -188,22 +228,12 @@
   }
 }
 
-button.meld {
-  min-width: 2.75rem;
-  min-height: 2.75rem;
-}
-
-.meld__wild {
-  color: #a3160d;
-  font-size: 0.75rem;
-  font-weight: 700;
-}
-
 .middle {
-  display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr);
+  display: flex;
+  grid-column: 1 / -1;
   align-items: start;
-  gap: 0.5rem;
+  justify-content: center;
+  gap: 1rem;
 
   &:focus-visible {
     outline: 3px solid var(--dg-focus);
@@ -245,15 +275,11 @@ button.meld {
   text-align: center;
 }
 
-.talk {
-  display: grid;
-  gap: 0.125rem;
-}
-
 .message {
   min-height: 2.6em;
   margin: 0;
   line-height: 1.3;
+  text-align: center;
 }
 
 .meta {
@@ -282,62 +308,37 @@ button.meld {
   color: #ffffff;
 }
 
-.hand {
-  display: grid;
-  grid-template-columns: repeat(var(--columns), minmax(0, var(--card, 3.5rem)));
-  justify-content: center;
-  gap: 0.375rem 0.25rem;
-  padding-top: 0.25rem;
+.hand dg-card-fan {
+  --card: 3.25rem;
+  --spread: 0.6;
 }
 
-.pile {
-  position: relative;
-  display: block;
-  padding: 0;
-  border: 0;
-  border-radius: 0.25rem;
-  background: none;
-  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35);
-  color: inherit;
-  cursor: pointer;
-
-  &:disabled {
-    cursor: default;
+// Laag scherm: het aantal naast de kaart, zodat er meer hoogte is voor de combinaties.
+@media (max-height: 45rem) and (max-width: 59.99rem) {
+  .stack {
+    grid-template-columns: auto auto;
+    align-items: center;
+    gap: 0.375rem;
+    max-width: none;
   }
 
-  &:focus-visible {
-    z-index: 1;
-    outline: 3px solid var(--dg-focus);
-    outline-offset: 2px;
+  .stack__card {
+    width: 2rem;
   }
-
-  &--selected {
-    box-shadow: 0 0 0 4px var(--dg-accent);
-  }
-}
-
-.pile__count {
-  position: absolute;
-  top: 0;
-  right: 0;
-  min-width: 1.375rem;
-  padding-inline: 0.25rem;
-  border-radius: 0 0.25rem;
-  background: #1c1c1c;
-  color: #ffffff;
-  font-size: 0.875rem;
-  font-weight: 700;
-  line-height: 1.4;
 }
 
 // Genoeg ruimte: grotere kaarten.
 @media (min-width: 48rem) and (min-height: 45rem) {
-  .hand {
-    --card: 5.5rem;
+  .hand dg-card-fan {
+    --card: 5rem;
+  }
+
+  .side {
+    --meld: 2.75rem;
   }
 
   .stack__card {
-    width: 4.5rem;
+    width: 4rem;
   }
 
   .stack {
@@ -345,11 +346,147 @@ button.meld {
   }
 }
 
-// Telefoon op zijn kant: combinaties links, de rest rechts.
+// Een echte tafel: de anderen eromheen, de combinaties links en rechts van stok en stapel.
+@media (min-width: 60rem) and (min-height: 40rem) {
+  .canasta:not(.canasta--summary) {
+    display: grid;
+    grid-template:
+      'bar bar bar' auto 'left top right' auto 'left field right' minmax(0, 1fr)
+      'message message message' auto 'actions actions actions' auto 'hand hand hand' auto /
+      auto minmax(0, 1fr) auto;
+    max-width: none;
+    block-size: 100%;
+  }
+
+  .bar {
+    grid-area: bar;
+  }
+
+  .opponents {
+    display: contents;
+  }
+
+  .seat {
+    --back: 2.5rem;
+    --fan: 7rem;
+
+    align-self: center;
+    padding: 0.375rem;
+    font-size: 0.9375rem;
+
+    &--top {
+      grid-area: top;
+      grid-template-columns: auto auto auto;
+      gap: 0.75rem;
+      justify-self: center;
+
+      .seat__name {
+        grid-column: auto;
+        max-width: 12rem;
+      }
+    }
+
+    // Opzij staan de kaarten dwars, met de bovenkant naar de tafel.
+    &--left,
+    &--right {
+      grid-template-columns: minmax(0, 1fr);
+      inline-size: 6rem;
+
+      .seat__fan {
+        inline-size: 5rem;
+        block-size: 11.5rem;
+      }
+    }
+
+    &--left {
+      grid-area: left;
+
+      dg-card-back-fan {
+        rotate: 90deg;
+      }
+    }
+
+    &--right {
+      grid-area: right;
+
+      dg-card-back-fan {
+        rotate: -90deg;
+      }
+    }
+  }
+
+  .field {
+    grid-area: field;
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 0.75rem;
+
+    .side {
+      grid-row: 1;
+      grid-column: 1;
+    }
+
+    .side--right {
+      grid-column: 3;
+    }
+
+    .middle {
+      grid-row: 1;
+      grid-column: 2;
+      flex-direction: column;
+      align-items: center;
+      align-self: center;
+      gap: 0.5rem;
+    }
+
+    &--3 {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto minmax(0, 1fr);
+
+      .side--mine {
+        grid-column: 2;
+      }
+
+      .middle {
+        grid-column: 3;
+      }
+
+      .side--right {
+        grid-column: 4;
+      }
+    }
+  }
+
+  .message {
+    grid-area: message;
+    min-height: 1.3em;
+  }
+
+  .actions {
+    grid-area: actions;
+    justify-content: center;
+
+    .button {
+      flex: 0 1 auto;
+      padding-inline: 1.25rem;
+    }
+  }
+
+  .hand {
+    grid-area: hand;
+  }
+}
+
+@media (min-width: 60rem) and (min-height: 50rem) {
+  .side {
+    --meld: 3.25rem;
+  }
+}
+
+// Telefoon op zijn kant: de tafel links, je hand en knoppen rechts.
 @media (max-height: 30rem) and (min-width: 34rem) {
   .canasta:not(.canasta--summary) {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
     grid-template-rows: auto auto auto minmax(0, 1fr);
     gap: 0.25rem 0.75rem;
     max-width: none;
@@ -359,21 +496,29 @@ button.meld {
       grid-column: 2;
     }
 
-    .sides {
-      grid-row: 1 / -1;
+    .opponents {
+      grid-row: 1;
+      grid-column: 1;
+    }
+
+    .field {
+      grid-row: 2 / -1;
       grid-column: 1;
       align-content: start;
     }
   }
 
-  .hand {
-    align-content: start;
+  .seat {
+    --back: 0.875rem;
+    --fan: 2rem;
   }
 
-  // Alleen de bovenkant van de kaart: daar staan rang en aantal.
-  .pile {
-    block-size: 2.875rem;
-    overflow: hidden;
+  .stack__card {
+    width: 2rem;
+  }
+
+  .hand dg-card-fan {
+    --card: 2.75rem;
   }
 
   .actions .button {

@@ -13,6 +13,7 @@ import {
 import { I18n } from '../../core/i18n/i18n';
 import { TranslationKey } from '../../core/i18n/nl';
 import { GameEvent, GameResult, SeatView } from '../../core/lobby/lobby.models';
+import { CardFan, FanCard } from '../cards/card-fan';
 import { Modal } from '../../shared/modal/modal';
 import { ScoreTable } from '../shared/score-table';
 import { TablePlayback } from '../shared/table-playback';
@@ -77,7 +78,7 @@ const EVENT_MS: Readonly<Record<string, number>> = {
 /** De tafel van Stad en Kroon: de rollen, alle steden, en wat je in je beurt kunt doen. */
 @Component({
   selector: 'dg-stad-en-kroon',
-  imports: [CityEmblem, CityPlayer, Modal, ScoreTable],
+  imports: [CardFan, CityEmblem, CityPlayer, FanCard, Modal, ScoreTable],
   styleUrl: './stad-en-kroon.scss',
   template: `
     @if (state(); as state) {
@@ -256,22 +257,28 @@ const EVENT_MS: Readonly<Record<string, number>> = {
 
             @if (choice().panel === null || choice().panel === 'exchange') {
               <div class="hand" role="group" [attr.aria-label]="text('hand')">
-                @for (card of table().hand; track $index) {
-                  <button
-                    type="button"
-                    class="tile city-{{ color(card) }}"
-                    [class.tile--selected]="!drawn() && choice().cards.includes($index)"
-                    [attr.aria-pressed]="!drawn() && choice().cards.includes($index)"
-                    [disabled]="drawn() !== null"
-                    (click)="toggle($index, choice().panel === 'exchange' ? 99 : 1)"
-                  >
-                    <span class="tile__price"
-                      ><dg-city-emblem [kind]="color(card)" />{{ price(card) }}</span
-                    >
-                    <span class="tile__name">{{ building(card) }}</span>
-                    <span class="sr-only">{{ text('color.' + color(card)) }}</span>
-                  </button>
-                } @empty {
+                @if (table().hand.length > 0) {
+                  <dg-card-fan [count]="table().hand.length" [minStep]="68">
+                    @for (card of table().hand; track $index) {
+                      <button
+                        type="button"
+                        [dgFanCard]="$index"
+                        [lifted]="!drawn() && choice().cards.includes($index)"
+                        class="tile city-{{ color(card) }}"
+                        [class.tile--selected]="!drawn() && choice().cards.includes($index)"
+                        [attr.aria-pressed]="!drawn() && choice().cards.includes($index)"
+                        [disabled]="drawn() !== null"
+                        (click)="toggle($index, choice().panel === 'exchange' ? 99 : 1)"
+                      >
+                        <span class="tile__price"
+                          ><dg-city-emblem [kind]="color(card)" />{{ price(card) }}</span
+                        >
+                        <span class="tile__name">{{ building(card) }}</span>
+                        <span class="sr-only">{{ text('color.' + color(card)) }}</span>
+                      </button>
+                    }
+                  </dg-card-fan>
+                } @else {
                   <p class="hand__empty">{{ text('hand.empty') }}</p>
                 }
               </div>
@@ -378,6 +385,7 @@ export class StadEnKroon {
       this.announcedRole.set(null);
       this.tellNewCards(before.hand, after.hand);
     },
+    (event) => this.textOf(event),
   );
   protected readonly table = this.playback.table;
 
@@ -805,6 +813,31 @@ export class StadEnKroon {
     }));
   }
 
+  /** De melding bij een gebeurtenis, ook voor het log. */
+  private textOf(event: GameEvent): string {
+    const seat = event['seat'] as number | null;
+    if (event.type === 'ended') {
+      const names = (event['winners'] as readonly number[]).map((winner) => this.nameOf(winner));
+      return this.text('winner', { names: names.join(', ') });
+    }
+    const role = event['role'] as number | undefined;
+    const card = event['card'] as Building | undefined;
+    const other = event['by'] ?? event['with'] ?? event['from'];
+    let key = event.type;
+    if (event.type === 'called' && seat === null) {
+      key = event['murdered'] ? 'called.murdered' : 'called.nobody';
+    }
+    return this.text(`event.${key}`, {
+      name: seat === null ? '' : this.nameOf(seat),
+      other: this.nameOf((other as number | undefined) ?? -1),
+      role: role ? this.text(`role.${role}`) : '',
+      card: card ? this.building(card) : '',
+      round: (event['round'] as number | undefined) ?? 0,
+      gold: (event['gold'] as number | undefined) ?? 0,
+      count: (event['count'] as number | undefined) ?? 0,
+    });
+  }
+
   private async playEvent(event: GameEvent): Promise<void> {
     if (event.type === 'ended') {
       return;
@@ -815,7 +848,6 @@ export class StadEnKroon {
     const count = (event['count'] as number | undefined) ?? 0;
     const card = event['card'] as Building;
     this.announcedRole.set(role ?? null);
-    let key = event.type;
     let ms = EVENT_MS[event.type] ?? 600;
     switch (event.type) {
       case 'roundStarted':
@@ -843,7 +875,6 @@ export class StadEnKroon {
           revealed: [...table.revealed, { role: role as number, seat }],
         }));
         if (seat === null) {
-          key = event['murdered'] ? 'called.murdered' : 'called.nobody';
           ms = event['murdered'] ? 1200 : 500;
         } else {
           this.changePlayer(seat, (player) => ({
@@ -911,20 +942,10 @@ export class StadEnKroon {
         break;
       }
     }
-    const other = event['by'] ?? event['with'] ?? event['from'];
-    this.announcement.set(
-      this.text(`event.${key}`, {
-        name: seat === null ? '' : this.nameOf(seat),
-        other: this.nameOf((other as number | undefined) ?? -1),
-        role: role ? this.text(`role.${role}`) : '',
-        card: card ? this.building(card) : '',
-        round: (event['round'] as number | undefined) ?? 0,
-        gold,
-        count,
-      }),
-    );
+    this.announcement.set(this.textOf(event));
     // Wat je zelf net deed hoef je niet nog eens rustig te bekijken.
-    const own = seat === this.mySeatNo() && !['called', 'robbed', 'roundStarted'].includes(key);
+    const own =
+      seat === this.mySeatNo() && !['called', 'robbed', 'roundStarted'].includes(event.type);
     if (!own) {
       await this.playback.pause(ms);
     }

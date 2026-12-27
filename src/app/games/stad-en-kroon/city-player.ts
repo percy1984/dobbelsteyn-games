@@ -1,13 +1,14 @@
 import { Component, computed, inject, input, output } from '@angular/core';
 import { I18n } from '../../core/i18n/i18n';
 import { TranslationKey } from '../../core/i18n/nl';
+import { CardBackFan } from '../cards/card-back-fan';
 import { CityPlayerView, colorOf, priceOf } from './city-cards';
 import { CityEmblem } from './city-emblem';
 
 /** Een speler in het kort: naam, kroon, goud, kaarten, rol en de stad. Tikken opent de hele stad. */
 @Component({
   selector: 'dg-city-player',
-  imports: [CityEmblem],
+  imports: [CardBackFan, CityEmblem],
   styleUrl: './city-player.scss',
   template: `
     <button
@@ -29,7 +30,7 @@ import { CityEmblem } from './city-emblem';
       </span>
       <span class="player__city" aria-hidden="true">
         <span class="player__count"><dg-city-emblem kind="gold" />{{ player().gold }}</span>
-        <span class="player__count"><dg-city-emblem kind="card" />{{ player().cards }}</span>
+        <span class="player__count"><dg-card-back-fan [count]="player().cards" /></span>
         @for (building of city(); track building.card) {
           <span class="chip city-{{ building.color }}"
             ><dg-city-emblem [kind]="building.color" />{{ building.price }}</span

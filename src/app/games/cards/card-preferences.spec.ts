@@ -100,6 +100,7 @@ describe('CardPreferences', () => {
       back: 'maastricht',
       letters: 'german',
       colours: 'four',
+      twoColourDeck: 'two',
     });
     http.verify();
   });

@@ -1,31 +1,25 @@
-import { Component, computed, input, output } from '@angular/core';
+import { Component, input, output } from '@angular/core';
+import { CardFan, FanCard } from './card-fan';
 import { PlayingCard } from './playing-card';
 
-/** Tot en met zoveel kaarten liggen ze ook op een smal scherm naast elkaar. */
-const ONE_ROW = 5;
-
-/**
- * De hand van een speler: kaarten die altijd in de breedte passen. Op een smal scherm liggen ze in twee
- * rijen over elkaar, zodat elke kaart met een vinger te raken is; is er genoeg breedte, dan op één rij.
- */
+/** De hand van een speler: open kaarten in een waaier, waarvan je er een kunt kiezen. */
 @Component({
   selector: 'dg-card-hand',
-  imports: [PlayingCard],
-  styleUrl: './card-hand.scss',
+  imports: [CardFan, FanCard, PlayingCard],
   host: { role: 'group' },
+  styles: `
+    :host {
+      display: block;
+    }
+  `,
   template: `
-    <div
-      class="hand"
-      [class.hand--two]="columns() < cards().length"
-      [style.--columns]="columns()"
-      [style.--count]="cards().length"
-    >
+    <dg-card-fan [count]="cards().length">
       @for (card of cards(); track card) {
         <button
           type="button"
-          class="hand__card"
-          [class.hand__card--selected]="selected() === card"
-          [class.hand__card--illegal]="isIllegal(card)"
+          [dgFanCard]="$index"
+          [lifted]="selected() === card"
+          [dimmed]="isIllegal(card)"
           [disabled]="disabled() || isIllegal(card)"
           [attr.aria-pressed]="selected() === card"
           (click)="pick.emit(card)"
@@ -33,7 +27,7 @@ const ONE_ROW = 5;
           <dg-card [card]="card" />
         </button>
       }
-    </div>
+    </dg-card-fan>
   `,
 })
 export class CardHand {
@@ -43,11 +37,6 @@ export class CardHand {
   readonly playable = input<readonly string[] | null>(null);
   readonly disabled = input(false);
   readonly pick = output<string>();
-
-  protected readonly columns = computed(() => {
-    const count = this.cards().length;
-    return count > ONE_ROW ? Math.ceil(count / 2) : Math.max(count, 1);
-  });
 
   protected isIllegal(card: string): boolean {
     return this.playable()?.includes(card) === false;

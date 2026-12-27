@@ -90,6 +90,7 @@ describe('CardPreferencesPanel', () => {
       back: 'maastricht',
       letters: 'dutch',
       colours: 'two',
+      twoColourDeck: 'two',
     });
   });
 

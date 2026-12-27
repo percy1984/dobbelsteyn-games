@@ -332,9 +332,6 @@ final class CanastaTest extends GameContractTestCase
             $state = $step->state;
         }
         $this->assertSame([[100, 100, 100, 500], [800, 0]], [$points, $state['redPoints']]);
-        // Een vijfde, na schudden, is weer 100.
-        $state['hands'][2] = ['H3', 'S6'];
-        $this->assertSame(900, $this->step($state, ['type' => 'playRedThree', 'card' => 'H3'], 2)->state['redPoints'][0]);
     }
 
     public function testRedThreesOfThisTurnStayOutOfTheReshuffle(): void
@@ -367,6 +364,48 @@ final class CanastaTest extends GameContractTestCase
         $this->assertCount(1, Canasta::takeOptions($state));
         $none = $this->step([...$state, 'pile' => []], ['type' => 'draw']);
         $this->assertSame(['drew', 'roundEnded', 'dealt'], $this->types($none));
+    }
+
+    public function testAfterTheReshuffleThreesAreOrdinaryCards(): void
+    {
+        $state = $this->state([
+            'shuffled' => true,
+            'hands' => [['H3', 'S3', 'D3', 'S2', 'S6', 'S7'], ['S9']],
+            'melds' => [['Q' => ['SQ', 'HQ', 'DQ']], []],
+        ]);
+        // Geen punten of kaarten meer voor een rode drie; weggooien mag gewoon.
+        $this->assertRefused($state, ['type' => 'playRedThree', 'card' => 'H3'], 'gewone kaart');
+        $discard = $this->step($state, ['type' => 'discard', 'card' => 'H3']);
+        $this->assertSame([['discarded'], 1, [0, 0]], [$this->types($discard), $discard->state['turn'], $discard->state['redPoints']]);
+        // Rode en zwarte drieën samen, ook met een wilde kaart en zonder uit te gaan.
+        $meld = $this->step($state, ['type' => 'meld', 'groups' => [$this->group('3', 'H3', 'S3', 'D3', 'S2')]]);
+        $this->assertSame(['H3', 'S3', 'D3', 'S2'], $meld->state['melds'][0]['3']);
+        // Als eerste combinatie tellen ze 5 per stuk.
+        $first = [...$state, 'melds' => [[], []]];
+        $this->assertRefused($first, ['type' => 'meld', 'groups' => [$this->group('3', 'H3', 'S3', 'D3', 'S2')]], '60');
+        $this->assertSame([300, 500], [
+            CanastaRules::bonus(['H3', 'S3', 'D3', 'C3', 'H3', 'S3', 'S2']), CanastaRules::bonus(['H3', 'S3', 'D3', 'C3', 'H3', 'S3', 'D3']),
+        ]);
+    }
+
+    public function testAfterTheReshuffleThePileCannotBeTaken(): void
+    {
+        $state = $this->state(['phase' => 'draw', 'stock' => [], 'pile' => ['S9', 'H3', 'CA'], 'hands' => [['SA', 'HA', 'S6', 'H8'], ['SA', 'HA', 'S6']]]);
+        $this->assertFalse((new Canasta('1v1'))->view($state, 0)['shuffled']);
+        $step = $this->step($state, ['type' => 'draw']);
+        $this->assertTrue($step->state['shuffled']);
+        $next = [...$step->state, 'pile' => ['H3', 'CA'], 'turn' => 1, 'phase' => 'draw'];
+        $this->assertSame([], Canasta::takeOptions($next));
+        try {
+            $this->step($next, ['type' => 'takePile', 'cards' => ['SA', 'HA']], 1);
+            $this->fail('De stapel is na het schudden niet meer te pakken.');
+        } catch (InvalidMove) {
+        }
+        $view = (new Canasta('1v1'))->view($next, 1);
+        $this->assertSame([true, 2, 0, null, false], [$view['shuffled'], $view['pile']['reachable'], $view['pile']['blocked'], $view['pile']['barrier'], $view['pile']['frozen']]);
+        // In een nieuwe ronde gelden de gewone regels weer.
+        $end = $this->step([...$next, 'phase' => 'play', 'hands' => [['S5'], ['S6']], 'melds' => [[], ['4' => $this->canasta()]]], ['type' => 'discard', 'card' => 'S6'], 1);
+        $this->assertFalse($end->state['shuffled']);
     }
 
     public function testGoingOutNeedsACanastaAndADiscard(): void
@@ -487,6 +526,28 @@ final class CanastaTest extends GameContractTestCase
                 $this->assertNotNull($game->outcome($state), "$variant niveau $level eindigt niet");
             }
         }
+    }
+
+    public function testBotsPlayOnCorrectlyAfterTheReshuffle(): void
+    {
+        $threes = 0;
+        foreach (['1v1', '1v1v1', '2v2'] as $variant) {
+            $game = new Canasta($variant);
+            foreach ([1, 5, 10] as $level) {
+                $rng = $this->rng($level + 20);
+                $state = [...$game->start(range(0, $game->minPlayers() - 1), $game->normalizeSettings([]), $rng), 'shuffled' => true];
+                for ($move = 0; $move < 2000 && $state['round'] === 1 && $game->outcome($state) === null; $move++) {
+                    $seat = $game->activeSeats($state)[0];
+                    // Een ongeldige zet, zoals de stapel pakken of een rode drie spelen, geeft hier een fout.
+                    $state = $game->apply($state, $seat, $game->botMove($state, $seat, $level, $rng), $rng);
+                    if ($state['round'] === 1) {
+                        $threes += count(array_filter($state['melds'], static fn (array $melds): bool => isset($melds['3'])));
+                    }
+                }
+                $this->assertLessThan(2000, $move, "$variant niveau $level eindigt niet");
+            }
+        }
+        $this->assertGreaterThan(0, $threes, 'Bots leggen na het schudden ook drieën neer.');
     }
 
     public function testStrongerBotsWinMoreOften(): void

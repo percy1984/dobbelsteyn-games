@@ -3,6 +3,7 @@
 export const JOKER = 'XX';
 const CANASTA = 7;
 const MAX_WILD = 3;
+const RANK_ORDER = '3456789TJQKA';
 
 export interface MeldGroup {
   readonly rank: string;
@@ -24,14 +25,19 @@ export const valueOf = (cards: readonly string[]): number =>
 
 export const wildCount = (cards: readonly string[]): number => cards.filter(isWild).length;
 
-/** Minstens drie kaarten, waarvan twee echte, en hooguit drie wilde; zwarte drieën zonder wilde. */
-export function isMeld(rank: string, cards: readonly string[]): boolean {
+/**
+ * Minstens drie kaarten, waarvan twee echte, en hooguit drie wilde; zwarte drieën zonder wilde. Na het
+ * schudden (`plainThrees`) zijn drieën gewone kaarten.
+ */
+export function isMeld(rank: string, cards: readonly string[], plainThrees = false): boolean {
   const wild = wildCount(cards);
   const natural = cards.length - wild;
-  if (cards.some((card) => !isWild(card) && (card[1] !== rank || isRedThree(card)))) {
+  if (
+    cards.some((card) => !isWild(card) && (card[1] !== rank || (!plainThrees && isRedThree(card))))
+  ) {
     return false;
   }
-  return rank === '3'
+  return rank === '3' && !plainThrees
     ? wild === 0 && natural >= 3
     : natural >= 2 && wild <= MAX_WILD && cards.length >= 3;
 }
@@ -65,5 +71,6 @@ export function without(hand: readonly string[], cards: readonly string[]): stri
   return rest;
 }
 
-/** De stapel in de hand waar een kaart bij hoort: `red` voor rode drieën, anders de rang. */
-export const pileKey = (card: string): string => (isRedThree(card) ? 'red' : card[1]);
+/** Combinaties op volgorde van rang: drie, vier, tot en met aas. */
+export const sortMelds = <T extends { readonly rank: string }>(melds: readonly T[]): T[] =>
+  [...melds].sort((a, b) => RANK_ORDER.indexOf(a.rank) - RANK_ORDER.indexOf(b.rank));

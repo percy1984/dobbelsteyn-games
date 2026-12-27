@@ -1,13 +1,23 @@
 import { NgComponentOutlet } from '@angular/common';
 import { Component, Type, computed, effect, inject, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { GameLog } from '../../core/games/game-log';
 import { GamePlayback } from '../../core/games/game-playback';
 import { I18n } from '../../core/i18n/i18n';
 import { LobbyApi } from '../../core/lobby/lobby-api';
 import { LobbyView } from '../../core/lobby/lobby.models';
-import { GAME_COMPONENTS, GameComponentInputs, WIDE_GAMES } from '../../games/game-components';
+import {
+  CARD_GAMES,
+  GAME_COMPONENTS,
+  GAME_PREFERENCES,
+  GameComponentInputs,
+  OWN_PREFERENCES_BUTTON,
+  WIDE_GAMES,
+} from '../../games/game-components';
 import { ChatLauncher } from '../chat/chat-launcher';
 import { AwayNotice } from './away-notice';
+import { GameLogPanel } from './game-log-panel';
+import { PreferencesButton } from './preferences-button';
 
 /**
  * Het speelscherm: laadt de component van de game, geeft die zijn eigen kijk op het spel en stuurt
@@ -15,11 +25,21 @@ import { AwayNotice } from './away-notice';
  *
  * Een brede game (zie `WIDE_GAMES`) krijgt het hele scherm en moet daar zelf in passen: het
  * speelscherm vult dan de hoogte en scrollt niet. De chatknop staat als icoon rechtsboven; de game
- * laat daar een vakje van 2,75rem vrij.
+ * laat daar een vakje van 2,75rem vrij. Heeft de game voorkeuren (zie `GAME_PREFERENCES`), dan staat
+ * links daarvan een tandwiel en is het vakje 5,75rem breed.
+ *
+ * Bij een kaartspel (zie `CARD_GAMES`) staat op een breed scherm het log ernaast.
  */
 @Component({
-  imports: [AwayNotice, ChatLauncher, NgComponentOutlet, RouterLink],
-  providers: [GamePlayback],
+  imports: [
+    AwayNotice,
+    ChatLauncher,
+    GameLogPanel,
+    NgComponentOutlet,
+    PreferencesButton,
+    RouterLink,
+  ],
+  providers: [GameLog, GamePlayback],
   selector: 'dg-game-stage',
   styleUrl: './game-stage.scss',
   host: { '[class.fill]': 'fill()' },
@@ -48,6 +68,10 @@ import { AwayNotice } from './away-notice';
         <p class="alert" role="alert">{{ error() }}</p>
       }
 
+      @if (hasPreferences()) {
+        <dg-preferences-button class="stage__preferences" [game]="lobby().game" />
+      }
+
       <div class="stage__chat">
         <dg-chat-launcher
           [lobby]="lobby()"
@@ -71,6 +95,9 @@ import { AwayNotice } from './away-notice';
         </div>
       }
     </section>
+    @if (hasLog()) {
+      <dg-game-log class="stage__log" />
+    }
   `,
 })
 export class GameStage {
@@ -97,6 +124,13 @@ export class GameStage {
   protected readonly fill = computed(
     () => WIDE_GAMES.has(this.lobby().game) && this.lobby().status !== 'ended',
   );
+  protected readonly hasLog = computed(() => CARD_GAMES.has(this.lobby().game));
+  /** Een tandwiel voor je eigen weergave, tenzij de game er zelf een heeft. */
+  protected readonly hasPreferences = computed(() => {
+    const { game, status } = this.lobby();
+    return status !== 'ended' && game in GAME_PREFERENCES && !OWN_PREFERENCES_BUTTON.has(game);
+  });
+  private readonly log = inject(GameLog);
   protected readonly unavailable = signal(false);
   protected readonly busy = signal(false);
   protected readonly error = signal('');
@@ -162,6 +196,7 @@ export class GameStage {
   });
 
   constructor() {
+    effect(() => this.log.open(this.lobby().code));
     effect(() => {
       const loader = GAME_COMPONENTS[this.lobby().game];
       if (!loader) {

@@ -6,7 +6,7 @@ import { GamePlayback } from '../../core/games/game-playback';
 import { I18n } from '../../core/i18n/i18n';
 import { LobbyApi } from '../../core/lobby/lobby-api';
 import { GameResult, LobbyView, SeatView } from '../../core/lobby/lobby.models';
-import { GAME_COMPONENTS } from '../../games/game-components';
+import { GAME_COMPONENTS, GAME_PREFERENCES } from '../../games/game-components';
 import { GameStage } from './game-stage';
 
 @Component({
@@ -27,6 +27,12 @@ class FakeGame {
   readonly disabled = input(false);
   readonly submit = input.required<(move: unknown) => Promise<void>>();
 }
+
+@Component({
+  selector: 'dg-fake-preferences',
+  template: `<p class="fake-preferences">voorkeuren</p>`,
+})
+class FakePreferences {}
 
 function seat(seatNo: number, name: string): SeatView {
   return {
@@ -244,5 +250,23 @@ describe('GameStage', () => {
     );
 
     expect(el.querySelector<HTMLButtonElement>('.play')?.disabled).toBe(true);
+  });
+
+  it('geeft tijdens het spel een tandwiel voor de eigen weergave, als de game die heeft', async () => {
+    const registry = GAME_PREFERENCES as Record<string, () => Promise<unknown>>;
+    const gear = (el: HTMLElement) =>
+      el.querySelector<HTMLButtonElement>('dg-preferences-button button');
+    expect(gear((await render(lobby())).el)).toBeNull();
+
+    TestBed.resetTestingModule();
+    registry['tic-tac-toe'] = () => Promise.resolve(FakePreferences);
+    const { el, fixture } = await render(lobby());
+    expect(gear(el)?.getAttribute('aria-label')).toBe('Jouw weergave');
+    gear(el)!.click();
+    await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+    expect(el.querySelector('.fake-preferences')).not.toBeNull();
+    delete registry['tic-tac-toe'];
   });
 });

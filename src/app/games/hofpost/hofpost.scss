@@ -104,6 +104,10 @@
   font-weight: 700;
 }
 
+.player__tokens dg-card-back-fan {
+  --back: 0.75rem;
+}
+
 .player__seal {
   width: 0.6875rem;
   height: 0.6875rem;
@@ -207,6 +211,19 @@
   &--selected {
     border-color: #2b2100;
     background: #ffd34d;
+  }
+}
+
+// Een kleine waaier: de buitenste kaarten iets gedraaid en lager.
+.hand:not(.hand--compact) .court {
+  transform-origin: 50% 100%;
+
+  &:first-child:not(:only-child) {
+    transform: rotate(-3deg);
+  }
+
+  &:last-child:not(:only-child) {
+    transform: rotate(3deg);
   }
 }
 

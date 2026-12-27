@@ -255,10 +255,12 @@ export class ThirtyOneSeat {
   /** In welke kaartplek (links naar rechts) valt dit punt? Alleen de breedte telt. */
   private slotAt(clientX: number): number | null {
     const slots = [...this.host.nativeElement.querySelectorAll<HTMLElement>('.slot')];
-    const index = slots.findIndex((slot) => {
-      const rect = slot.getBoundingClientRect();
-      return clientX >= rect.left && clientX <= rect.right;
-    });
-    return index >= 0 ? index : null;
+    // In de waaier liggen de kaarten over elkaar: de kaart waarvan het midden het dichtst bij ligt, telt.
+    const hits = slots
+      .map((slot, index) => ({ index, rect: slot.getBoundingClientRect() }))
+      .filter(({ rect }) => clientX >= rect.left && clientX <= rect.right)
+      .map(({ index, rect }) => ({ index, away: Math.abs(clientX - (rect.left + rect.right) / 2) }))
+      .sort((a, b) => a.away - b.away);
+    return hits[0]?.index ?? null;
   }
 }

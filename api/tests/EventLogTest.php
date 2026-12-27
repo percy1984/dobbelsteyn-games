@@ -68,13 +68,29 @@ final class EventLogTest extends DbTestCase
         return array_map(static fn (array $event): string => $event['type'], $events);
     }
 
+    /** @param list<array<string, mixed>> $events @return list<array<string, mixed>> */
+    private function withoutTime(array $events): array
+    {
+        return array_map(static fn (array $event): array => array_diff_key($event, ['time' => 0]), $events);
+    }
+
+    public function testEveryEventTellsWhenItHappened(): void
+    {
+        $lobby = $this->twoHumans();
+        $this->lobbies->move($lobby['code'], $lobby['host'], ['type' => 'add', 'amount' => 1]);
+
+        foreach ($this->lobbies->viewFor($lobby['code'], $lobby['guest'])['events'] as $event) {
+            $this->assertEqualsWithDelta(microtime(true) * 1000, $event['time'], 60_000);
+        }
+    }
+
     public function testStartingTheGameWritesTheFirstEventWithSequenceOne(): void
     {
         $lobby = $this->twoHumans();
 
         $view = $this->lobbies->viewFor($lobby['code'], $lobby['guest']);
 
-        $this->assertSame([['seq' => 1, 'type' => 'started', 'seats' => [0, 1]]], $view['events']);
+        $this->assertSame([['seq' => 1, 'type' => 'started', 'seats' => [0, 1]]], $this->withoutTime($view['events']));
     }
 
     public function testMovesAppendEventsWithIncreasingSequenceAndEveryoneSeesTheSameLog(): void
@@ -101,7 +117,7 @@ final class EventLogTest extends DbTestCase
 
         // De geheime getallen (7000 en 7001) staan alleen in de eigen gameView, nooit in de zetlog.
         $this->assertSame(7001, $guestView['gameView']['secret']);
-        $this->assertStringNotContainsString('700', json_encode($guestView['events'], JSON_THROW_ON_ERROR));
+        $this->assertStringNotContainsString('700', json_encode($this->withoutTime($guestView['events']), JSON_THROW_ON_ERROR));
     }
 
     public function testBotMovesAreWrittenToTheLogInOrderWithinTheSameRequest(): void
@@ -185,7 +201,7 @@ final class EventLogTest extends DbTestCase
 
         $view = $this->begin($lobby['code'], $lobby['host']);
 
-        $this->assertSame([['seq' => 1, 'type' => 'started', 'seats' => [0, 1]]], $view['events']);
+        $this->assertSame([['seq' => 1, 'type' => 'started', 'seats' => [0, 1]]], $this->withoutTime($view['events']));
     }
 
     public function testOnlyTheMostRecentEventsGoIntoTheViewAndOldOnesAreCleanedUp(): void

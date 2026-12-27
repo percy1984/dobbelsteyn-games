@@ -14,9 +14,11 @@ import {
   viewChild,
 } from '@angular/core';
 import { GameEventFeed } from '../../core/games/game-event-feed';
+import { logEvents } from '../../core/games/game-log';
 import { GamePlayback } from '../../core/games/game-playback';
 import { I18n } from '../../core/i18n/i18n';
 import { GameEvent, GameResult, SeatView } from '../../core/lobby/lobby.models';
+import { CardBackFan } from '../cards/card-back-fan';
 import { CardHand } from '../cards/card-hand';
 import { cardLabel } from '../cards/card-label';
 import { PlayingCard } from '../cards/playing-card';
@@ -80,7 +82,7 @@ const PIT_MS = 2200;
 /** De tafel van Klein Hartenjagen. Kaarten worden een voor een afgespeeld uit de zetlog. */
 @Component({
   selector: 'dg-klein-hartenjagen',
-  imports: [CardHand, PlayingCard, RoundSummary],
+  imports: [CardBackFan, CardHand, PlayingCard, RoundSummary],
   styleUrl: './klein-hartenjagen.scss',
   template: `
     @if (state(); as state) {
@@ -99,6 +101,7 @@ const PIT_MS = 2200;
                 {{ player.points }}
                 <span class="player__round" aria-hidden="true">{{ player.round }}</span>
               </span>
+              <dg-card-back-fan [count]="player.cards" />
               <span class="sr-only">{{
                 i18n.t('game.klein-hartenjagen.thisRound', { points: player.signed })
               }}</span>
@@ -207,7 +210,7 @@ export class KleinHartenjagen {
   private readonly tableElement = viewChild<ElementRef<HTMLElement>>('trickArea');
   private readonly injector = inject(Injector);
   private readonly playback = inject(GamePlayback, { optional: true });
-  private readonly feed = new GameEventFeed();
+  private readonly feed = new GameEventFeed(logEvents((event) => this.textOf(event)));
   private destroyed = false;
 
   protected readonly state = computed(() => this.view() as KleinHartenjagenView | undefined);
@@ -247,7 +250,7 @@ export class KleinHartenjagen {
 
   protected readonly players = computed(() => {
     const table = this.table();
-    return (this.state()?.players ?? []).map(({ seat }) => {
+    return (this.state()?.players ?? []).map(({ seat, cards }) => {
       const roundPoints = table.roundPoints.get(seat) ?? 0;
       return {
         seat,
@@ -255,6 +258,7 @@ export class KleinHartenjagen {
         me: seat === this.mySeatNo(),
         turn: !this.shown() && this.state()?.turnSeat === seat,
         points: table.points.get(seat) ?? 0,
+        cards: this.cardsLeft(seat, cards),
         signed: table.down && roundPoints > 0 ? `−${roundPoints}` : `${roundPoints}`,
         round: roundPoints === 0 ? '' : `${table.down ? '−' : '+'}${roundPoints}`,
       };
@@ -501,6 +505,43 @@ export class KleinHartenjagen {
     this.playback?.set(false);
   }
 
+  /** Hoeveel kaarten iemand nu nog heeft: de view telt kaarten al mee die nog gespeeld gaan worden. */
+  private cardsLeft(seat: number, now: number): number {
+    const queue = this.feed.queue();
+    const end = queue.findIndex((event) => event.type === 'roundEnded');
+    const plays = (end < 0 ? queue : queue.slice(0, end)).filter(
+      (event) => event.type === 'played' && event['seat'] === seat,
+    ).length;
+    return (end < 0 && !this.hideHand() ? now : 0) + plays;
+  }
+
+  /** De melding bij een gebeurtenis, ook voor het log. */
+  private textOf(event: GameEvent): string {
+    switch (event.type) {
+      case 'played': {
+        const { seat, card } = event as GameEvent & PlayedCard;
+        return this.i18n.t('game.klein-hartenjagen.played', {
+          name: this.nameOf(seat),
+          card: cardLabel(this.i18n, card),
+        });
+      }
+      case 'trick':
+        return this.takenText(event as GameEvent & Trick);
+      case 'pit':
+        return this.i18n.t('game.klein-hartenjagen.pit', {
+          name: this.nameOf(event['seat'] as number),
+        });
+      case 'roundEnded':
+        return `${this.i18n.t('game.klein-hartenjagen.roundDone', { round: event['round'] as number })}: ${(
+          event['scores'] as readonly RoundScore[]
+        )
+          .map((score) => `${this.nameOf(score.seat)} ${score.total}`)
+          .join(', ')}`;
+      default:
+        return '';
+    }
+  }
+
   private async playEvent(event: GameEvent): Promise<void> {
     const table = this.shown() ?? emptyTable();
     switch (event.type) {
@@ -512,12 +553,7 @@ export class KleinHartenjagen {
           trick: table.winner === null ? [...table.trick, { seat, card }] : [{ seat, card }],
           winner: null,
         });
-        this.announcement.set(
-          this.i18n.t('game.klein-hartenjagen.played', {
-            name: this.nameOf(seat),
-            card: cardLabel(this.i18n, card),
-          }),
-        );
+        this.announcement.set(this.textOf(event));
         await sleep(PLAY_MS);
         break;
       }
@@ -531,9 +567,7 @@ export class KleinHartenjagen {
         break;
       }
       case 'pit':
-        this.announcement.set(
-          this.i18n.t('game.klein-hartenjagen.pit', { name: this.nameOf(event['seat'] as number) }),
-        );
+        this.announcement.set(this.textOf(event));
         await sleep(PIT_MS);
         break;
       case 'roundEnded':

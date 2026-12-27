@@ -69,7 +69,7 @@ async function render(
     set,
     submit,
     busy: () => TestBed.inject(GamePlayback).busy(),
-    hand: () => [...el.querySelectorAll<HTMLButtonElement>('.hand__card')],
+    hand: () => [...el.querySelectorAll<HTMLButtonElement>('dg-card-hand button')],
     pit: () => [...el.querySelectorAll<HTMLButtonElement>('.pit .button')],
     tap: async (button: HTMLButtonElement) => {
       button.click();
@@ -112,7 +112,7 @@ describe('KleinHartenjagen', () => {
 
     expect(message()).toBe('Je moet schoppen bekennen.');
     expect(hand().map((card) => card.disabled)).toEqual([false, false, true]);
-    expect(hand()[2].classList).toContain('hand__card--illegal');
+    expect(hand()[2].classList).toContain('fan-card--dimmed');
   });
 
   it('zegt het als je de kleur niet hebt', async () => {
@@ -125,7 +125,7 @@ describe('KleinHartenjagen', () => {
     const { hand, el } = await render(view({ turnSeat: 1, legal: [] }));
 
     expect(hand().every((card) => card.disabled)).toBe(true);
-    expect(el.querySelector('.hand__card--illegal')).toBeNull();
+    expect(el.querySelector('.fan-card--dimmed')).toBeNull();
     expect(el.querySelector('.trick__empty')?.textContent).toContain('Anna komt uit.');
   });
 
@@ -380,5 +380,29 @@ describe('KleinHartenjagen', () => {
 
   it('is bruikbaar zonder spelstaat (bijvoorbeeld net voor het begin)', async () => {
     expect((await render(undefined, { events: [] })).hand()).toHaveLength(0);
+  });
+
+  it('toont per speler een waaier met de kaarten die hij nu nog heeft', async () => {
+    vi.useFakeTimers();
+    const state = view();
+    const { el, set, fixture, advance } = await render(state);
+    const counts = () => [...el.querySelectorAll('.player .count')].map((n) => n.textContent);
+    const before = state.players.map((player) => player.cards);
+    const now = before.map((cards, seat) => (seat === 1 || seat === 2 ? cards - 1 : cards));
+    set('events', [
+      DEALT,
+      { seq: 2, type: 'played', seat: 1, card: 'S9' },
+      { seq: 3, type: 'played', seat: 2, card: 'S8' },
+    ]);
+    set(
+      'view',
+      view({ players: state.players.map((player, i) => ({ ...player, cards: now[i] })) }),
+    );
+    fixture.detectChanges();
+    fixture.detectChanges();
+    // De kaart van speler 2 ligt nog niet op tafel, dus die telt nog mee.
+    expect(counts()).toEqual(now.map((cards, i) => String(i === 2 ? before[2] : cards)));
+    await advance(5000);
+    expect(counts()).toEqual(now.map(String));
   });
 });

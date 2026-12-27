@@ -218,6 +218,8 @@ export const EN = {
   'game.31-en.setting.dirtyLaundry.off': 'Off',
   'game.31-en.setting.dirtyLaundry.classic': 'Classic (7, 8 and 9 in the pot)',
   'game.31-en.setting.dirtyLaundry.broad': 'Broad (no card worth 10 points or more)',
+  'log.title': 'Log',
+  'log.empty': 'No messages yet.',
   'settings.title': 'Settings',
   'settings.readonly': 'Only the host or a manager can change the settings.',
   'seat.team': 'Team {team}',
@@ -447,6 +449,7 @@ export const EN = {
   'game.zesde-kaart.tooLow.other':
     "{name}'s {card} is lower than every row. {name} is choosing a row.",
   'game.zesde-kaart.confirmRow': 'Row {row} costs {points} penalty points. Tap again to take it.',
+  'game.zesde-kaart.placed': '{name} places {card} in row {row}.',
   'game.zesde-kaart.took.you': 'You take row {row}: {points} penalty points.',
   'game.zesde-kaart.took.other': '{name} takes row {row}: {points} penalty points.',
   'game.zesde-kaart.roundDone': 'Scores after round {round}',
@@ -756,7 +759,8 @@ export const EN = {
   'game.canasta.score.hand': 'Cards in hand',
   'game.canasta.score.round': 'This round',
   'game.canasta.score.total': 'Total',
-  'game.canasta.cardsInHand': '{count} cards in hand',
+  'cards.inHand.one': '1 card in hand',
+  'cards.inHand': '{count} cards in hand',
   'game.canasta.total': '{total}',
   'game.canasta.totalRed': '{total} (red +{red})',
   'game.canasta.melds': 'Melds',
@@ -767,9 +771,7 @@ export const EN = {
   'game.canasta.pileCount': 'pile: {count}',
   'game.canasta.pileBlocked': 'pile: {count}, {blocked} locked',
   'game.canasta.hand': 'Your hand',
-  'game.canasta.pile': '{name}, count: {count}',
-  'game.canasta.pile.selected': '{name}, {selected} of {count} selected',
-  'game.canasta.redThree': 'red three',
+  'game.canasta.three': 'three',
   'game.canasta.blackThree': 'black three',
   'game.canasta.meld.open': '{name}: cards {count}, wild {wild}',
   'game.canasta.meld.staged': '{name}: set aside, cards {count}, wild {wild}',
@@ -790,11 +792,13 @@ export const EN = {
   'game.canasta.meta': 'To {target}',
   'game.canasta.minimum': 'first melds: {points} of {minimum} points',
   'game.canasta.frozen': 'pile frozen: two natural cards needed',
+  'game.canasta.shuffled': 'shuffled: pile closed, threes are ordinary cards',
   'game.canasta.last': 'last turn',
   'game.canasta.asksYou': '{name} asks: may I go out?',
   'game.canasta.answer.yes': 'Your partner says yes. Go out if you can.',
   'game.canasta.answer.no': 'Your partner says no. You cannot go out this turn.',
   'game.canasta.turn.draw': 'Your turn. Draw 2 cards; you cannot use the pile now.',
+  'game.canasta.turn.shuffled': 'Your turn. Draw 2 cards from the stock.',
   'game.canasta.turn.take': 'Your turn. Draw 2 cards or take the pile.',
   'game.canasta.turn.takeMore': 'Draw 2 cards. To take the pile, set aside more melds first.',
   'game.canasta.turn.play': 'Your turn: meld cards, or discard one.',
@@ -808,7 +812,8 @@ export const EN = {
   'game.canasta.refused.blackThrees': 'You may only meld black threes when you go out.',
   'game.canasta.event.starts': '{name} starts.',
   'game.canasta.event.starts.you': 'You start.',
-  'game.canasta.event.reshuffled': 'The stock was empty. The pile has been shuffled.',
+  'game.canasta.event.reshuffled':
+    'The stock was empty. The pile has been shuffled: threes are ordinary cards now and the pile is closed.',
   'game.canasta.event.drew': '{name} draws {count} cards.',
   'game.canasta.event.drew.you': 'You draw {count} cards.',
   'game.canasta.event.drewOne': '{name} draws a card.',
@@ -841,7 +846,9 @@ export const EN = {
   'game.canasta.help.pile':
     'You may only take the pile if you can meld the top card at once. If you have not melded yet, or there is a wild card in the pile, you need two natural cards from your hand with it. A black three or a wild card on top closes the pile for one turn.',
   'game.canasta.help.red':
-    'A red three gives 100 points and two extra cards; the fourth of your side gives 500 points. You do not discard that turn. Everything underneath is locked until the pile is shuffled.',
+    'A red three gives 100 points and two extra cards; the fourth of your side gives 500 points. You do not discard that turn. Everything underneath is locked.',
+  'game.canasta.help.shuffled':
+    'When the stock is empty, the pile is shuffled and becomes the new stock. After that nobody can take the pile for the rest of the round: you always draw two cards from the stock. Red and black threes are then ordinary cards worth 5 points, just like a four.',
   'game.canasta.help.out':
     'You need at least one canasta to go out, and you can only do it by discarding your last card. That gives 100 points, or 200 if you had not melded before.',
   'game.canasta.help.score':

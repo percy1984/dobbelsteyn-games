@@ -68,6 +68,14 @@
   font-weight: 700;
 }
 
+.player__count dg-card-back-fan {
+  --back: 0.625rem;
+  --fan: 1.5rem;
+
+  gap: 0.125rem;
+  font-size: inherit;
+}
+
 .player__role {
   padding-inline: 0.125rem;
   border-radius: 0.1875rem;

@@ -11,6 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { GameEventFeed } from '../../core/games/game-event-feed';
+import { logEvents } from '../../core/games/game-log';
 import { I18n } from '../../core/i18n/i18n';
 import { TranslationKey } from '../../core/i18n/nl';
 import { GameEvent, GameResult, SeatView } from '../../core/lobby/lobby.models';
@@ -23,6 +24,7 @@ import { SEAT_WIDTH, fitCardWidth, seatPositions } from './thirty-one-layout';
 import { ThirtyOneSeat } from './thirty-one-seat';
 import {
   Display,
+  Reveal,
   ThirtyOneView,
   applyEvent,
   displayFromView,
@@ -268,7 +270,7 @@ export class ThirtyOne {
   /** De gemeten maat van de tafel; bij elke wijziging wordt de kaartmaat opnieuw uitgerekend. */
   private readonly tableSize = signal<{ width: number; ring: number; mine: number } | null>(null);
   private observer: ResizeObserver | null = null;
-  private readonly feed = new GameEventFeed();
+  private readonly feed = new GameEventFeed(logEvents((event) => this.textOf(event)));
   private readonly display = signal<Display | null>(null);
   /** True zolang de zetlog wordt afgespeeld; de invoer is dan geblokkeerd. */
   protected readonly playing = signal(false);
@@ -679,6 +681,42 @@ export class ThirtyOne {
     return seats
       .map((seat) => (seat === this.mySeatNo() ? this.i18n.t('lobby.you') : this.nameOf(seat)))
       .join(', ');
+  }
+
+  /** De melding bij een gebeurtenis, voor het log. */
+  private textOf(event: GameEvent): string {
+    switch (event.type) {
+      case 'dealt':
+        return `${this.i18n.t('game.31-en.round', { round: event['round'] as number })}. ${this.i18n.t('game.31-en.event.dealt')}`;
+      case 'swap':
+      case 'swapAll':
+      case 'pass':
+      case 'skip':
+      case 'stop31':
+      case 'moved':
+      case 'lastRound':
+      case 'dirtyLaundry':
+        return this.i18n.t(`game.31-en.event.${event.type}` as TranslationKey, {
+          name: this.nameOf(event['seat'] as number),
+        });
+      case 'settled': {
+        const hands = event['hands'] as Reveal['hands'];
+        const lost = event['lost'] as readonly number[];
+        const out = event['eliminated'] as readonly number[];
+        return [
+          `${this.i18n.t(`game.31-en.reason.${event['reason'] as string}` as TranslationKey)}.`,
+          `${hands.map((hand) => `${this.nameOf(hand.seat)} ${String(hand.score).replace('.', ',')}`).join(', ')}.`,
+          ...(lost.length
+            ? [`${this.i18n.t('game.31-en.settled.lost')}: ${this.namesOf(lost)}.`]
+            : []),
+          ...(out.length
+            ? [`${this.i18n.t('game.31-en.settled.out')}: ${this.namesOf(out)}.`]
+            : []),
+        ].join(' ');
+      }
+      default:
+        return '';
+    }
   }
 
   /** Neemt een nieuwe view en zetlog op: de eerste keer direct tonen, daarna gebeurtenissen afspelen. */
