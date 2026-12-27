@@ -348,16 +348,16 @@ final class GameRunner
             ->execute([$lobbyId, $seq - self::EVENTS_KEPT]);
     }
 
-    /** @return list<array<string, mixed>> de laatste gebeurtenissen, oplopend, elk met seq */
+    /** @return list<array<string, mixed>> de laatste gebeurtenissen, oplopend, elk met `seq` en het tijdstip `time` (ms) */
     private function recentEvents(int $lobbyId): array
     {
-        $stmt = $this->pdo->prepare('SELECT seq, event FROM game_events WHERE lobby_id = ? ORDER BY seq DESC LIMIT ' . self::EVENTS_IN_VIEW);
+        $stmt = $this->pdo->prepare('SELECT seq, event, ROUND(UNIX_TIMESTAMP(created_at) * 1000) AS time FROM game_events WHERE lobby_id = ? ORDER BY seq DESC LIMIT ' . self::EVENTS_IN_VIEW);
         $stmt->execute([$lobbyId]);
 
         $events = [];
         foreach (array_reverse($stmt->fetchAll()) as $row) {
             $event = json_decode((string) $row['event'], true, 512, JSON_THROW_ON_ERROR);
-            $events[] = ['seq' => (int) $row['seq']] + $event;
+            $events[] = ['seq' => (int) $row['seq'], 'time' => (int) $row['time']] + $event;
         }
 
         return $events;

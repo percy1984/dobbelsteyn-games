@@ -78,6 +78,11 @@
   white-space: nowrap;
 }
 
+.player dg-card-back-fan {
+  --back: 0.875rem;
+  --fan: 2.25rem;
+}
+
 .player__points {
   font-weight: 800;
 }
@@ -206,6 +211,11 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 0.25rem;
     min-height: 6.5rem;
+  }
+
+  .harten__hand {
+    --card: 2.5rem;
+    --spread: 0.68;
   }
 
   dg-round-summary,

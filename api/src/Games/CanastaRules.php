@@ -76,27 +76,28 @@ final class CanastaRules
 
     /**
      * Is dit een geldige combinatie van deze rang? Minstens drie kaarten, waarvan twee echte, en hooguit
-     * drie wilde. Zwarte drieën alleen zonder wilde kaarten.
+     * drie wilde. Zwarte drieën alleen zonder wilde kaarten, tenzij drieën gewone kaarten zijn (`$plainThrees`,
+     * na het schudden van de stapel).
      *
      * @param list<string> $cards
      */
-    public static function isMeld(string $rank, array $cards): bool
+    public static function isMeld(string $rank, array $cards, bool $plainThrees = false): bool
     {
         $wild = count(array_filter($cards, self::isWild(...)));
         $natural = 0;
         foreach ($cards as $card) {
             if (!self::isWild($card)) {
-                if ($card[1] !== $rank || self::isRedThree($card)) {
+                if ($card[1] !== $rank || (!$plainThrees && self::isRedThree($card))) {
                     return false;
                 }
                 $natural++;
             }
         }
-        if ($rank === self::BLACK_THREE) {
+        if ($rank === self::BLACK_THREE && !$plainThrees) {
             return $wild === 0 && $natural >= 3;
         }
 
-        return in_array($rank, self::RANKS, true) && $natural >= 2 && $wild <= self::MAX_WILD && $natural + $wild >= 3;
+        return ($rank === self::BLACK_THREE || in_array($rank, self::RANKS, true)) && $natural >= 2 && $wild <= self::MAX_WILD && $natural + $wild >= 3;
     }
 
     /**

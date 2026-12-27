@@ -1,4 +1,4 @@
-import { Service, computed, effect, inject, signal } from '@angular/core';
+import { DestroyRef, Service, computed, effect, inject, signal } from '@angular/core';
 import { CardBacks } from './card-backs';
 import { CardSets } from './card-sets';
 import {
@@ -21,6 +21,8 @@ interface StoredPreferences {
   readonly back: string | null;
   readonly letters: LetterSetId;
   readonly colours: CardColours;
+  /** De keuze bij spellen met standaard twee kleuren (Canasta). */
+  readonly twoColourDeck: CardColours;
 }
 
 /**
@@ -28,6 +30,7 @@ interface StoredPreferences {
  * de letters op de plaatjes en de aas, en vier of twee kleuren. Alleen voor de eigen weergave; het gaat nooit naar de server.
  * De keuze blijft bewaard in de browser (localStorage). Is die niet beschikbaar of kapot, dan
  * gelden de standaardwaarden: de eerste set, de dobbelstenen, internationale letters en vier kleuren.
+ * Bij Canasta zijn twee kleuren de standaard; die keuze staat apart (`useTwoColourDeck`).
  */
 @Service()
 export class CardPreferences {
@@ -40,7 +43,14 @@ export class CardPreferences {
   /** Id van de gekozen achterkant, of null voor de standaard. */
   readonly backId = signal<string | null>(this.stored.back);
   readonly letters = signal<LetterSetId>(this.stored.letters);
-  readonly colours = signal<CardColours>(this.stored.colours);
+  private readonly standardColours = signal<CardColours>(this.stored.colours);
+  private readonly twoColourDeckColours = signal<CardColours>(this.stored.twoColourDeck);
+  /** Hoeveel onderdelen in beeld bij een spel met standaard twee kleuren horen. */
+  private readonly twoColourUsers = signal(0);
+  /** Vier of twee kleuren, voor het spel dat nu in beeld is. */
+  readonly colours = computed(() =>
+    this.twoColourUsers() > 0 ? this.twoColourDeckColours() : this.standardColours(),
+  );
 
   /** De gekozen set (valt terug op de eerste beschikbare), of undefined zolang er nog geen zijn. */
   readonly set = computed<CardSetManifest | undefined>(() => {
@@ -59,7 +69,8 @@ export class CardPreferences {
         set: this.setId(),
         back: this.backId(),
         letters: this.letters(),
-        colours: this.colours(),
+        colours: this.standardColours(),
+        twoColourDeck: this.twoColourDeckColours(),
       };
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(value));
@@ -67,6 +78,20 @@ export class CardPreferences {
         // Opslag kan geblokkeerd zijn (privévenster); de keuze geldt dan alleen voor deze sessie.
       }
     });
+  }
+
+  /**
+   * Voor een spel waarin twee kleuren de standaard zijn: zolang de aanroepende component bestaat, geldt
+   * de keuze voor die spellen. De keuze voor andere spellen verandert niet mee. Aanroepen in de constructor.
+   */
+  useTwoColourDeck(): void {
+    this.twoColourUsers.update((count) => count + 1);
+    inject(DestroyRef).onDestroy(() => this.twoColourUsers.update((count) => count - 1));
+  }
+
+  /** Kiest vier of twee kleuren voor het spel dat nu in beeld is. */
+  setColours(colours: CardColours): void {
+    (this.twoColourUsers() > 0 ? this.twoColourDeckColours : this.standardColours).set(colours);
   }
 
   /** Leest de sets en achterkanten in (één keer, ook bij meerdere aanroepen). */
@@ -109,6 +134,7 @@ export class CardPreferences {
       back: null,
       letters: DEFAULT_LETTER_SET,
       colours: DEFAULT_CARD_COLOURS,
+      twoColourDeck: 'two',
     };
     try {
       const value = JSON.parse(
@@ -126,6 +152,7 @@ export class CardPreferences {
         colours: CARD_COLOURS.includes(value.colours as CardColours)
           ? (value.colours as CardColours)
           : DEFAULT_CARD_COLOURS,
+        twoColourDeck: value.twoColourDeck === 'four' ? 'four' : 'two',
       };
     } catch {
       return fallback;

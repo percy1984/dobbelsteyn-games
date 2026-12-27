@@ -14,9 +14,11 @@ import {
   viewChild,
 } from '@angular/core';
 import { GameEventFeed } from '../../core/games/game-event-feed';
+import { logEvents } from '../../core/games/game-log';
 import { GamePlayback } from '../../core/games/game-playback';
 import { I18n } from '../../core/i18n/i18n';
 import { GameEvent, GameResult, SeatView } from '../../core/lobby/lobby.models';
+import { CardBackFan } from '../cards/card-back-fan';
 import { RoundScore, RoundSummary } from '../shared/round-summary';
 import { CourtCard, Edition, cardsOf, valueOf } from './court-cards';
 
@@ -84,7 +86,7 @@ const KEEP_MS = 900;
 /** De tafel van Hofpost: spelers met hun gespeelde kaarten, jouw hand en de keuzes bij een kaart. */
 @Component({
   selector: 'dg-hofpost',
-  imports: [RoundSummary],
+  imports: [CardBackFan, RoundSummary],
   styleUrl: './hofpost.scss',
   template: `
     @if (state(); as state) {
@@ -102,9 +104,11 @@ const KEEP_MS = 900;
             >
               <span class="player__name">{{ player.name }}</span>
               <span class="player__tokens" aria-hidden="true">
+                <dg-card-back-fan [count]="player.cards" [showCount]="false" />
                 <span class="player__seal"></span>{{ player.tokens }}
               </span>
               <span class="sr-only">{{ player.spoken }}</span>
+              <span class="sr-only">{{ i18n.t('cards.inHand', { count: player.cards }) }}</span>
               <span class="player__cards" aria-hidden="true">
                 @for (value of player.values; track $index) {
                   <span class="chip">{{ value }}</span>
@@ -249,7 +253,7 @@ export class Hofpost {
   private readonly board = viewChild<ElementRef<HTMLElement>>('board');
   private readonly injector = inject(Injector);
   private readonly playback = inject(GamePlayback, { optional: true });
-  private readonly feed = new GameEventFeed();
+  private readonly feed = new GameEventFeed(logEvents((event) => this.textOf(event)));
   private destroyed = false;
 
   protected readonly state = computed(() => this.view() as HofpostView | undefined);
@@ -337,6 +341,7 @@ export class Hofpost {
         name: this.nameOf(player.seat),
         me: player.seat === this.mySeatNo(),
         tokens: player.tokens,
+        cards: player.out ? 0 : player.cards,
         out: player.out,
         turn,
         note,
@@ -584,6 +589,40 @@ export class Hofpost {
     this.playback?.set(false);
   }
 
+  /** De melding bij een gebeurtenis, ook voor het log. */
+  private textOf(event: GameEvent): string {
+    switch (event.type) {
+      case 'played':
+        return this.playedText(event as PlayedEvent);
+      case 'discarded':
+      case 'out': {
+        const seat = event['seat'] as number;
+        const card = event['card'] as CourtCard | null;
+        const params = { name: this.nameOf(seat), card: card ? this.name(card) : '' };
+        const you = seat === this.mySeatNo();
+        return event.type === 'out'
+          ? this.i18n.t(you ? 'game.hofpost.event.out.you' : 'game.hofpost.event.out', params)
+          : this.i18n.t(
+              you ? 'game.hofpost.event.discarded.you' : 'game.hofpost.event.discarded',
+              params,
+            );
+      }
+      case 'kept':
+        return this.i18n.t('game.hofpost.event.kept', {
+          name: this.nameOf(event['seat'] as number),
+          count: event['returned'] as number,
+        });
+      case 'roundEnded':
+        return `${this.i18n.t('game.hofpost.roundDone', { round: event['round'] as number })}: ${(
+          event['scores'] as readonly RoundScore[]
+        )
+          .map((score) => `${this.nameOf(score.seat)} ${score.total}`)
+          .join(', ')}`;
+      default:
+        return '';
+    }
+  }
+
   private async playEvent(event: GameEvent): Promise<void> {
     switch (event.type) {
       case 'played': {
@@ -607,7 +646,7 @@ export class Hofpost {
           // Je nieuwe kaart komt in beeld zodra alles is afgespeeld.
           this.changeHand(() => []);
         }
-        this.announcement.set(this.playedText(played));
+        this.announcement.set(this.textOf(event));
         await sleep(PLAY_MS);
         break;
       }
@@ -625,26 +664,12 @@ export class Hofpost {
         if (seat === this.mySeatNo()) {
           this.changeHand(() => []);
         }
-        const params = { name: this.nameOf(seat), card: card ? this.name(card) : '' };
-        const you = seat === this.mySeatNo();
-        this.announcement.set(
-          out
-            ? this.i18n.t(you ? 'game.hofpost.event.out.you' : 'game.hofpost.event.out', params)
-            : this.i18n.t(
-                you ? 'game.hofpost.event.discarded.you' : 'game.hofpost.event.discarded',
-                params,
-              ),
-        );
+        this.announcement.set(this.textOf(event));
         await sleep(EFFECT_MS);
         break;
       }
       case 'kept':
-        this.announcement.set(
-          this.i18n.t('game.hofpost.event.kept', {
-            name: this.nameOf(event['seat'] as number),
-            count: event['returned'] as number,
-          }),
-        );
+        this.announcement.set(this.textOf(event));
         await sleep(KEEP_MS);
         break;
       case 'roundEnded':

@@ -35,7 +35,7 @@ import { PlayingCard } from './playing-card';
         <select
           id="card-colours"
           class="select"
-          (change)="prefs.colours.set($any($event.target).value)"
+          (change)="prefs.setColours($any($event.target).value)"
         >
           @for (choice of colourChoices; track choice) {
             <option [value]="choice" [selected]="choice === prefs.colours()">

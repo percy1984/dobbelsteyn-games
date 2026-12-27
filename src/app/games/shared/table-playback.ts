@@ -1,5 +1,6 @@
 import { DestroyRef, Signal, computed, effect, inject, signal, untracked } from '@angular/core';
 import { GameEventFeed } from '../../core/games/game-event-feed';
+import { logEvents } from '../../core/games/game-log';
 import { GamePlayback } from '../../core/games/game-playback';
 import { GameEvent } from '../../core/lobby/lobby.models';
 
@@ -13,7 +14,7 @@ import { GameEvent } from '../../core/lobby/lobby.models';
  */
 export class TablePlayback<T> {
   private readonly gamePlayback = inject(GamePlayback, { optional: true });
-  private readonly feed = new GameEventFeed();
+  private readonly feed: GameEventFeed;
   private readonly shown = signal<T | null>(null);
   private remembered: T;
   private destroyed = false;
@@ -26,7 +27,10 @@ export class TablePlayback<T> {
     private readonly current: Signal<T>,
     private readonly play: (event: GameEvent, isLast: boolean) => Promise<void>,
     private readonly done: (before: T, after: T) => void = () => undefined,
+    /** De melding bij een gebeurtenis, voor het log naast het spel. */
+    describe?: (event: GameEvent) => string,
   ) {
+    this.feed = new GameEventFeed(describe && logEvents(describe));
     // Inputs zijn hier nog niet gezet; het effect vult dit bij de eerste keer.
     this.remembered = undefined as T;
     inject(DestroyRef).onDestroy(() => (this.destroyed = true));

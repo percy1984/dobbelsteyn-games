@@ -15,10 +15,12 @@ import { TranslationKey } from '../../core/i18n/nl';
 import { GameEvent, GameResult, SeatView } from '../../core/lobby/lobby.models';
 import { Modal } from '../../shared/modal/modal';
 import { cardLabel } from '../cards/card-label';
+import { CardBackFan } from '../cards/card-back-fan';
+import { CardFan, FanCard } from '../cards/card-fan';
 import { CardPreferences } from '../cards/card-preferences';
-import { Rank, rankLabel } from '../cards/card.models';
 import { PlayingCard } from '../cards/playing-card';
 import { TablePlayback } from '../shared/table-playback';
+import { CanastaMeld } from './canasta-meld';
 import {
   MeldGroup,
   canastaKind,
@@ -26,7 +28,7 @@ import {
   isRedThree,
   isWild,
   mergeGroups,
-  pileKey,
+  sortMelds,
   valueOf,
   wildCount,
   without,
@@ -73,6 +75,8 @@ export interface CanastaView {
   readonly canAsk: boolean;
   readonly answer: boolean | null;
   readonly last: boolean;
+  /** De stapel is geschud: drieën zijn gewone kaarten en de stapel is niet meer te pakken. */
+  readonly shuffled: boolean;
 }
 
 interface Table {
@@ -110,12 +114,12 @@ const EVENT_MS: Readonly<Record<string, number>> = {
 };
 
 /**
- * De tafel van Canasta, voor alle drie de varianten. De hand ligt per rang op een stapel: elke tik kiest
- * een kaart meer. Eerste combinaties van een ronde leg je klaar tot ze samen genoeg punten zijn.
+ * De tafel van Canasta, voor alle drie de varianten: de anderen met hun waaier om de tafel, de combinaties
+ * links en rechts van de stok, en je hand als waaier onderaan. Eerste combinaties van een ronde leg je klaar tot ze samen genoeg punten zijn.
  */
 @Component({
   selector: 'dg-canasta',
-  imports: [CanastaSummary, Modal, PlayingCard],
+  imports: [CanastaMeld, CanastaSummary, CardBackFan, CardFan, FanCard, Modal, PlayingCard],
   styleUrl: './canasta.scss',
   template: `
     @if (state(); as state) {
@@ -137,30 +141,43 @@ const EVENT_MS: Readonly<Record<string, number>> = {
             (proceed)="proceed()"
           />
         } @else {
-          <div
-            class="sides"
-            role="group"
-            tabindex="0"
-            [attr.aria-label]="i18n.t('game.canasta.players')"
-          >
+          <ul class="opponents" [attr.aria-label]="i18n.t('game.canasta.players')">
+            @for (player of opponents(); track player.seat) {
+              <li
+                class="seat seat--{{ player.place }}"
+                [class.seat--turn]="player.turn"
+                [class.seat--partner]="player.partner"
+                [attr.aria-current]="player.turn ? 'true' : null"
+              >
+                <span class="seat__name">{{ player.name }}</span>
+                <span class="sr-only">{{ i18n.t('cards.inHand', { count: player.cards }) }}</span>
+                <span class="seat__fan">
+                  <dg-card-back-fan [count]="player.cards" [standard]="true" [showCount]="false" />
+                </span>
+                <span class="seat__count" aria-hidden="true">{{ player.cards }}</span>
+              </li>
+            }
+          </ul>
+
+          <div class="field field--{{ sides().length }}">
             @for (side of sides(); track side.index) {
-              <section class="side" [class.side--mine]="side.mine" [attr.aria-label]="side.label">
+              <section
+                class="side side--{{ side.place }}"
+                [class.side--mine]="side.mine"
+                tabindex="0"
+                [attr.aria-label]="side.label"
+              >
                 <p class="side__head">
-                  @for (player of side.players; track player.seat) {
-                    <span
-                      class="player"
-                      [class.player--turn]="player.turn"
-                      [attr.aria-current]="player.turn ? 'true' : null"
-                    >
-                      <span class="player__name">{{ player.name }}</span>
-                      <span class="player__cards">
-                        <span aria-hidden="true">{{ player.cards }}</span>
-                        <span class="sr-only">{{
-                          i18n.t('game.canasta.cardsInHand', { count: player.cards })
-                        }}</span>
-                      </span>
-                    </span>
-                  }
+                  <span class="side__names">
+                    @for (player of side.players; track player.seat) {
+                      <span
+                        class="player"
+                        [class.player--turn]="player.turn"
+                        [attr.aria-current]="player.turn ? 'true' : null"
+                        >{{ player.name }}</span
+                      >
+                    }
+                  </span>
                   <span class="side__total">{{
                     i18n.t(side.redPoints ? 'game.canasta.totalRed' : 'game.canasta.total', {
                       total: side.total,
@@ -174,27 +191,19 @@ const EVENT_MS: Readonly<Record<string, number>> = {
                       @if (side.mine) {
                         <button
                           type="button"
-                          class="meld meld--{{ meld.kind }}"
+                          class="meld"
                           [class.meld--staged]="meld.staged"
                           [class.meld--target]="meld.target"
                           [disabled]="!meld.target"
                           (click)="addTo(meld.rank)"
                         >
                           <span class="sr-only">{{ meld.label }}</span>
-                          <strong aria-hidden="true">{{ meld.short }}</strong
-                          ><span aria-hidden="true">×{{ meld.count }}</span>
-                          @if (meld.wild) {
-                            <span class="meld__wild" aria-hidden="true">+{{ meld.wild }}</span>
-                          }
+                          <dg-canasta-meld [cards]="meld.cards" [kind]="meld.kind" />
                         </button>
                       } @else {
-                        <span class="meld meld--{{ meld.kind }}">
+                        <span class="meld">
                           <span class="sr-only">{{ meld.label }}</span>
-                          <strong aria-hidden="true">{{ meld.short }}</strong
-                          ><span aria-hidden="true">×{{ meld.count }}</span>
-                          @if (meld.wild) {
-                            <span class="meld__wild" aria-hidden="true">+{{ meld.wild }}</span>
-                          }
+                          <dg-canasta-meld [cards]="meld.cards" [kind]="meld.kind" />
                         </span>
                       }
                     </li>
@@ -204,40 +213,38 @@ const EVENT_MS: Readonly<Record<string, number>> = {
                 </ul>
               </section>
             }
-          </div>
 
-          <div
-            #board
-            class="middle"
-            role="group"
-            tabindex="-1"
-            [attr.aria-label]="i18n.t('game.canasta.table')"
-          >
-            <div class="stack">
-              <div class="stack__card">
-                @if (table().stock > 0) {
-                  <dg-card />
-                }
+            <div
+              #board
+              class="middle"
+              role="group"
+              tabindex="-1"
+              [attr.aria-label]="i18n.t('game.canasta.table')"
+            >
+              <div class="stack">
+                <div class="stack__card">
+                  @if (table().stock > 0) {
+                    <dg-card />
+                  }
+                </div>
+                <span class="stack__count">{{
+                  i18n.t('game.canasta.stock', { count: table().stock })
+                }}</span>
               </div>
-              <span class="stack__count">{{
-                i18n.t('game.canasta.stock', { count: table().stock })
-              }}</span>
-            </div>
-            <div class="stack">
-              <div class="stack__card">
-                @if (table().barrier; as barrier) {
-                  <dg-card class="stack__barrier" [card]="barrier" />
-                }
-                @if (topCard(); as top) {
-                  <dg-card class="stack__top" [card]="top" />
-                }
+              <div class="stack">
+                <div class="stack__card">
+                  @if (table().barrier; as barrier) {
+                    <dg-card class="stack__barrier" [card]="barrier" />
+                  }
+                  @if (topCard(); as top) {
+                    <dg-card class="stack__top" [card]="top" />
+                  }
+                </div>
+                <span class="stack__count">{{ pileText() }}</span>
               </div>
-              <span class="stack__count">{{ pileText() }}</span>
-            </div>
-            <div class="talk">
-              <p class="message" aria-live="polite">{{ message() }}</p>
             </div>
           </div>
+          <p class="message" aria-live="polite">{{ message() }}</p>
 
           <div class="actions">
             @if (myTurn()) {
@@ -326,30 +333,22 @@ const EVENT_MS: Readonly<Record<string, number>> = {
             }
           </div>
 
-          <div
-            class="hand"
-            role="group"
-            [attr.aria-label]="i18n.t('game.canasta.hand')"
-            [style.--columns]="columns()"
-          >
-            @for (pile of piles(); track pile.key) {
-              <button
-                type="button"
-                class="pile"
-                [class.pile--selected]="pile.selected > 0"
-                [class.pile--red]="pile.key === 'red'"
-                [disabled]="!canChoose() || pile.max === 0"
-                (click)="choose(pile.key, pile.max)"
-              >
-                <span class="sr-only">{{ pile.label }}</span>
-                <dg-card aria-hidden="true" [card]="pile.card" />
-                @if (pile.selected || pile.count > 1) {
-                  <span class="pile__count" aria-hidden="true">{{
-                    pile.selected ? pile.selected + '/' + pile.count : pile.count
-                  }}</span>
-                }
-              </button>
-            }
+          <div class="hand" role="group" [attr.aria-label]="i18n.t('game.canasta.hand')">
+            <dg-card-fan [count]="hand().length">
+              @for (item of hand(); track item.id) {
+                <button
+                  type="button"
+                  [dgFanCard]="$index"
+                  [lifted]="item.selected"
+                  [disabled]="!canChoose() || item.locked"
+                  [attr.aria-pressed]="item.selected"
+                  (click)="choose(item.id)"
+                >
+                  <span class="sr-only">{{ item.label }}</span>
+                  <dg-card aria-hidden="true" [card]="item.card" />
+                </button>
+              }
+            </dg-card-fan>
           </div>
         }
 
@@ -362,6 +361,7 @@ const EVENT_MS: Readonly<Record<string, number>> = {
           <p>{{ i18n.t('game.canasta.help.meld') }}</p>
           <p>{{ i18n.t('game.canasta.help.pile') }}</p>
           <p>{{ i18n.t('game.canasta.help.red') }}</p>
+          <p>{{ i18n.t('game.canasta.help.shuffled') }}</p>
           <p>{{ i18n.t('game.canasta.help.out') }}</p>
           <p>{{ i18n.t('game.canasta.help.score') }}</p>
         </dg-modal>
@@ -387,6 +387,7 @@ export class Canasta {
   private readonly injector = inject(Injector);
 
   protected readonly state = computed(() => this.view() as CanastaView | undefined);
+  private readonly shuffled = computed(() => this.state()?.shuffled ?? false);
   private readonly announcement = signal('');
   private readonly current = computed<Table>(() => {
     const state = this.state();
@@ -407,9 +408,14 @@ export class Canasta {
     this.current,
     (event) => this.playEvent(event),
     () => this.announcement.set(''),
+    (event) => this.textOf(event),
   );
   protected readonly table = this.playback.table;
   protected readonly helpOpen = signal(false);
+
+  constructor() {
+    this.prefs.useTwoColourDeck();
+  }
 
   /** De telling waar je op "Volgende ronde" moet drukken. */
   protected readonly waiting = signal<Summary | null>(null);
@@ -440,10 +446,10 @@ export class Canasta {
     const state = this.state();
     return JSON.stringify([state?.round, state?.phase, state?.turnSeat, state?.hand]);
   });
-  /** Gekozen aantal per stapel in de hand. */
-  private readonly selection = linkedSignal<string, ReadonlyMap<string, number>>({
+  /** De gekozen kaarten in je hand (`id`). */
+  private readonly selection = linkedSignal<string, ReadonlySet<string>>({
     source: this.position,
-    computation: () => new Map(),
+    computation: () => new Set(),
   });
   /** Klaargelegde combinaties: nog niet verstuurd, want samen nog te weinig punten. */
   protected readonly staged = linkedSignal<string, readonly MeldGroup[]>({
@@ -453,7 +459,9 @@ export class Canasta {
 
   private readonly stagedCards = computed(() => this.staged().flatMap((group) => group.cards));
   private readonly handLeft = computed(() => without(this.state()?.hand ?? [], this.stagedCards()));
-  protected readonly redThree = computed(() => this.state()?.hand.find(isRedThree) ?? null);
+  protected readonly redThree = computed(() =>
+    this.shuffled() ? null : (this.state()?.hand.find(isRedThree) ?? null),
+  );
 
   /** Voor de stapel moet je soms al combinaties klaarleggen om aan het minimum te komen. */
   protected readonly canChoose = computed(() => {
@@ -493,44 +501,39 @@ export class Canasta {
     };
   });
 
-  protected readonly piles = computed(() => {
+  /** Je hand van laag naar hoog, elke kaart apart te kiezen. */
+  protected readonly hand = computed(() => {
     const state = this.state();
     // Tijdens het naspelen van de vorige ronde zijn de nieuwe kaarten nog niet gedeeld.
     if (!state || this.table().round !== state.round) {
       return [];
     }
-    const reserved = this.take()?.cards ?? [];
-    const groups = new Map<string, string[]>();
-    for (const card of this.handLeft()) {
-      const key = pileKey(card);
-      groups.set(key, [...(groups.get(key) ?? []), card]);
-    }
-    return [...groups].map(([key, cards]) => {
-      const max =
-        key === 'red' ? 0 : cards.length - reserved.filter((card) => pileKey(card) === key).length;
-      const selected = Math.min(this.selection().get(key) ?? 0, Math.max(max, 0));
-      const name = this.pileName(key);
+    const reserved = [...(this.take()?.cards ?? [])];
+    const seen = new Map<string, number>();
+    return this.handLeft().map((card) => {
+      const copy = seen.get(card) ?? 0;
+      seen.set(card, copy + 1);
+      // Kaarten die je bij het pakken van de stapel gebruikt, liggen vast; een rode drie heeft een knop.
+      const use = reserved.indexOf(card);
+      if (use >= 0) {
+        reserved.splice(use, 1);
+      }
+      const locked = use >= 0 || (isRedThree(card) && !this.shuffled());
+      const id = `${card}-${copy}`;
       return {
-        key,
-        card: cards[0],
-        cards,
-        count: cards.length,
-        max: Math.max(max, 0),
-        selected,
-        label: this.i18n.t(selected ? 'game.canasta.pile.selected' : 'game.canasta.pile', {
-          name,
-          count: cards.length,
-          selected,
-        }),
+        id,
+        card,
+        locked,
+        selected: !locked && this.selection().has(id),
+        label: cardLabel(this.i18n, card),
       };
     });
   });
 
-  /** De hand past altijd in twee rijen. */
-  protected readonly columns = computed(() => Math.max(7, Math.ceil(this.piles().length / 2)));
-
   private readonly chosen = computed(() =>
-    this.piles().flatMap(({ cards, selected }) => cards.slice(0, selected)),
+    this.hand()
+      .filter((item) => item.selected)
+      .map((item) => item.card),
   );
 
   /** De groepen die je keuze vormt, en waarom die (nog) niet neergelegd kunnen worden. */
@@ -573,6 +576,23 @@ export class Canasta {
     return state.hand.length > 1 || this.mayGoOut(this.side()?.melds ?? []) ? card : null;
   });
 
+  /** De andere spelers in speelvolgorde: links van je begint, met vier zit je partner tegenover je. */
+  protected readonly opponents = computed(() => {
+    const table = this.table();
+    const me = table.players.findIndex((player) => player.seat === this.mySeatNo());
+    const count = table.players.length;
+    return Array.from({ length: Math.max(count - 1, 0) }, (_, index) => {
+      const player = table.players[(me + 1 + index) % count];
+      return {
+        ...player,
+        name: this.nameOf(player.seat),
+        turn: player.seat === table.seat,
+        partner: player.side === this.mySide(),
+        place: count === 2 ? 'top' : index === 0 ? 'left' : index === count - 2 ? 'right' : 'top',
+      };
+    });
+  });
+
   protected readonly sides = computed(() => {
     const table = this.table();
     const wild = this.chosen();
@@ -593,14 +613,12 @@ export class Canasta {
               ? { rank: group.rank, cards: [...take.base, ...group.cards] }
               : group,
           );
-          const melds = mergeGroups(side.melds, staged).map(({ rank, cards }) => {
+          const melds = sortMelds(mergeGroups(side.melds, staged)).map(({ rank, cards }) => {
             const kind = canastaKind(cards);
             return {
               rank,
-              short: rankLabel(rank as Rank, this.prefs.letters()),
-              count: cards.length,
-              wild: wildCount(cards),
-              kind: kind ?? 'open',
+              cards,
+              kind: kind ?? ('open' as const),
               staged: staged.some((group) => group.rank === rank),
               target:
                 mine &&
@@ -616,13 +634,19 @@ export class Canasta {
                     : kind === 'mixed'
                       ? 'game.canasta.meld.mixed'
                       : 'game.canasta.meld.open',
-                { name: this.pileName(rank), count: cards.length, wild: wildCount(cards) },
+                { name: this.rankName(rank, cards), count: cards.length, wild: wildCount(cards) },
               ),
             };
           });
           return {
             index,
             mine,
+            // Bij drie spelers ligt elke tegenstander aan zijn eigen kant.
+            place: mine
+              ? 'mine'
+              : table.sides.length === 3 && this.opponents()[0]?.side === index
+                ? 'left'
+                : 'right',
             players,
             melds,
             total: side.total,
@@ -630,7 +654,7 @@ export class Canasta {
             label: players.map((player) => player.name).join(' + '),
           };
         })
-        // Jouw combinaties bovenaan: die moet je kunnen aantikken, ook als het vak scrolt.
+        // Jouw kant eerst.
         .sort((a, b) => Number(b.mine) - Number(a.mine))
     );
   });
@@ -662,6 +686,9 @@ export class Canasta {
     if (state.pile.frozen && this.opened()) {
       parts.push(this.i18n.t('game.canasta.frozen'));
     }
+    if (state.shuffled) {
+      parts.push(this.i18n.t('game.canasta.shuffled'));
+    }
     if (state.last) {
       parts.push(this.i18n.t('game.canasta.last'));
     }
@@ -691,13 +718,15 @@ export class Canasta {
     if (state.phase === 'draw') {
       const take = this.take();
       return this.i18n.t(
-        !take
-          ? 'game.canasta.turn.draw'
-          : take.allowed
-            ? 'game.canasta.turn.take'
-            : take.enoughPoints
-              ? 'game.canasta.refused.keepTwo'
-              : 'game.canasta.turn.takeMore',
+        state.shuffled
+          ? 'game.canasta.turn.shuffled'
+          : !take
+            ? 'game.canasta.turn.draw'
+            : take.allowed
+              ? 'game.canasta.turn.take'
+              : take.enoughPoints
+                ? 'game.canasta.refused.keepTwo'
+                : 'game.canasta.turn.takeMore',
       );
     }
     if (state.answer !== null) {
@@ -716,10 +745,14 @@ export class Canasta {
       : this.say('out', summary.out);
   });
 
-  protected choose(key: string, max: number): void {
-    this.selection.update((selection) =>
-      new Map(selection).set(key, ((selection.get(key) ?? 0) + 1) % (max + 1)),
-    );
+  protected choose(id: string): void {
+    this.selection.update((selection) => {
+      const next = new Set(selection);
+      if (!next.delete(id)) {
+        next.add(id);
+      }
+      return next;
+    });
   }
 
   /** Legt de gekozen kaarten neer, of klaar als ze samen nog niet genoeg zijn. */
@@ -740,7 +773,7 @@ export class Canasta {
       await this.send({ type: 'meld', groups: mergeGroups(this.staged(), groups) });
     } else {
       this.staged.update((staged) => mergeGroups(staged, groups));
-      this.selection.set(new Map());
+      this.selection.set(new Set());
       this.keepFocus();
     }
   }
@@ -816,7 +849,12 @@ export class Canasta {
       take ? mergeGroups(base, [{ rank: take.rank, cards: take.base }]) : base,
       groups,
     );
-    if (groups.some(({ rank }) => !isMeld(rank, after.find((m) => m.rank === rank)?.cards ?? []))) {
+    if (
+      groups.some(
+        ({ rank }) =>
+          !isMeld(rank, after.find((m) => m.rank === rank)?.cards ?? [], this.shuffled()),
+      )
+    ) {
       return 'invalid';
     }
     if (state.phase !== 'play') {
@@ -833,6 +871,7 @@ export class Canasta {
       return 'keepTwo';
     }
     if (
+      !this.shuffled() &&
       groups.some(({ rank }) => rank === '3') &&
       (rest.length > 1 || state.redPlayed || isRedThree(rest[0]))
     ) {
@@ -845,18 +884,16 @@ export class Canasta {
     return this.seats().find((seat) => seat.seatNo === seatNo)?.name ?? '';
   }
 
-  /** De naam van een stapel of combinatie, bijvoorbeeld "vrouw" of "rode drie". */
-  private pileName(key: string): string {
-    if (key === 'red' || key === '3' || key === 'X') {
+  /** De naam van een combinatie van deze kaarten, bijvoorbeeld "vrouw" of "zwarte drie". */
+  private rankName(rank: string, cards: readonly string[]): string {
+    if (rank === '3') {
       return this.i18n.t(
-        key === 'red'
-          ? 'game.canasta.redThree'
-          : key === '3'
-            ? 'game.canasta.blackThree'
-            : 'cards.joker',
+        cards.some((card) => isRedThree(card) || isWild(card))
+          ? 'game.canasta.three'
+          : 'game.canasta.blackThree',
       );
     }
-    return 'TJQKA'.includes(key) ? this.i18n.text(`cards.rank.${key}`) : key;
+    return 'TJQKA'.includes(rank) ? this.i18n.text(`cards.rank.${rank}`) : rank;
   }
 
   private say(key: string, seat: number, params: Record<string, string | number> = {}): string {
@@ -867,11 +904,55 @@ export class Canasta {
     });
   }
 
+  /** De melding bij een gebeurtenis: boven de tafel en in het log. */
+  private textOf(event: GameEvent): string {
+    const seat = event['seat'] as number;
+    const count = event['count'] as number;
+    switch (event.type) {
+      case 'dealt':
+        return this.say('starts', event['starter'] as number);
+      case 'reshuffled':
+        return this.i18n.t('game.canasta.event.reshuffled');
+      case 'drew':
+      case 'tookPile':
+        return this.say(count === 1 ? `${event.type}One` : event.type, seat, { count });
+      case 'melded':
+        return this.say('melded', seat, {
+          melds: new Intl.ListFormat(this.i18n.lang()).format(
+            sortMelds(event['groups'] as readonly MeldGroup[]).map(
+              (group) => `${group.cards.length} × ${this.rankName(group.rank, group.cards)}`,
+            ),
+          ),
+        });
+      case 'redThree':
+        return this.say('redThree', seat, { points: event['points'] as number });
+      case 'discarded':
+        return this.say('discarded', seat, {
+          card: cardLabel(this.i18n, event['card'] as string),
+        });
+      case 'turnEnded':
+      case 'asked':
+        return this.say(event.type, seat);
+      case 'answered':
+        return this.say(event['yes'] ? 'saidYes' : 'saidNo', seat);
+      case 'roundEnded': {
+        const { round, out, scores } = event as unknown as Summary;
+        const totals = scores.map(
+          (score) => `${score.seats.map((s) => this.nameOf(s)).join(' + ')} ${score.total}`,
+        );
+        return [
+          out === null ? this.i18n.t('game.canasta.nobodyOut') : this.say('out', out),
+          `${this.i18n.t('game.canasta.roundDone', { round })}: ${totals.join(', ')}`,
+        ].join(' ');
+      }
+      default:
+        return '';
+    }
+  }
+
   private async playEvent(event: GameEvent): Promise<void> {
     const seat = event['seat'] as number;
     const count = event['count'] as number;
-    const tell = (key: string, params: Record<string, string | number> = {}): void =>
-      this.announcement.set(this.say(key, seat, params));
     const update = (change: (table: Table) => Partial<Table>): void =>
       this.playback.update((table) => ({ ...table, ...change(table) }));
     const cards = (table: Table, delta: number): readonly PlayerView[] =>
@@ -883,6 +964,9 @@ export class Canasta {
       return table.sides.map((side, i) => (i === index ? { ...side, ...change(side) } : side));
     };
 
+    if (event.type !== 'roundEnded') {
+      this.announcement.set(this.textOf(event));
+    }
     switch (event.type) {
       case 'dealt': {
         const pile = event['pile'] as readonly string[];
@@ -899,22 +983,21 @@ export class Canasta {
           players: table.players.map((player) => ({ ...player, cards: 13 })),
           sides: table.sides.map((side) => ({ ...side, melds: [], redThrees: 0, redPoints: 0 })),
         }));
-        this.announcement.set(this.say('starts', starter));
         break;
       }
       case 'reshuffled':
-        // Alleen rode drieën van deze beurt blijven liggen.
+        // Alleen rode drieën van deze beurt blijven liggen; die houden vanaf nu niets meer vast.
         update((table) => {
           const kept = Math.max(table.blocked + table.reachable - count, 0);
           return {
             // Wat er nog lag wordt ook gepakt en gaat er zo meteen in `drew` af.
             stock: table.stock + count,
-            reachable: 0,
-            blocked: kept,
-            barrier: kept ? table.barrier : null,
+            top: kept ? table.barrier : null,
+            reachable: kept,
+            blocked: 0,
+            barrier: null,
           };
         });
-        this.announcement.set(this.i18n.t('game.canasta.event.reshuffled'));
         break;
       case 'drew':
         update((table) => ({
@@ -922,11 +1005,9 @@ export class Canasta {
           stock: Math.max(table.stock - count, 0),
           players: cards(table, count),
         }));
-        tell(count === 1 ? 'drewOne' : 'drew', { count });
         break;
       case 'tookPile':
         update((table) => ({ seat, reachable: 0, players: cards(table, count) }));
-        tell(count === 1 ? 'tookPileOne' : 'tookPile', { count });
         break;
       case 'melded': {
         const groups = event['groups'] as readonly MeldGroup[];
@@ -935,11 +1016,6 @@ export class Canasta {
           players: cards(table, -groups.flatMap((group) => group.cards).length),
           sides: sides(table, (side) => ({ melds: mergeGroups(side.melds, groups) })),
         }));
-        tell('melded', {
-          melds: new Intl.ListFormat(this.i18n.lang()).format(
-            groups.map((group) => `${group.cards.length} × ${this.pileName(group.rank)}`),
-          ),
-        });
         break;
       }
       case 'redThree': {
@@ -952,7 +1028,6 @@ export class Canasta {
           barrier: event['card'] as string,
           sides: sides(table, (side) => ({ redPoints: side.redPoints + points })),
         }));
-        tell('redThree', { points });
         break;
       }
       case 'discarded': {
@@ -963,18 +1038,8 @@ export class Canasta {
           top: card,
           reachable: table.reachable + 1,
         }));
-        tell('discarded', { card: cardLabel(this.i18n, card) });
         break;
       }
-      case 'turnEnded':
-        tell('turnEnded');
-        break;
-      case 'asked':
-        tell('asked');
-        break;
-      case 'answered':
-        tell(event['yes'] ? 'saidYes' : 'saidNo');
-        break;
       case 'roundEnded': {
         const summary = event as unknown as Summary;
         update((table) => ({

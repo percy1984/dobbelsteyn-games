@@ -59,11 +59,22 @@ export const GAME_PREFERENCES: Readonly<Record<string, () => Promise<Type<unknow
   '31-en': () => import('./cards/card-preferences-panel').then((m) => m.CardPreferencesPanel),
   'klein-hartenjagen': () =>
     import('./cards/card-preferences-panel').then((m) => m.CardPreferencesPanel),
-  'canasta-1v1': () => import('./cards/card-preferences-panel').then((m) => m.CardPreferencesPanel),
-  'canasta-2v2': () => import('./cards/card-preferences-panel').then((m) => m.CardPreferencesPanel),
-  'canasta-1v1v1': () =>
-    import('./cards/card-preferences-panel').then((m) => m.CardPreferencesPanel),
+  'canasta-1v1': () => import('./canasta/canasta-preferences').then((m) => m.CanastaPreferences),
+  'canasta-2v2': () => import('./canasta/canasta-preferences').then((m) => m.CanastaPreferences),
+  'canasta-1v1v1': () => import('./canasta/canasta-preferences').then((m) => m.CanastaPreferences),
 };
+
+/** Kaartspellen: op een breed scherm staat het log met alle meldingen naast het spel. */
+export const CARD_GAMES: ReadonlySet<string> = new Set([
+  '31-en',
+  'canasta-1v1',
+  'canasta-2v2',
+  'canasta-1v1v1',
+  'zesde-kaart',
+  'klein-hartenjagen',
+  'hofpost',
+  'stad-en-kroon',
+]);
 
 /**
  * Games in twee teams: wie op plaats 1 en 3 zit speelt tegen plaats 2 en 4. De lobby laat de teams zien

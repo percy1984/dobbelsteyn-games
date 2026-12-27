@@ -23,6 +23,9 @@ final class CanastaBot
         9 => ['pile' => 5, 'counts' => true],
     ];
 
+    /** Na het schudden zijn drieën gewone kaarten en is de stapel niet meer te pakken. */
+    private bool $shuffled = false;
+
     public function __construct(private readonly Canasta $game)
     {
     }
@@ -40,12 +43,25 @@ final class CanastaBot
     public function move(array $state, int $level, Rng $rng): array
     {
         $sloppy = BotErrors::happens($level, $rng);
+        $this->shuffled = Canasta::isShuffled($state);
 
         return match ($state['phase']) {
             'answer' => ['type' => 'answerOut', 'yes' => $this->agrees($state, $sloppy, $rng)],
             'draw' => $this->drawPhase($state, $level, $sloppy, $rng),
             default => $this->playPhase($state, $level, $sloppy, $rng),
         };
+    }
+
+    /** Een rode drie die je nog kunt spelen voor punten en kaarten. */
+    private function isRedThree(string $card): bool
+    {
+        return !$this->shuffled && CanastaRules::isRedThree($card);
+    }
+
+    /** Mogen er wilde kaarten bij een combinatie van deze rang? */
+    private function takesWild(int|string $rank): bool
+    {
+        return $this->shuffled || (string) $rank !== CanastaRules::BLACK_THREE;
     }
 
     /** @param array<string, mixed> $state */
@@ -105,7 +121,7 @@ final class CanastaBot
         $player = $state['turn'];
         $side = $state['side'][$player];
         $hand = $state['hands'][$player];
-        $reds = array_values(array_filter($hand, CanastaRules::isRedThree(...)));
+        $reds = array_values(array_filter($hand, $this->isRedThree(...)));
 
         if ($state['redPlayed'] === 0 && $state['answer'] !== false && !($sloppy && $level < 6)) {
             $out = $this->outGroups($hand, $state['melds'][$side], CanastaRules::minimum($state['totals'][$side]));
@@ -178,7 +194,7 @@ final class CanastaBot
         foreach ($hand as $card) {
             if (CanastaRules::isWild($card)) {
                 $wild[] = $card;
-            } elseif ($card[1] === '3') {
+            } elseif ($card[1] === '3' && !$this->shuffled) {
                 $threes[] = $card;
             } else {
                 $ranks[$card[1]][] = $card;
@@ -288,7 +304,7 @@ final class CanastaBot
         foreach ($sizes as $rank => $size) {
             $need = CanastaRules::CANASTA - $size;
             $room = CanastaRules::MAX_WILD - $this->wilds($melds[$rank] ?? []);
-            if ((string) $rank !== CanastaRules::BLACK_THREE && $need > 0 && $need <= min($room, count($wild), $left - 2)
+            if ($this->takesWild($rank) && $need > 0 && $need <= min($room, count($wild), $left - 2)
                 && ($need <= 2 || $level < 6 || !Canasta::hasCanasta($melds))) {
                 $groups[$rank] = [...($groups[$rank] ?? []), ...array_splice($wild, 0, $need)];
                 $left -= $need;
@@ -308,7 +324,7 @@ final class CanastaBot
     private function outGroups(array $hand, array $melds, int $minimum): ?array
     {
         if (count($hand) === 1) {
-            return Canasta::hasCanasta($melds) && !CanastaRules::isRedThree($hand[0]) ? [] : null;
+            return Canasta::hasCanasta($melds) && !$this->isRedThree($hand[0]) ? [] : null;
         }
         [$ranks, $wild, $threes] = $this->split($hand);
         if (array_filter($threes, CanastaRules::isRedThree(...)) !== []) {
@@ -336,7 +352,7 @@ final class CanastaBot
             $size = 0;
             foreach ([...array_keys($melds), ...array_keys($groups)] as $rank) {
                 $all = [...($melds[$rank] ?? []), ...($groups[$rank] ?? [])];
-                if ((string) $rank !== CanastaRules::BLACK_THREE && $this->wilds($all) < CanastaRules::MAX_WILD
+                if ($this->takesWild($rank) && $this->wilds($all) < CanastaRules::MAX_WILD
                     && (count($all) < CanastaRules::CANASTA ? count($all) + 20 : 1) > $size) {
                     [$best, $size] = [$rank, count($all) < CanastaRules::CANASTA ? count($all) + 20 : 1];
                 }
@@ -381,7 +397,7 @@ final class CanastaBot
         foreach ($groups as $rank => $cards) {
             $rest = array_slice($cards, 0, -1);
             $all = [...($melds[$rank] ?? []), ...$rest];
-            if (count($all) !== CanastaRules::CANASTA - 1 && ($rest === [] ? isset($melds[$rank]) : CanastaRules::isMeld((string) $rank, $all))) {
+            if (count($all) !== CanastaRules::CANASTA - 1 && ($rest === [] ? isset($melds[$rank]) : CanastaRules::isMeld((string) $rank, $all, $this->shuffled))) {
                 $groups[$rank] = $rest;
 
                 return [$cards[count($cards) - 1]];
@@ -398,7 +414,7 @@ final class CanastaBot
     private function discard(array $state, int $level, bool $sloppy, Rng $rng): array
     {
         $player = $state['turn'];
-        $hand = array_values(array_filter($state['hands'][$player], static fn (string $card): bool => !CanastaRules::isRedThree($card)));
+        $hand = array_values(array_filter($state['hands'][$player], fn (string $card): bool => !$this->isRedThree($card)));
         if ($level <= 2 || $sloppy) {
             $natural = array_values(array_filter($hand, static fn (string $card): bool => !CanastaRules::isWild($card)));
 
@@ -407,8 +423,9 @@ final class CanastaBot
 
         $profile = $this->profile($level);
         $next = ($player + 1) % count($state['players']);
-        $theirs = $state['melds'][$state['side'][$next]];
-        $pile = count(Canasta::reachable($state)) + 1;
+        // Kan niemand de stapel meer pakken, dan maakt het voor de ander niet uit wat je weggooit.
+        $theirs = $this->shuffled ? [] : $state['melds'][$state['side'][$next]];
+        $pile = $this->shuffled ? 0 : count(Canasta::reachable($state)) + 1;
         $frozen = $theirs === [] || array_filter(Canasta::reachable($state), CanastaRules::isWild(...)) !== [];
         $own = array_count_values(array_map(static fn (string $card): string => 'r' . $card[1], $hand));
         $known = $profile['counts'] ? array_count_values(array_map(static fn (string $card): string => 'r' . $card[1], $state['taken'][$next])) : [];
@@ -420,7 +437,7 @@ final class CanastaBot
             $rank = 'r' . $card[1];
             if (CanastaRules::isWild($card)) {
                 $cost = 90.0 + ($card === CanastaRules::JOKER ? 30 : 0);
-            } elseif ($card[1] === '3') {
+            } elseif ($card[1] === '3' && !$this->shuffled) {
                 // Een zwarte drie blokkeert de volgende: bewaar hem voor een stapel die de moeite waard is.
                 $cost = $pile >= 4 ? 0.0 : 14.0;
             } else {

@@ -13,17 +13,17 @@ Elke game implementeert `Dg\Games\Game` (`api/src/Games/Game.php`). Het platform
 
 ## Methoden
 
-| Methode | Doel |
-| --- | --- |
-| `slug()`, `minPlayers()`, `maxPlayers()` | Identiteit en aantal spelers |
-| `settingsSchema()` | Beschrijft de instellingen zodat de lobby ze generiek toont (type `choice`) |
-| `normalizeSettings()` | Valideert en normaliseert instellingen; gooit `InvalidArgumentException` |
-| `start($seatNos, $settings, $rng)` | Beginstaat |
-| `view($state, $seatNo)` | Staat zoals die speler hem mag zien |
-| `activeSeats($state)` | Plaatsen die nu mogen zetten; leeg als het spel afgelopen is |
-| `apply($state, $seatNo, $move, $rng)` | Nieuwe staat, of `InvalidMove` met een melding voor de speler |
-| `outcome($state)` | `null` tijdens het spel; daarna `['winners' => [seatNo, ...]]` (leeg = gelijkspel) |
-| `botMove($state, $seatNo, $level, $rng)` | Zet van een bot, niveau 1 (zwak) t/m 10 (sterk); moet altijd geldig zijn |
+| Methode                                  | Doel                                                                               |
+| ---------------------------------------- | ---------------------------------------------------------------------------------- |
+| `slug()`, `minPlayers()`, `maxPlayers()` | Identiteit en aantal spelers                                                       |
+| `settingsSchema()`                       | Beschrijft de instellingen zodat de lobby ze generiek toont (type `choice`)        |
+| `normalizeSettings()`                    | Valideert en normaliseert instellingen; gooit `InvalidArgumentException`           |
+| `start($seatNos, $settings, $rng)`       | Beginstaat                                                                         |
+| `view($state, $seatNo)`                  | Staat zoals die speler hem mag zien                                                |
+| `activeSeats($state)`                    | Plaatsen die nu mogen zetten; leeg als het spel afgelopen is                       |
+| `apply($state, $seatNo, $move, $rng)`    | Nieuwe staat, of `InvalidMove` met een melding voor de speler                      |
+| `outcome($state)`                        | `null` tijdens het spel; daarna `['winners' => [seatNo, ...]]` (leeg = gelijkspel) |
+| `botMove($state, $seatNo, $level, $rng)` | Zet van een bot, niveau 1 (zwak) t/m 10 (sterk); moet altijd geldig zijn           |
 
 Toeval komt uit `Dg\Games\Rng` zodat tests een vaste reeks kunnen gebruiken.
 
@@ -31,15 +31,15 @@ Toeval komt uit `Dg\Games\Rng` zodat tests een vaste reeks kunnen gebruiken.
 
 Een game die spelers elkaars zetten laat zien (bijvoorbeeld welke kaart er gewisseld is), of acties buiten de beurt toestaat, implementeert `Dg\Games\EventedGame` (`api/src/Games/EventedGame.php`) in plaats van alleen `Game`. Bestaande games zoals Tic-Tac-Toe hoeven niets te veranderen.
 
-| Methode | Doel |
-| --- | --- |
-| `startStep($seatNos, $settings, $rng, $nowMs)` | Zoals `start()`, plus de gebeurtenissen van het delen of de opstelling (`GameStep`) |
-| `applyStep($state, $seatNo, $move, $rng, $nowMs)` | Zoals `apply()`, plus de gebeurtenissen van deze zet (`GameStep`) |
-| `isFreeMove($state, $move)` | Is dit een **vrije zet**: niet aan de beurt gebonden? |
+| Methode                                           | Doel                                                                                |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `startStep($seatNos, $settings, $rng, $nowMs)`    | Zoals `start()`, plus de gebeurtenissen van het delen of de opstelling (`GameStep`) |
+| `applyStep($state, $seatNo, $move, $rng, $nowMs)` | Zoals `apply()`, plus de gebeurtenissen van deze zet (`GameStep`)                   |
+| `isFreeMove($state, $move)`                       | Is dit een **vrije zet**: niet aan de beurt gebonden?                               |
 
 `start()` en `apply()` blijven verplicht: geef daar het `->state` van de stap terug.
 
-- **Zetlog.** Elke stap levert gebeurtenissen: arrays van JSON-waarden met een `type`. Het platform bewaart ze in `game_events` met een oplopend volgnummer `seq` per lobby, en stuurt de laatste 100 mee in de lobbyview als `events` (oudere dan de laatste 500 worden opgeruimd). Een rematch begint met een lege log. Bots spelen op de server direct door; hun zetten staan in volgorde in de log, en de client speelt ze met een pauze af (zie `GameEventFeed`).
+- **Zetlog.** Elke stap levert gebeurtenissen: arrays van JSON-waarden met een `type`. Het platform bewaart ze in `game_events` met een oplopend volgnummer `seq` per lobby, voegt het tijdstip toe (`time`, in ms) en stuurt de laatste 100 mee in de lobbyview als `events` (oudere dan de laatste 500 worden opgeruimd). Een rematch begint met een lege log. Bots spelen op de server direct door; hun zetten staan in volgorde in de log, en de client speelt ze met een pauze af (zie `GameEventFeed`).
 - **Alleen publiek.** Iedere speler krijgt de hele log. Zet er dus nooit informatie in die een speler niet mag zien (dichte kaarten van anderen, de trekstapel). Wat alleen jij mag zien, hoort in `view()`.
 - **Vrije zetten.** Is `isFreeMove()` waar, dan controleert het platform niet of de speler aan de beurt is (`activeSeats()` blijft over de gewone beurt gaan). De game valideert zelf wie dat mag en hoe vaak, en gooit `InvalidMove` bij een ongeldige zet. Na afloop (lobby niet meer `playing`) wijst het platform elke zet af.
 - **Klok.** `$nowMs` is de servertijd in milliseconden (Unix-tijd). Bewaar een tijdstempel in de staat om een rate limit te bewaken; `applyStep()` blijft daarmee zuiver. Tests geven `LobbyService` een eigen klok mee (laatste parameter).
@@ -58,16 +58,20 @@ Elk veld in `settingsSchema()` is `['key', 'type' => 'choice', 'default', 'choic
 
 De component van een game staat in `src/app/games/<slug>/` en wordt lazy geladen via `GAME_COMPONENTS` (`games/game-components.ts`). De `GameStage` van het platform rendert hem met `NgComponentOutlet` en geeft **alle** velden van `GameComponentInputs` mee als inputs. De component moet dus voor elk veld een `input()` met dezelfde naam declareren, ook als hij er een niet gebruikt (anders geeft Angular NG0303):
 
-| Input | Betekenis |
-| --- | --- |
-| `view` | Jouw kijk op het spel, zoals `Game::view()` hem geeft |
-| `seats` | Alle plaatsen (naam, soort mens/bot, bot-niveau, weg) |
-| `mySeatNo` | Jouw plaatsnummer |
-| `activeSeats` | Plaatsen die nu mogen zetten (voor "jouw beurt") |
-| `result` | Null tijdens het spel, daarna `{ winners: [...] }` |
-| `events` | De zetlog (`GameEvent[]`, oplopend op `seq`); leeg bij games zonder zetlog. Speel ze af met `GameEventFeed` (`core/games/game-event-feed.ts`). Meld het afspelen aan `GamePlayback` (`core/games/game-playback.ts`), dan wacht het speelscherm zolang met "Jouw beurt" en de uitslag |
-| `disabled` | True terwijl een zet onderweg is of het spel afgelopen is |
-| `submit` | `(move) => Promise<void>`: stuurt een zet; de server valideert en antwoordt met de nieuwe staat |
+| Input         | Betekenis                                                                                                                                                                                                                                                                            |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `view`        | Jouw kijk op het spel, zoals `Game::view()` hem geeft                                                                                                                                                                                                                                |
+| `seats`       | Alle plaatsen (naam, soort mens/bot, bot-niveau, weg)                                                                                                                                                                                                                                |
+| `mySeatNo`    | Jouw plaatsnummer                                                                                                                                                                                                                                                                    |
+| `activeSeats` | Plaatsen die nu mogen zetten (voor "jouw beurt")                                                                                                                                                                                                                                     |
+| `result`      | Null tijdens het spel, daarna `{ winners: [...] }`                                                                                                                                                                                                                                   |
+| `events`      | De zetlog (`GameEvent[]`, oplopend op `seq`); leeg bij games zonder zetlog. Speel ze af met `GameEventFeed` (`core/games/game-event-feed.ts`). Meld het afspelen aan `GamePlayback` (`core/games/game-playback.ts`), dan wacht het speelscherm zolang met "Jouw beurt" en de uitslag |
+| `disabled`    | True terwijl een zet onderweg is of het spel afgelopen is                                                                                                                                                                                                                            |
+| `submit`      | `(move) => Promise<void>`: stuurt een zet; de server valideert en antwoordt met de nieuwe staat                                                                                                                                                                                      |
+
+**Log.** Kaartspellen (`CARD_GAMES` in `game-components.ts`) hebben op schermen vanaf 1200 pixels breed een log naast het spel, met alle meldingen en de tijd. Een game vult het door bij elke gebeurtenis een tekst te geven: als `describe` van `TablePlayback`, of met `new GameEventFeed(logEvents(...))` (`core/games/game-log.ts`). Een melding verschijnt in het log zodra de gebeurtenis wordt afgespeeld, dus het log loopt niet voor op de tafel. De regels blijven in de tab bewaard, ook na verversen.
+
+**Waaier.** Kaarten in een hand liggen in een waaier. Voor je eigen hand is er `CardFan` met `[dgFanCard]` (`games/cards/card-fan.ts`): die past altijd in de breedte en maakt meer rijen als een kaart anders niet meer aan te tikken is. De dichte hand van een ander is `CardBackFan`, met het aantal erbij. Zet het aantal voor schermlezers er zelf bij (`cards.inHand`).
 
 De stage toont zelf de beurtmelding, de uitslag en "nog een keer"; de game-component tekent alleen het spelbord.
 

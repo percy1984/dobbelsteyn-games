@@ -20,6 +20,7 @@ use InvalidArgumentException;
  *  - `redPlayed`: aantal rode drieën dat deze beurt gespeeld is; is dat er een, dan legt de speler niets meer weg
  *  - `meldedNow`: er is deze beurt iets neergelegd; `answer`: wat de partner antwoordde
  *  - `last`: er waren te weinig kaarten om te pakken, dus na deze beurt is de ronde klaar
+ *  - `shuffled`: de stapel is deze ronde geschud; drieën zijn nu gewone kaarten en de stapel is niet meer te pakken
  *  - `taken` per speler: kaarten die iedereen van de stapel in die hand zag gaan (voor de bots)
  */
 final class Canasta implements EventedGame
@@ -143,6 +144,7 @@ final class Canasta implements EventedGame
             'meldedNow' => false,
             'answer' => null,
             'last' => false,
+            'shuffled' => false,
         ];
         $events[] = ['type' => 'dealt', 'round' => $state['round'], 'starter' => $state['players'][$starter], 'pile' => $pile];
 
@@ -200,8 +202,8 @@ final class Canasta implements EventedGame
      * Pakt kaarten van de stok. Is die leeg, dan wordt de aflegstapel geschud, ook wat onder een rode
      * drie lag. `$keep` kaarten bovenop de stapel blijven liggen.
      *
-     * Zijn er te weinig kaarten, dan is dit de laatste beurt van de ronde. Anders zouden geschudde rode
-     * drieën aan het eind eindeloos rond kunnen gaan.
+     * Vanaf dan zijn drieën gewone kaarten en is de stapel niet meer te pakken. Zijn er te weinig kaarten,
+     * dan is dit de laatste beurt van de ronde.
      *
      * @param array<string, mixed> $state
      * @param list<array<string, mixed>> $events
@@ -217,6 +219,7 @@ final class Canasta implements EventedGame
                 if ($rest === []) {
                     break;
                 }
+                $state['shuffled'] = true;
                 $state['stock'] = $rng->shuffle($rest);
                 $state['pile'] = array_slice($state['pile'], count($rest));
                 $events[] = ['type' => 'reshuffled', 'count' => count($rest)];
@@ -246,7 +249,17 @@ final class Canasta implements EventedGame
     }
 
     /**
-     * De kaarten die van de stapel te pakken zijn: alles boven de bovenste rode drie.
+     * Is de stapel deze ronde al geschud? Een spel van voor deze regel kent het veld nog niet.
+     *
+     * @param array<string, mixed> $state
+     */
+    public static function isShuffled(array $state): bool
+    {
+        return $state['shuffled'] ?? false;
+    }
+
+    /**
+     * De kaarten boven de bovenste rode drie. Na het schudden houdt een drie niets meer tegen.
      *
      * @param array<string, mixed> $state
      * @return list<string>
@@ -255,7 +268,7 @@ final class Canasta implements EventedGame
     {
         $cards = [];
         foreach (array_reverse($state['pile']) as $card) {
-            if (CanastaRules::isRedThree($card)) {
+            if (CanastaRules::isRedThree($card) && !self::isShuffled($state)) {
                 break;
             }
             array_unshift($cards, $card);
@@ -286,7 +299,7 @@ final class Canasta implements EventedGame
     {
         $reach = self::reachable($state);
         $top = $reach === [] ? null : $reach[count($reach) - 1];
-        if ($top === null || CanastaRules::isWild($top) || $top[1] === '3') {
+        if ($top === null || self::isShuffled($state) || CanastaRules::isWild($top) || $top[1] === '3') {
             return [];
         }
         $side = $state['side'][$state['turn']];
@@ -428,7 +441,7 @@ final class Canasta implements EventedGame
         $value = 0;
         foreach ($groups as ['rank' => $rank, 'cards' => $cards]) {
             $melds[$rank] = [...($melds[$rank] ?? []), ...$cards];
-            if (!CanastaRules::isMeld($rank, $melds[$rank])) {
+            if (!CanastaRules::isMeld($rank, $melds[$rank], self::isShuffled($state))) {
                 throw new InvalidMove('Een combinatie heeft minstens twee echte kaarten en hooguit drie wilde.');
             }
             $value += CanastaRules::valueOf($cards);
@@ -488,7 +501,7 @@ final class Canasta implements EventedGame
             ?? throw new InvalidMove('Die kaarten heb je niet.');
         $melds = $this->withGroups($state, $side, $groups);
         $this->checkCardsLeft($state, $melds, count($hand));
-        if (in_array(CanastaRules::BLACK_THREE, array_column($groups, 'rank'), true)
+        if (!self::isShuffled($state) && in_array(CanastaRules::BLACK_THREE, array_column($groups, 'rank'), true)
             && ($state['redPlayed'] > 0 || count($hand) !== 1 || CanastaRules::isRedThree($hand[0]))) {
             throw new InvalidMove('Zwarte drieën mag je alleen neerleggen als je daarna uitgaat.');
         }
@@ -514,6 +527,9 @@ final class Canasta implements EventedGame
         $player = $state['turn'];
         $side = $state['side'][$player];
         $card = $move['card'] ?? null;
+        if (self::isShuffled($state)) {
+            throw new InvalidMove('Na het schudden is een rode drie een gewone kaart.');
+        }
         $hand = is_string($card) && CanastaRules::isRedThree($card) ? CanastaRules::without($state['hands'][$player], [$card]) : null;
         if ($hand === null) {
             throw new InvalidMove('Die rode drie heb je niet.');
@@ -545,7 +561,7 @@ final class Canasta implements EventedGame
         if ($state['redPlayed'] > 0) {
             throw new InvalidMove('De rode drie was je weggelegde kaart; beëindig je beurt.');
         }
-        if (!is_string($card) || CanastaRules::isRedThree($card)) {
+        if (!is_string($card) || (CanastaRules::isRedThree($card) && !self::isShuffled($state))) {
             throw new InvalidMove('Een rode drie leg je niet gewoon weg.');
         }
         $hand = CanastaRules::without($state['hands'][$player], [$card]) ?? throw new InvalidMove('Die kaart heb je niet.');
@@ -726,7 +742,7 @@ final class Canasta implements EventedGame
                 'reachable' => count($reach),
                 'blocked' => $blocked,
                 'barrier' => $blocked === 0 ? null : $state['pile'][$blocked - 1],
-                'frozen' => $side !== null && $reach !== [] && self::isFrozen($state, $side),
+                'frozen' => $side !== null && !self::isShuffled($state) && $reach !== [] && self::isFrozen($state, $side),
             ],
             'players' => array_map(static fn (int $seat, int $side, array $hand): array => [
                 'seat' => $seat,
@@ -746,6 +762,7 @@ final class Canasta implements EventedGame
             'canAsk' => $mine && $this->canAsk($state),
             'answer' => $mine ? $state['answer'] : null,
             'last' => $state['last'],
+            'shuffled' => self::isShuffled($state),
         ];
     }
 

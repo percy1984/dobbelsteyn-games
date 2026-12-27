@@ -20,6 +20,9 @@ export class GameEventFeed {
   private readonly queueSignal = signal<readonly GameEvent[]>([]);
   private lastSeq = 0;
 
+  /** `onEvent` krijgt elke gebeurtenis als hij aan de beurt is, ook als hij wordt overgeslagen. */
+  constructor(private readonly onEvent: (event: GameEvent) => void = () => undefined) {}
+
   /** De gebeurtenissen die nog afgespeeld moeten worden, oudste eerst. */
   readonly queue = this.queueSignal.asReadonly();
   /** Aantal gebeurtenissen dat nog afgespeeld moet worden. */
@@ -52,12 +55,15 @@ export class GameEventFeed {
       return undefined;
     }
     this.queueSignal.set(rest);
+    this.onEvent(next);
     return next;
   }
 
   /** Slaat alles over wat nog in de wachtrij staat (bijvoorbeeld bij het binnenkomen midden in een spel). */
   fastForward(): void {
+    const skipped = this.queueSignal();
     this.queueSignal.set([]);
+    skipped.forEach((event) => this.onEvent(event));
   }
 
   /** Begint helemaal opnieuw, zodat gebeurtenissen vanaf volgnummer 1 weer worden opgepakt. */

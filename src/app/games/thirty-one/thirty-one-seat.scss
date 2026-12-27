@@ -51,6 +51,13 @@
   perspective: 40rem;
 }
 
+/* Een kleine waaier: de buitenste kaarten schuiven naar binnen, draaien en zakken iets. */
+.slot {
+  rotate: calc((var(--i) - 1) * 6deg);
+  translate: calc((1 - var(--i)) * 0.24 * var(--c))
+    calc((var(--i) - 1) * (var(--i) - 1) * 0.06 * var(--c));
+}
+
 /* Deler, gepast, weg, score: over de onderrand van de kaarten, zodat ze geen hoogte kosten. */
 .seat__badges {
   position: absolute;

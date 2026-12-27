@@ -83,7 +83,7 @@ final class ThirtyOneFlowTest extends DbTestCase
 
         $this->assertSame([$hand[2], $hand[1], $hand[0]], $after['gameView']['hand']);
         $moved = array_values(array_filter($after['events'], static fn (array $e): bool => $e['type'] === 'moved'));
-        $this->assertEquals([['seq' => $moved[0]['seq'], 'type' => 'moved', 'seat' => $idleSeat, 'a' => 0, 'b' => 2]], $moved);
+        $this->assertEquals([['seq' => $moved[0]['seq'], 'time' => $moved[0]['time'], 'type' => 'moved', 'seat' => $idleSeat, 'a' => 0, 'b' => 2]], $moved);
 
         try {
             $this->lobbies->move($code, $idle, ['type' => 'move', 'cards' => [$hand[0], $hand[1]]]);

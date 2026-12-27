@@ -66,6 +66,16 @@ h1 {
   margin-top: 1rem;
 }
 
+// Het log staat alleen op een breed scherm, in de ruimte rechts van het spel.
+:host {
+  position: relative;
+  display: block;
+}
+
+.stage__log {
+  display: none;
+}
+
 /*
  * Schermvullend (brede game): het speelscherm neemt alle hoogte die de pagina geeft en verdeelt die;
  * de game krijgt wat overblijft en moet daar zelf in passen. Er wordt nooit gescrold.
@@ -144,5 +154,35 @@ h1 {
     order: 2;
     justify-content: center;
     margin: 0;
+  }
+}
+
+// Na de regels voor schermvullend, want die gelden ook hier.
+@media (min-width: 75rem) {
+  .stage__log {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: calc(100% + 1rem);
+    display: flex;
+    inline-size: 17rem;
+    block-size: 100%;
+    min-block-size: 24rem;
+  }
+
+  :host(.fill) {
+    flex-direction: row;
+    gap: 1rem;
+    justify-content: center;
+
+    .stage {
+      margin-inline: 0;
+    }
+
+    .stage__log {
+      position: static;
+      flex: none;
+      block-size: auto;
+      min-block-size: 0;
+    }
   }
 }

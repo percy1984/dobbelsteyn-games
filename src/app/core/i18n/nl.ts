@@ -218,6 +218,8 @@ export const NL = {
   'game.31-en.setting.dirtyLaundry.off': 'Uit',
   'game.31-en.setting.dirtyLaundry.classic': 'Klassiek (7, 8 en 9 in de pot)',
   'game.31-en.setting.dirtyLaundry.broad': 'Breed (geen kaart van 10 punten of meer)',
+  'log.title': 'Log',
+  'log.empty': 'Nog geen meldingen.',
   'settings.title': 'Instellingen',
   'settings.readonly': 'Alleen de maker of een beheerder kan de instellingen wijzigen.',
   'seat.team': 'Team {team}',
@@ -451,6 +453,7 @@ export const NL = {
     'De {card} van {name} is lager dan alle rijen. {name} kiest een rij.',
   'game.zesde-kaart.confirmRow':
     'Rij {row} kost {points} strafpunten. Tik nog een keer om te pakken.',
+  'game.zesde-kaart.placed': '{name} legt {card} in rij {row}.',
   'game.zesde-kaart.took.you': 'Jij pakt rij {row}: {points} strafpunten.',
   'game.zesde-kaart.took.other': '{name} pakt rij {row}: {points} strafpunten.',
   'game.zesde-kaart.roundDone': 'Stand na ronde {round}',
@@ -762,7 +765,7 @@ export const NL = {
   'game.canasta.score.hand': 'Kaarten in de hand',
   'game.canasta.score.round': 'Deze ronde',
   'game.canasta.score.total': 'Totaal',
-  'game.canasta.cardsInHand': '{count} kaarten in de hand',
+  'cards.inHand': '{count} kaarten in de hand',
   'game.canasta.total': '{total}',
   'game.canasta.totalRed': '{total} (rood +{red})',
   'game.canasta.melds': 'Combinaties',
@@ -773,9 +776,7 @@ export const NL = {
   'game.canasta.pileCount': 'stapel: {count}',
   'game.canasta.pileBlocked': 'stapel: {count}, {blocked} vast',
   'game.canasta.hand': 'Jouw hand',
-  'game.canasta.pile': '{name}, aantal: {count}',
-  'game.canasta.pile.selected': '{name}, {selected} van {count} gekozen',
-  'game.canasta.redThree': 'rode drie',
+  'game.canasta.three': 'drie',
   'game.canasta.blackThree': 'zwarte drie',
   'game.canasta.meld.open': '{name}: kaarten {count}, wild {wild}',
   'game.canasta.meld.staged': '{name}: klaargelegd, kaarten {count}, wild {wild}',
@@ -796,11 +797,13 @@ export const NL = {
   'game.canasta.meta': 'Tot {target}',
   'game.canasta.minimum': 'eerste combinaties: {points} van {minimum} punten',
   'game.canasta.frozen': 'stapel vast: twee echte kaarten nodig',
+  'game.canasta.shuffled': 'geschud: stapel dicht, drieën zijn gewone kaarten',
   'game.canasta.last': 'laatste beurt',
   'game.canasta.asksYou': '{name} vraagt: mag ik uitgaan?',
   'game.canasta.answer.yes': 'Je partner zegt ja. Ga uit als je kunt.',
   'game.canasta.answer.no': 'Je partner zegt nee. Je kunt deze beurt niet uit.',
   'game.canasta.turn.draw': 'Jouw beurt. Pak 2 kaarten; de stapel kun je nu niet gebruiken.',
+  'game.canasta.turn.shuffled': 'Jouw beurt. Pak 2 kaarten van de stok.',
   'game.canasta.turn.take': 'Jouw beurt. Pak 2 kaarten of de stapel.',
   'game.canasta.turn.takeMore':
     'Pak 2 kaarten. Voor de stapel moet je eerst meer combinaties klaarleggen.',
@@ -816,7 +819,8 @@ export const NL = {
   'game.canasta.refused.blackThrees': 'Zwarte drieën leg je alleen neer als je meteen uitgaat.',
   'game.canasta.event.starts': '{name} begint.',
   'game.canasta.event.starts.you': 'Jij begint.',
-  'game.canasta.event.reshuffled': 'De stok was leeg. De stapel is geschud.',
+  'game.canasta.event.reshuffled':
+    'De stok was leeg. De stapel is geschud: drieën zijn nu gewone kaarten en de stapel is dicht.',
   'game.canasta.event.drew': '{name} pakt {count} kaarten.',
   'game.canasta.event.drew.you': 'Je pakt {count} kaarten.',
   'game.canasta.event.drewOne': '{name} pakt een kaart.',
@@ -849,7 +853,9 @@ export const NL = {
   'game.canasta.help.pile':
     'De stapel pak je alleen als je de bovenste kaart meteen kunt neerleggen. Heb je nog niets liggen of zit er een wilde kaart in, dan heb je er twee echte kaarten uit je hand bij nodig. Een zwarte drie of een wilde kaart bovenop houdt de stapel een beurt dicht.',
   'game.canasta.help.red':
-    'Een rode drie levert 100 punten en twee extra kaarten op; de vierde van je partij 500 punten. Je gooit die beurt niets meer weg. Alles wat eronder ligt zit vast tot de stapel geschud wordt.',
+    'Een rode drie levert 100 punten en twee extra kaarten op; de vierde van je partij 500 punten. Je gooit die beurt niets meer weg. Alles wat eronder ligt zit vast.',
+  'game.canasta.help.shuffled':
+    'Is de stok leeg, dan wordt de stapel geschud als nieuwe stok. Daarna kun je de stapel die ronde niet meer pakken: je pakt altijd twee kaarten van de stok. Rode en zwarte drieën zijn dan gewone kaarten van 5 punten, net als een vier.',
   'game.canasta.help.out':
     'Uitgaan kan met minstens een canasta, en alleen door je laatste kaart weg te gooien. Dat levert 100 punten op, of 200 als je nog niets had neergelegd.',
   'game.canasta.help.score':
