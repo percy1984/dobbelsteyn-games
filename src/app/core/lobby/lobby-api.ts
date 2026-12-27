@@ -104,6 +104,15 @@ export class LobbyApi {
     return this.api.post<LobbyView>(`lobbies/${code}/rematch`, {}, this.sessions.get(code)?.token);
   }
 
+  /** Wisselt twee plaatsen, bijvoorbeeld om teams te maken (maker of beheerder). */
+  swapSeats(code: string, seatNo: number, otherSeatNo: number): Promise<LobbyView> {
+    return this.api.post<LobbyView>(
+      `lobbies/${code}/swap`,
+      { seatNo, otherSeatNo },
+      this.sessions.get(code)?.token,
+    );
+  }
+
   /** Zet een bot op de eerste vrije plaats (maker of beheerder). Niveau 1 tot en met 10. */
   addBot(code: string, level: number): Promise<LobbyView> {
     return this.api.post<LobbyView>(

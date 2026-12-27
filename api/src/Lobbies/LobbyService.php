@@ -449,7 +449,41 @@ final class LobbyService
     }
 
     /**
-     * Laadt en vergrendelt de lobby voor een wijziging aan bots: de speler moet beheerder zijn en het
+     * Wisselt twee plaatsen, zodat een beheerder de teams en de speelvolgorde kan kiezen.
+     *
+     * @return array<string, mixed>
+     */
+    public function swapSeats(string $code, ?string $token, int $seatNo, int $otherSeatNo): array
+    {
+        $code = Input::code($code);
+
+        $this->transaction(function () use ($code, $token, $seatNo, $otherSeatNo): void {
+            $lobby = $this->loadForBotChange($code, $token);
+            if ((int) $lobby['ready_check'] === 1) {
+                // Wie ready is, was het met de teams van dat moment.
+                throw new ApiException(409, 'De plaatsen kunnen niet meer gewijzigd worden.', 'cannot_change');
+            }
+            $ids = [];
+            foreach ($this->seats((int) $lobby['id']) as $seat) {
+                $ids[(int) $seat['seat_no']] = (int) $seat['id'];
+            }
+            if ($seatNo === $otherSeatNo || !isset($ids[$seatNo], $ids[$otherSeatNo])) {
+                throw new ApiException(404, 'Deze plaats bestaat niet.', 'seat_not_found');
+            }
+
+            // Een plaatsnummer is uniek binnen de lobby, dus de wissel gaat via een nummer dat niet bestaat.
+            $update = $this->pdo->prepare('UPDATE seats SET seat_no = ? WHERE id = ?');
+            $update->execute([255, $ids[$seatNo]]);
+            $update->execute([$seatNo, $ids[$otherSeatNo]]);
+            $update->execute([$otherSeatNo, $ids[$seatNo]]);
+            $this->touch((int) $lobby['id']);
+        });
+
+        return $this->viewFor($code, $token);
+    }
+
+    /**
+     * Laadt en vergrendelt de lobby voor een wijziging aan bots of plaatsen: de speler moet beheerder zijn en het
      * spel mag nog niet gestart zijn.
      *
      * @return array<string, mixed>

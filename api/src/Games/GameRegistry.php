@@ -35,6 +35,9 @@ final class GameRegistry
             new CourtMail(),
             new BluffPoker(),
             new Maxxen(),
+            new Canasta('1v1'),
+            new Canasta('1v1v1'),
+            new Canasta('2v2'),
         ]);
     }
 

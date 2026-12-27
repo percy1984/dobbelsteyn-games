@@ -1,0 +1,388 @@
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+// De tafel vult het scherm (zie `WIDE_GAMES`) en past erin. Alleen de combinaties scrollen als er heel
+// veel ligt, zodat de knoppen en je hand altijd in beeld blijven.
+:host {
+  display: block;
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+.canasta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  max-width: 44rem;
+  max-block-size: 100%;
+  margin-inline: auto;
+
+  > :not(.sides) {
+    flex: none;
+  }
+
+  &--summary {
+    overflow-y: auto;
+  }
+}
+
+// Rechts blijft een vakje vrij voor de chatknop van het platform (zie GameStage).
+.bar {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 2.75rem;
+}
+
+.bar__help {
+  block-size: 2.75rem;
+  border: 2px solid var(--dg-border);
+  border-radius: 50%;
+  background: var(--dg-surface);
+  color: var(--dg-text);
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 3px solid var(--dg-focus);
+    outline-offset: 2px;
+  }
+}
+
+.sides {
+  display: grid;
+  flex: 0 1 auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.25rem;
+  min-block-size: 0;
+  overflow-y: auto;
+
+  &:focus-visible {
+    outline: 3px solid var(--dg-focus);
+    outline-offset: -3px;
+  }
+}
+
+.side {
+  padding: 0.125rem 0.375rem 0.25rem;
+  border: 1px solid var(--dg-border);
+  border-radius: 0.5rem;
+
+  &--mine {
+    border-width: 2px;
+  }
+}
+
+.side__head {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.side__total {
+  margin-left: auto;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.player {
+  display: inline-flex;
+  min-width: 0;
+  gap: 0.25rem;
+  padding-inline: 0.25rem;
+  border-radius: 0.25rem;
+
+  // Aan de beurt: omkaderd en vet, dus niet alleen kleur.
+  &--turn {
+    box-shadow: inset 0 0 0 2px var(--dg-accent);
+    font-weight: 700;
+  }
+}
+
+.player__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// Een klein kaartje met het aantal kaarten in de hand.
+.player__cards {
+  min-width: 1.25rem;
+  padding-inline: 0.1875rem;
+  border: 1px solid currentcolor;
+  border-radius: 0.1875rem;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.melds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  min-height: 1.5rem;
+  margin: 0.125rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.melds__empty {
+  color: var(--dg-muted);
+  font-size: 0.8125rem;
+}
+
+.meld {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1875rem;
+  min-width: 2.25rem;
+  min-height: 1.5rem;
+  padding: 0 0.3125rem;
+  border: 1px solid #6b6b6b;
+  border-radius: 0.3125rem;
+  background: #ffffff;
+  color: #1c1c1c;
+  font: inherit;
+  font-size: 0.875rem;
+  line-height: 1.2;
+
+  // Canasta: vol gekleurd. Zuiver goud, met wilde kaarten blauw.
+  &--natural {
+    border-color: #6b4e00;
+    background: #ffd34d;
+  }
+
+  &--mixed {
+    border-color: #0d3b66;
+    background: #cfe3f7;
+  }
+
+  &--staged {
+    border-style: dashed;
+    border-width: 2px;
+  }
+
+  &--target {
+    box-shadow: 0 0 0 3px var(--dg-accent);
+    cursor: pointer;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--dg-focus);
+    outline-offset: 2px;
+  }
+}
+
+button.meld {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+}
+
+.meld__wild {
+  color: #a3160d;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.middle {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0.5rem;
+
+  &:focus-visible {
+    outline: 3px solid var(--dg-focus);
+    outline-offset: 2px;
+  }
+}
+
+.stack {
+  display: grid;
+  justify-items: center;
+  max-width: 4.75rem;
+}
+
+.stack__card {
+  position: relative;
+  display: grid;
+  width: 2.75rem;
+  aspect-ratio: 5 / 7;
+  border: 1px dashed var(--dg-border);
+  border-radius: 0.25rem;
+
+  > * {
+    grid-area: 1 / 1;
+  }
+}
+
+// De rode drie ligt dwars: alles eronder zit vast.
+.stack__barrier {
+  transform: rotate(90deg);
+}
+
+.stack__barrier + .stack__top {
+  transform: translateY(0.375rem) scale(0.85);
+}
+
+.stack__count {
+  font-size: 0.75rem;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.talk {
+  display: grid;
+  gap: 0.125rem;
+}
+
+.message {
+  min-height: 2.6em;
+  margin: 0;
+  line-height: 1.3;
+}
+
+.meta {
+  margin: 0;
+  color: var(--dg-muted);
+  font-size: 0.8125rem;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  min-height: 2.75rem;
+
+  .button {
+    flex: 1 1 auto;
+    padding-inline: 0.625rem;
+    font-size: 0.9375rem;
+  }
+}
+
+.button--red {
+  background: #b3261e;
+  color: #ffffff;
+}
+
+.hand {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, var(--card, 3.5rem)));
+  justify-content: center;
+  gap: 0.375rem 0.25rem;
+  padding-top: 0.25rem;
+}
+
+.pile {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 0.25rem;
+  background: none;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35);
+  color: inherit;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+  }
+
+  &:focus-visible {
+    z-index: 1;
+    outline: 3px solid var(--dg-focus);
+    outline-offset: 2px;
+  }
+
+  &--selected {
+    box-shadow: 0 0 0 4px var(--dg-accent);
+  }
+}
+
+.pile__count {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-width: 1.375rem;
+  padding-inline: 0.25rem;
+  border-radius: 0 0.25rem;
+  background: #1c1c1c;
+  color: #ffffff;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+// Genoeg ruimte: grotere kaarten.
+@media (min-width: 48rem) and (min-height: 45rem) {
+  .hand {
+    --card: 5.5rem;
+  }
+
+  .stack__card {
+    width: 4.5rem;
+  }
+
+  .stack {
+    max-width: 7rem;
+  }
+}
+
+// Telefoon op zijn kant: combinaties links, de rest rechts.
+@media (max-height: 30rem) and (min-width: 34rem) {
+  .canasta:not(.canasta--summary) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+    gap: 0.25rem 0.75rem;
+    max-width: none;
+    block-size: 100%;
+
+    > * {
+      grid-column: 2;
+    }
+
+    .sides {
+      grid-row: 1 / -1;
+      grid-column: 1;
+      align-content: start;
+    }
+  }
+
+  .hand {
+    align-content: start;
+  }
+
+  // Alleen de bovenkant van de kaart: daar staan rang en aantal.
+  .pile {
+    block-size: 2.875rem;
+    overflow: hidden;
+  }
+
+  .actions .button {
+    padding-inline: 0.5rem;
+    font-size: 0.875rem;
+  }
+
+  .message {
+    font-size: 0.875rem;
+    line-height: 1.2;
+  }
+}

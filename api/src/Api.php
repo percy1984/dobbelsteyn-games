@@ -52,6 +52,7 @@ final class Api
         $router->add('POST', '/lobbies/{code}/start', $api->startGame(...));
         $router->add('POST', '/lobbies/{code}/move', $api->move(...));
         $router->add('POST', '/lobbies/{code}/rematch', $api->rematch(...));
+        $router->add('POST', '/lobbies/{code}/swap', $api->swapSeats(...));
         $router->add('POST', '/lobbies/{code}/bots', $api->addBot(...));
         $router->add('POST', '/lobbies/{code}/bots/level', $api->setBotLevel(...));
         $router->add('POST', '/lobbies/{code}/bots/remove', $api->removeBot(...));
@@ -183,6 +184,17 @@ final class Api
             $params['code'],
             $request->seatToken(),
             is_int($request->body['seatNo'] ?? null) ? $request->body['seatNo'] : -1,
+        ));
+    }
+
+    /** @param array<string, string> $params */
+    private function swapSeats(array $params, Request $request): Response
+    {
+        return Response::json($this->lobbies()->swapSeats(
+            $params['code'],
+            $request->seatToken(),
+            is_int($request->body['seatNo'] ?? null) ? $request->body['seatNo'] : -1,
+            is_int($request->body['otherSeatNo'] ?? null) ? $request->body['otherSeatNo'] : -1,
         ));
     }
 

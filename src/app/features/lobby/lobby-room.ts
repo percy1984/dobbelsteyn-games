@@ -1,5 +1,5 @@
 import { Component, computed, inject, input, output, signal } from '@angular/core';
-import { GAME_PREFERENCES } from '../../games/game-components';
+import { GAME_PREFERENCES, TEAM_GAMES } from '../../games/game-components';
 import { Modal } from '../../shared/modal/modal';
 import { I18n } from '../../core/i18n/i18n';
 import { LobbyApi } from '../../core/lobby/lobby-api';
@@ -71,6 +71,9 @@ const BOT_LEVELS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
         @for (seat of lobby().seats; track seat.seatNo) {
           <li class="seat">
             <span class="seat__name">{{ seat.name }}</span>
+            @if (teams()) {
+              <span class="badge">{{ i18n.t('seat.team', { team: $index % 2 ? 'B' : 'A' }) }}</span>
+            }
             @if (seat.seatNo === lobby().me?.seatNo) {
               <span class="badge">{{ i18n.t('lobby.you') }}</span>
             }
@@ -126,9 +129,22 @@ const BOT_LEVELS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
                 {{ i18n.t(seat.isPromoted ? 'seat.demote' : 'seat.promote') }}
               </button>
             }
+            @if (teams() && lobby().me?.canManage && waiting() && !lobby().readyCheck && !$last) {
+              <button
+                class="button button--small button--secondary"
+                type="button"
+                [attr.aria-label]="i18n.t('seat.down.label', { name: seat.name })"
+                (click)="moveDown($index)"
+              >
+                {{ i18n.t('seat.down') }}
+              </button>
+            }
           </li>
         }
       </ul>
+      @if (teams()) {
+        <p class="hint">{{ i18n.t('seat.team.hint') }}</p>
+      }
 
       @if (canAddBot()) {
         <div class="add-bot">
@@ -251,6 +267,9 @@ export class LobbyRoom {
     return this.lobby().seats.some((seat) => seat.seatNo === me && seat.isReady);
   });
 
+  /** Speelt deze game in teams (zie `TEAM_GAMES`)? */
+  protected readonly teams = computed(() => TEAM_GAMES.has(this.lobby().game));
+
   /** Voor wie de popup van de ready-check heeft weggeklikt. */
   protected ready(): Promise<void> {
     return this.run(() => this.lobbyApi.setReady(this.lobby().code, true));
@@ -282,6 +301,14 @@ export class LobbyRoom {
 
   protected changeLevel(seat: SeatView, level: string): Promise<void> {
     return this.run(() => this.lobbyApi.setBotLevel(this.lobby().code, seat.seatNo, +level));
+  }
+
+  /** Wisselt een speler met de volgende in de lijst; zo is elke verdeling in teams te maken. */
+  protected moveDown(index: number): Promise<void> {
+    const seats = this.lobby().seats;
+    return this.run(() =>
+      this.lobbyApi.swapSeats(this.lobby().code, seats[index].seatNo, seats[index + 1].seatNo),
+    );
   }
 
   protected removeBot(seat: SeatView): Promise<void> {
