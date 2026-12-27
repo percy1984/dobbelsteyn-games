@@ -57,8 +57,8 @@ export interface CanastaView {
   readonly stock: number;
   readonly pile: {
     readonly top: string | null;
-    /** De kaarten die van de stapel te pakken zijn, de bovenste achteraan. */
-    readonly reachable: readonly string[];
+    /** Hoeveel kaarten er van de stapel te pakken zijn. */
+    readonly reachable: number;
     readonly blocked: number;
     /** De rode drie waar alles onder vast ligt. */
     readonly barrier: string | null;
@@ -79,7 +79,8 @@ interface Table {
   readonly round: number;
   readonly seat: number | null;
   readonly stock: number;
-  readonly reachable: readonly string[];
+  readonly top: string | null;
+  readonly reachable: number;
   readonly blocked: number;
   readonly barrier: string | null;
   readonly players: readonly PlayerView[];
@@ -181,7 +182,7 @@ const EVENT_MS: Readonly<Record<string, number>> = {
                         >
                           <span class="sr-only">{{ meld.label }}</span>
                           <strong aria-hidden="true">{{ meld.short }}</strong
-                          ><span aria-hidden="true">{{ meld.count }}</span>
+                          ><span aria-hidden="true">×{{ meld.count }}</span>
                           @if (meld.wild) {
                             <span class="meld__wild" aria-hidden="true">+{{ meld.wild }}</span>
                           }
@@ -190,7 +191,7 @@ const EVENT_MS: Readonly<Record<string, number>> = {
                         <span class="meld meld--{{ meld.kind }}">
                           <span class="sr-only">{{ meld.label }}</span>
                           <strong aria-hidden="true">{{ meld.short }}</strong
-                          ><span aria-hidden="true">{{ meld.count }}</span>
+                          ><span aria-hidden="true">×{{ meld.count }}</span>
                           @if (meld.wild) {
                             <span class="meld__wild" aria-hidden="true">+{{ meld.wild }}</span>
                           }
@@ -260,7 +261,7 @@ const EVENT_MS: Readonly<Record<string, number>> = {
                       [disabled]="!take.allowed"
                       (click)="takePile()"
                     >
-                      {{ i18n.t('game.canasta.take', { count: state.pile.reachable.length }) }}
+                      {{ i18n.t('game.canasta.take', { count: state.pile.reachable }) }}
                     </button>
                   }
                 }
@@ -325,7 +326,12 @@ const EVENT_MS: Readonly<Record<string, number>> = {
             }
           </div>
 
-          <div class="hand" role="group" [attr.aria-label]="i18n.t('game.canasta.hand')">
+          <div
+            class="hand"
+            role="group"
+            [attr.aria-label]="i18n.t('game.canasta.hand')"
+            [style.--columns]="columns()"
+          >
             @for (pile of piles(); track pile.key) {
               <button
                 type="button"
@@ -388,7 +394,8 @@ export class Canasta {
       round: state?.round ?? 0,
       seat: state?.turnSeat ?? null,
       stock: state?.stock ?? 0,
-      reachable: state?.pile.reachable ?? [],
+      top: state?.pile.top ?? null,
+      reachable: state?.pile.reachable ?? 0,
       blocked: state?.pile.blocked ?? 0,
       barrier: state?.pile.barrier ?? null,
       players: state?.players ?? [],
@@ -461,19 +468,28 @@ export class Canasta {
   protected readonly take = computed(() => {
     const state = this.state();
     const cards = state?.takeOptions[0];
-    const top = state?.pile.reachable.at(-1);
+    const top = state?.pile.top;
     if (!state || state.phase !== 'draw' || !cards || !top) {
       return null;
     }
     const points = valueOf([top, ...cards, ...this.stagedCards()]);
-    const drawn = Math.max(state.pile.reachable.length - 1, 1);
+    const base = [top, ...cards];
+    // De rest van de stapel; bij een stapel van een kaart nog een van de stok, als die er is.
+    const drawn = state.pile.reachable - 1 || Math.min(1, state.stock + state.pile.blocked);
     const left = state.hand.length - cards.length - this.stagedCards().length + drawn;
+    const melds = mergeGroups(this.side()?.melds ?? [], [
+      { rank: top[1], cards: base },
+      ...this.staged(),
+    ]);
+    const enoughPoints = this.opened() || points >= (this.side()?.minimum ?? 0);
+    const enoughCards = left >= 2 || (left === 1 && this.mayGoOut(melds));
     return {
       cards,
       rank: top[1],
-      base: [top, ...cards],
+      base,
       points,
-      allowed: (this.opened() || points >= (this.side()?.minimum ?? 0)) && left >= 2,
+      enoughPoints,
+      allowed: enoughPoints && enoughCards,
     };
   });
 
@@ -510,6 +526,9 @@ export class Canasta {
     });
   });
 
+  /** De hand past altijd in twee rijen. */
+  protected readonly columns = computed(() => Math.max(7, Math.ceil(this.piles().length / 2)));
+
   private readonly chosen = computed(() =>
     this.piles().flatMap(({ cards, selected }) => cards.slice(0, selected)),
   );
@@ -521,6 +540,11 @@ export class Canasta {
     const ranks = [...new Set(chosen.filter((card) => !isWild(card)).map((card) => card[1]))];
     if (chosen.length === 0) {
       return { groups: [], refusal: null };
+    }
+    const take = this.take();
+    if (ranks.length === 0 && take) {
+      // Een wilde kaart bij de combinatie die met de bovenste kaart van de stapel ontstaat.
+      ranks.push(take.rank);
     }
     if (ranks.length === 0) {
       return { groups: [], refusal: 'wildOnly' };
@@ -552,61 +576,74 @@ export class Canasta {
   protected readonly sides = computed(() => {
     const table = this.table();
     const wild = this.chosen();
-    return table.sides
-      .map((side, index) => {
-        const mine = index === this.mySide();
-        const players = table.players
-          .filter((player) => player.side === index)
-          .map((player) => ({
-            ...player,
-            name: this.nameOf(player.seat),
-            turn: player.seat === table.seat,
-          }));
-        const staged = mine ? this.staged() : [];
-        const melds = mergeGroups(side.melds, staged).map(({ rank, cards }) => {
-          const kind = canastaKind(cards);
+    return (
+      table.sides
+        .map((side, index) => {
+          const mine = index === this.mySide();
+          const players = table.players
+            .filter((player) => player.side === index)
+            .map((player) => ({
+              ...player,
+              name: this.nameOf(player.seat),
+              turn: player.seat === table.seat,
+            }));
+          const take = this.take();
+          const staged = (mine ? this.staged() : []).map((group) =>
+            group.rank === take?.rank
+              ? { rank: group.rank, cards: [...take.base, ...group.cards] }
+              : group,
+          );
+          const melds = mergeGroups(side.melds, staged).map(({ rank, cards }) => {
+            const kind = canastaKind(cards);
+            return {
+              rank,
+              short: rankLabel(rank as Rank, this.prefs.letters()),
+              count: cards.length,
+              wild: wildCount(cards),
+              kind: kind ?? 'open',
+              staged: staged.some((group) => group.rank === rank),
+              target:
+                mine &&
+                this.canChoose() &&
+                wild.length > 0 &&
+                wild.every((card) => isWild(card) || card[1] === rank) &&
+                this.refusalFor([{ rank, cards: wild }]) === null,
+              label: this.i18n.t(
+                staged.some((group) => group.rank === rank)
+                  ? 'game.canasta.meld.staged'
+                  : kind === 'natural'
+                    ? 'game.canasta.meld.natural'
+                    : kind === 'mixed'
+                      ? 'game.canasta.meld.mixed'
+                      : 'game.canasta.meld.open',
+                { name: this.pileName(rank), count: cards.length, wild: wildCount(cards) },
+              ),
+            };
+          });
           return {
-            rank,
-            short: rankLabel(rank as Rank, this.prefs.letters()),
-            count: cards.length,
-            wild: wildCount(cards),
-            kind: kind ?? 'open',
-            staged: staged.some((group) => group.rank === rank),
-            target:
-              mine &&
-              this.canChoose() &&
-              wild.length > 0 &&
-              wild.every((card) => isWild(card) || card[1] === rank) &&
-              this.refusalFor([{ rank, cards: wild }]) === null,
-            label: this.i18n.t(
-              kind === 'natural'
-                ? 'game.canasta.meld.natural'
-                : kind === 'mixed'
-                  ? 'game.canasta.meld.mixed'
-                  : 'game.canasta.meld.open',
-              { name: this.pileName(rank), count: cards.length, wild: wildCount(cards) },
-            ),
+            index,
+            mine,
+            players,
+            melds,
+            total: side.total,
+            redPoints: side.redPoints,
+            label: players.map((player) => player.name).join(' + '),
           };
-        });
-        return {
-          index,
-          mine,
-          players,
-          melds,
-          total: side.total,
-          redPoints: side.redPoints,
-          label: players.map((player) => player.name).join(' + '),
-        };
-      })
-      .sort((a, b) => Number(a.mine) - Number(b.mine));
+        })
+        // Jouw combinaties bovenaan: die moet je kunnen aantikken, ook als het vak scrolt.
+        .sort((a, b) => Number(b.mine) - Number(a.mine))
+    );
   });
 
-  protected readonly topCard = computed(() => this.table().reachable.at(-1) ?? null);
+  protected readonly topCard = computed(() => {
+    const { top, reachable } = this.table();
+    return reachable > 0 ? top : null;
+  });
 
   protected readonly pileText = computed(() => {
     const { reachable, blocked } = this.table();
     return this.i18n.t(blocked ? 'game.canasta.pileBlocked' : 'game.canasta.pileCount', {
-      count: reachable.length,
+      count: reachable,
       blocked,
     });
   });
@@ -658,7 +695,9 @@ export class Canasta {
           ? 'game.canasta.turn.draw'
           : take.allowed
             ? 'game.canasta.turn.take'
-            : 'game.canasta.turn.takeMore',
+            : take.enoughPoints
+              ? 'game.canasta.refused.keepTwo'
+              : 'game.canasta.turn.takeMore',
       );
     }
     if (state.answer !== null) {
@@ -853,7 +892,8 @@ export class Canasta {
           round: event['round'] as number,
           seat: starter,
           stock: 108 - table.players.length * 13 - pile.length,
-          reachable: pile.slice(barrier + 1),
+          top: pile.at(-1) ?? null,
+          reachable: pile.length - barrier - 1,
           blocked: barrier + 1,
           barrier: pile[barrier] ?? null,
           players: table.players.map((player) => ({ ...player, cards: 13 })),
@@ -865,10 +905,11 @@ export class Canasta {
       case 'reshuffled':
         // Alleen rode drieën van deze beurt blijven liggen.
         update((table) => {
-          const kept = Math.max(table.blocked + table.reachable.length - count, 0);
+          const kept = Math.max(table.blocked + table.reachable - count, 0);
           return {
-            stock: count,
-            reachable: [],
+            // Wat er nog lag wordt ook gepakt en gaat er zo meteen in `drew` af.
+            stock: table.stock + count,
+            reachable: 0,
             blocked: kept,
             barrier: kept ? table.barrier : null,
           };
@@ -884,7 +925,7 @@ export class Canasta {
         tell(count === 1 ? 'drewOne' : 'drew', { count });
         break;
       case 'tookPile':
-        update((table) => ({ seat, reachable: [], players: cards(table, count) }));
+        update((table) => ({ seat, reachable: 0, players: cards(table, count) }));
         tell(count === 1 ? 'tookPileOne' : 'tookPile', { count });
         break;
       case 'melded': {
@@ -906,8 +947,8 @@ export class Canasta {
         update((table) => ({
           seat,
           players: cards(table, -1),
-          blocked: table.blocked + table.reachable.length + 1,
-          reachable: [],
+          blocked: table.blocked + table.reachable + 1,
+          reachable: 0,
           barrier: event['card'] as string,
           sides: sides(table, (side) => ({ redPoints: side.redPoints + points })),
         }));
@@ -919,7 +960,8 @@ export class Canasta {
         update((table) => ({
           seat,
           players: cards(table, -1),
-          reachable: [...table.reachable, card],
+          top: card,
+          reachable: table.reachable + 1,
         }));
         tell('discarded', { card: cardLabel(this.i18n, card) });
         break;

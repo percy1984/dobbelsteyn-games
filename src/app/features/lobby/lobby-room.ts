@@ -129,7 +129,7 @@ const BOT_LEVELS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
                 {{ i18n.t(seat.isPromoted ? 'seat.demote' : 'seat.promote') }}
               </button>
             }
-            @if (teams() && lobby().me?.canManage && waiting() && !$last) {
+            @if (teams() && lobby().me?.canManage && waiting() && !lobby().readyCheck && !$last) {
               <button
                 class="button button--small button--secondary"
                 type="button"

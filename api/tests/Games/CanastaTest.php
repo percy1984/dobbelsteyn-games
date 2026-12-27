@@ -213,6 +213,9 @@ final class CanastaTest extends GameContractTestCase
         $this->assertRefused($state, ['type' => 'takePile', 'cards' => ['SK', 'HK']], '60');
         $step = $this->step($state, ['type' => 'takePile', 'cards' => ['SK', 'HK'], 'groups' => [$this->group('Q', 'SQ', 'HQ', 'DQ')]]);
         $this->assertSame(['K', 'Q'], array_keys($step->state['melds'][0]));
+        // Zwarte drieën tellen niet mee: die leg je alleen neer als je uitgaat.
+        $threes = [...$state, 'hands' => [['SK', 'HK', 'S3', 'S3', 'C3', 'S9', 'H9'], ['S9']], 'totals' => [-5, 0]];
+        $this->assertRefused($threes, ['type' => 'takePile', 'cards' => ['SK', 'HK'], 'groups' => [$this->group('3', 'S3', 'S3', 'C3')]], 'uitgaat');
         // Extra kaarten van dezelfde rang horen bij de combinatie met de bovenste kaart.
         $wild = [...$state, 'hands' => [['SK', 'HK', 'XX', 'S6', 'H7'], ['S9']]];
         $step = $this->step($wild, ['type' => 'takePile', 'cards' => ['SK', 'HK'], 'groups' => [$this->group('K', 'XX')]]);
@@ -247,6 +250,20 @@ final class CanastaTest extends GameContractTestCase
         $this->assertSame(['tookPile', 'melded', 'drew'], $this->types($step));
     }
 
+    public function testTakingThePileMayLeaveOneCardWithACanasta(): void
+    {
+        $state = $this->state(['phase' => 'draw', 'pile' => ['CK'], 'hands' => [['SK', 'HK'], ['S9']], 'stock' => ['DT'], 'melds' => [['4' => $this->canasta()], []]]);
+        $step = $this->step($state, ['type' => 'takePile', 'cards' => ['SK', 'HK']]);
+        $this->assertSame(['DT'], $step->state['hands'][0]);
+        $this->assertRefused([...$state, 'stock' => []], ['type' => 'takePile', 'cards' => ['SK', 'HK']]);
+    }
+
+    public function testGoingOutInTheLastTurnStillScores(): void
+    {
+        $state = $this->state(['hands' => [['S6'], ['S9']], 'last' => true, 'melds' => [['4' => $this->canasta()], []], 'melded' => [true, false]]);
+        $this->assertSame(100, $this->step($state, ['type' => 'discard', 'card' => 'S6'])->events[1]['scores'][0]['out']);
+    }
+
     public function testThreesAndWildCardsOnTopBlockThePile(): void
     {
         $base = ['phase' => 'draw', 'hands' => [['SA', 'HA', 'S3', 'C3', 'S2', 'H2'], ['S9']]];
@@ -279,7 +296,7 @@ final class CanastaTest extends GameContractTestCase
         $this->assertSame([], $empty->state['pile']);
 
         $view = (new Canasta('1v1'))->view($state, 0);
-        $this->assertSame(['CA', ['S7', 'CA'], 4, 'D3', true], [$view['pile']['top'], $view['pile']['reachable'], $view['pile']['blocked'], $view['pile']['barrier'], $view['pile']['frozen']]);
+        $this->assertSame(['CA', 2, 4, 'D3', true], [$view['pile']['top'], $view['pile']['reachable'], $view['pile']['blocked'], $view['pile']['barrier'], $view['pile']['frozen']]);
     }
 
     public function testRedThreeScoresAndDrawsTwo(): void

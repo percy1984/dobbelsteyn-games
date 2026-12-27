@@ -37,7 +37,7 @@ function view(overrides: Partial<CanastaView> = {}): CanastaView {
     settings: { target: '5000' },
     turnSeat: 0,
     stock: 80,
-    pile: { top: 'C9', reachable: ['S8', 'C9'], blocked: 0, barrier: null, frozen: false },
+    pile: { top: 'C9', reachable: 2, blocked: 0, barrier: null, frozen: false },
     players: [
       { seat: 0, side: 0, cards: 6 },
       { seat: 1, side: 1, cards: 13 },
@@ -264,6 +264,44 @@ describe('Canasta', () => {
     });
   });
 
+  it('legt een wilde kaart klaar bij de combinatie met de bovenste kaart', async () => {
+    const { tap, press, submit, all, button } = await render(
+      view({ phase: 'draw', hand: ['S5', 'S6', 'S9', 'H9', 'XX'], takeOptions: [['S9', 'H9']] }),
+    );
+    await tap('joker');
+    await press('Klaarleggen');
+    expect(name(all('.side--mine .meld')[0])).toBe('9: klaargelegd, kaarten 4, wild 1');
+    expect(button('Pak de stapel (2)')!.disabled).toBe(false);
+    await press('Pak de stapel (2)');
+    expect(submit).toHaveBeenCalledWith({
+      type: 'takePile',
+      cards: ['S9', 'H9'],
+      groups: [{ rank: '9', cards: ['XX'] }],
+    });
+  });
+
+  it('pakt de stapel met een kaart over alleen als uitgaan dan kan', async () => {
+    const canasta = { rank: '4', cards: ['S4', 'H4', 'D4', 'C4', 'S4', 'H4', 'D4'] };
+    const state = (melds: { rank: string; cards: string[] }[], stock = 5) =>
+      view({
+        phase: 'draw',
+        hand: ['S9', 'H9'],
+        takeOptions: [['S9', 'H9']],
+        stock,
+        pile: { top: 'C9', reachable: 1, blocked: 0, barrier: null, frozen: false },
+        sides: [side({ melds }), side()],
+      });
+    const { button, set, fixture, message } = await render(state([canasta]));
+    expect(button('Pak de stapel (1)')!.disabled).toBe(false);
+    set('view', state([KINGS]));
+    await fixture.whenStable();
+    expect(button('Pak de stapel (1)')!.disabled).toBe(true);
+    expect(message()).toContain('Houd twee kaarten over');
+    set('view', state([canasta], 0));
+    await fixture.whenStable();
+    expect(button('Pak de stapel (1)')!.disabled).toBe(true);
+  });
+
   it('laat de partner antwoorden', async () => {
     const state = view({
       variant: '2v2',
@@ -281,7 +319,7 @@ describe('Canasta', () => {
   it('toont de rode drie als barrière met wat eronder vastligt', async () => {
     const { el, all } = await render(
       view({
-        pile: { top: 'C9', reachable: ['C9'], blocked: 4, barrier: 'D3', frozen: false },
+        pile: { top: 'C9', reachable: 1, blocked: 4, barrier: 'D3', frozen: false },
       }),
     );
     expect(el.querySelector('.stack__barrier')).not.toBeNull();

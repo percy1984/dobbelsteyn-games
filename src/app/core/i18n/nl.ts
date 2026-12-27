@@ -777,6 +777,7 @@ export const NL = {
   'game.canasta.redThree': 'rode drie',
   'game.canasta.blackThree': 'zwarte drie',
   'game.canasta.meld.open': '{name}: kaarten {count}, wild {wild}',
+  'game.canasta.meld.staged': '{name}: klaargelegd, kaarten {count}, wild {wild}',
   'game.canasta.meld.natural': '{name}: zuivere canasta, kaarten {count}',
   'game.canasta.meld.mixed': '{name}: gemengde canasta, kaarten {count}, wild {wild}',
   'game.canasta.draw': 'Pak 2 kaarten',

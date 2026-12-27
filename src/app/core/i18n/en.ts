@@ -771,6 +771,7 @@ export const EN = {
   'game.canasta.redThree': 'red three',
   'game.canasta.blackThree': 'black three',
   'game.canasta.meld.open': '{name}: cards {count}, wild {wild}',
+  'game.canasta.meld.staged': '{name}: set aside, cards {count}, wild {wild}',
   'game.canasta.meld.natural': '{name}: natural canasta, cards {count}',
   'game.canasta.meld.mixed': '{name}: mixed canasta, cards {count}, wild {wild}',
   'game.canasta.draw': 'Draw 2 cards',

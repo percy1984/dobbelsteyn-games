@@ -459,6 +459,10 @@ final class LobbyService
 
         $this->transaction(function () use ($code, $token, $seatNo, $otherSeatNo): void {
             $lobby = $this->loadForBotChange($code, $token);
+            if ((int) $lobby['ready_check'] === 1) {
+                // Wie ready is, was het met de teams van dat moment.
+                throw new ApiException(409, 'De plaatsen kunnen niet meer gewijzigd worden.', 'cannot_change');
+            }
             $ids = [];
             foreach ($this->seats((int) $lobby['id']) as $seat) {
                 $ids[(int) $seat['seat_no']] = (int) $seat['id'];

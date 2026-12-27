@@ -335,6 +335,9 @@ final class Canasta implements EventedGame
         $top = $reach[count($reach) - 1];
         $groups = [['rank' => $top[1], 'cards' => [$top, ...$cards]]];
         foreach ($this->groupList($move['groups'] ?? []) as $group) {
+            if ($group['rank'] === CanastaRules::BLACK_THREE) {
+                throw new InvalidMove('Zwarte drieën mag je alleen neerleggen als je daarna uitgaat.');
+            }
             if ($group['rank'] === $top[1]) {
                 $groups[0]['cards'] = [...$groups[0]['cards'], ...$group['cards']];
             } else {
@@ -720,7 +723,7 @@ final class Canasta implements EventedGame
             'stock' => count($state['stock']),
             'pile' => [
                 'top' => $state['pile'] === [] ? null : $state['pile'][count($state['pile']) - 1],
-                'reachable' => $reach,
+                'reachable' => count($reach),
                 'blocked' => $blocked,
                 'barrier' => $blocked === 0 ? null : $state['pile'][$blocked - 1],
                 'frozen' => $side !== null && $reach !== [] && self::isFrozen($state, $side),

@@ -20,7 +20,7 @@ Een rode drie is een gewone kaart in je hand. Speel je hem, dan ligt hij op de s
 
 ### Lege stok
 
-Moet iemand pakken en is de stok leeg, dan wordt de hele stapel geschud, ook wat onder een rode drie lag. De rode drieën van de lopende beurt blijven liggen. Zijn er dan nog te weinig kaarten, dan is dit de laatste beurt van de ronde en krijgt niemand de bonus voor uitgaan. Zonder die regel zouden rode drieën aan het eind eindeloos rond kunnen gaan.
+Moet iemand pakken en is de stok leeg, dan wordt de hele stapel geschud, ook wat onder een rode drie lag. De rode drieën van de lopende beurt blijven liggen. Zijn er dan nog te weinig kaarten, dan is dit de laatste beurt van de ronde. Alleen wie in die beurt zelf uitgaat krijgt de bonus daarvoor. Zonder die regel zouden rode drieën aan het eind eindeloos rond kunnen gaan.
 
 | Instelling | Keuzes | Standaard |
 | --- | --- | --- |

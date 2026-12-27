@@ -512,6 +512,18 @@ final class LobbyServiceTest extends DbTestCase
         $this->assertApiError(404, fn () => $this->lobbies->swapSeats($code, $token, 1, 1));
     }
 
+    public function testSeatsCannotBeSwappedDuringTheReadyCheck(): void
+    {
+        $created = $this->lobbies->create('canasta-1v1', 'Percy', false, null);
+        [$code, $token] = [$created['lobby']['code'], $created['token']];
+        $this->lobbies->join($code, 'Anna', null);
+        $this->lobbies->start($code, $token);
+        $this->assertApiError(409, fn () => $this->lobbies->swapSeats($code, $token, 0, 1));
+
+        $this->lobbies->cancelReadyCheck($code, $token);
+        $this->assertSame(['Anna', 'Percy'], array_column($this->lobbies->swapSeats($code, $token, 0, 1)['seats'], 'name'));
+    }
+
     public function testSeatsCannotBeSwappedAfterTheStart(): void
     {
         $created = $this->lobbies->create('canasta-1v1', 'Percy', false, null);
