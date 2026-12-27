@@ -14,6 +14,7 @@ import { I18n } from '../../core/i18n/i18n';
 import { TranslationKey } from '../../core/i18n/nl';
 import { GameEvent, GameResult, SeatView } from '../../core/lobby/lobby.models';
 import { Modal } from '../../shared/modal/modal';
+import { ScoreTable } from '../shared/score-table';
 import { TablePlayback } from '../shared/table-playback';
 import {
   Building,
@@ -27,7 +28,6 @@ import {
 } from './city-cards';
 import { CityEmblem } from './city-emblem';
 import { CityPlayer } from './city-player';
-import { CityScores } from './city-scores';
 
 /** Wat er te zien is. Tijdens het afspelen loopt de view daarop voor. */
 interface Table {
@@ -77,7 +77,7 @@ const EVENT_MS: Readonly<Record<string, number>> = {
 /** De tafel van Stad en Kroon: de rollen, alle steden, en wat je in je beurt kunt doen. */
 @Component({
   selector: 'dg-stad-en-kroon',
-  imports: [CityEmblem, CityPlayer, CityScores, Modal],
+  imports: [CityEmblem, CityPlayer, Modal, ScoreTable],
   styleUrl: './stad-en-kroon.scss',
   template: `
     @if (state(); as state) {
@@ -145,8 +145,13 @@ const EVENT_MS: Readonly<Record<string, number>> = {
           </div>
           <p class="sr-only" aria-live="polite">{{ news() }}</p>
 
-          @if (over() && state.result) {
-            <dg-city-scores [scores]="state.result.scores" [seats]="seats()" />
+          @if (scores(); as scores) {
+            <dg-score-table
+              [caption]="text('scores')"
+              [columns]="scores.columns"
+              [rows]="scores.rows"
+              [seats]="seats()"
+            />
           } @else {
             @if (roleChoices().length > 0) {
               <div class="choices" role="group" [attr.aria-label]="text('roles')">
@@ -377,6 +382,25 @@ export class StadEnKroon {
   protected readonly table = this.playback.table;
 
   protected readonly over = computed(() => !!this.state()?.result && !this.playback.playing());
+  /** De eindstand. De kolom van de schatkamer staat er alleen als iemand die heeft. */
+  protected readonly scores = computed(() => {
+    const result = this.state()?.result;
+    if (!result || !this.over()) {
+      return null;
+    }
+    const treasury = result.scores.some((score) => score.treasury > 0);
+    const keys = ['buildings', 'colors', 'complete', ...(treasury ? ['treasury'] : [])] as const;
+    return {
+      columns: keys.map((key) => this.text(`scores.${key}`)),
+      rows: [...result.scores]
+        .sort((a, b) => b.buildings - a.buildings || b.gold - a.gold)
+        .map((score) => ({
+          seat: score.seat,
+          total: score.total,
+          cells: keys.map((key) => score[key as 'buildings']),
+        })),
+    };
+  });
   private readonly myTurn = computed(
     () =>
       !this.disabled() && !this.playback.playing() && this.activeSeats().includes(this.mySeatNo()),

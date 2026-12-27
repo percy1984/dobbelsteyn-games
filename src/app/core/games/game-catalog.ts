@@ -27,7 +27,7 @@ export const GAMES: readonly GameInfo[] = [
   { slug: 'drie-op-een-rij', playable: true },
   { slug: 'hofpost', playable: true, image: 'images/games/hofpost.svg' },
   { slug: 'stad-en-kroon', playable: true, image: 'images/games/stad-en-kroon.svg' },
-  { slug: 'pandatuin', playable: false },
+  { slug: 'pandatuin', playable: true, image: 'images/games/pandatuin.svg' },
   { slug: 'vuur-en-ijs', playable: true, image: 'images/games/vuur-en-ijs.svg' },
   { slug: 'maxxen', playable: true, image: 'images/games/maxxen.svg' },
   { slug: 'vechtschaak', playable: true, image: 'images/games/vechtschaak.svg' },

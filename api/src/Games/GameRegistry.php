@@ -41,6 +41,7 @@ final class GameRegistry
             new BattleChess(),
             new LiveChess(),
             new CityCrown(),
+            new PandaGarden(),
         ]);
     }
 

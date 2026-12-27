@@ -1,0 +1,223 @@
+@use 'sass:map';
+@use './garden-colors' as *;
+
+:host {
+  position: relative;
+  display: block;
+  min-block-size: 0;
+}
+
+.view {
+  block-size: 100%;
+  overflow: hidden;
+  border: 1px solid var(--dg-border);
+  border-radius: 0.5rem;
+  background: #e6e2cf;
+
+  // Ruimte boven de tuin: elk perceel is onder de zoomknoppen vandaan te schuiven.
+  &--zoomed {
+    box-sizing: border-box;
+    padding-block-start: 3.25rem;
+    overflow: auto;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--dg-focus);
+    outline-offset: -3px;
+  }
+}
+
+svg {
+  display: block;
+  max-width: none;
+}
+
+.pond {
+  fill: #7db9e8;
+  stroke: $water;
+  stroke-width: 3;
+}
+
+.ripple {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3;
+}
+
+.plot > polygon {
+  stroke: #5f6b50;
+  stroke-width: 2;
+}
+
+@each $name, $fill in $plots {
+  .plot--#{$name} {
+    > polygon {
+      fill: $fill;
+    }
+
+    .stalk,
+    .mark {
+      fill: map.get($bamboo, $name);
+    }
+
+    .mark {
+      stroke: map.get($bamboo, $name);
+    }
+  }
+}
+
+.mark {
+  stroke-width: 0;
+}
+
+.plot--pink .mark {
+  stroke-width: 5;
+}
+
+// Zonder water: bleek, met een stippelrand.
+.plot--dry > polygon {
+  fill-opacity: 0.4;
+  stroke-dasharray: 6 5;
+}
+
+.stalk {
+  stroke: $ink;
+  stroke-width: 1;
+}
+
+text {
+  fill: $ink;
+  font-size: 26px;
+  font-weight: 800;
+}
+
+.icon {
+  fill: $ink;
+}
+
+.bank {
+  stroke: #fff;
+  stroke-linecap: round;
+  stroke-width: 13;
+}
+
+.channel {
+  stroke: $water;
+  stroke-linecap: round;
+  stroke-width: 8;
+}
+
+.figure {
+  transition: transform 0.4s ease;
+  pointer-events: none;
+
+  path {
+    fill: #fff;
+  }
+}
+
+.figure__disc {
+  stroke: #fff;
+  stroke-width: 2;
+
+  &--panda {
+    fill: #1b1b1f;
+  }
+
+  &--gardener {
+    fill: #8a3b12;
+  }
+}
+
+.spotlight {
+  fill: none;
+  stroke: #c2410c;
+  stroke-width: 6;
+  pointer-events: none;
+}
+
+.target {
+  cursor: pointer;
+  outline: none;
+
+  polygon,
+  circle {
+    fill: rgb(255 255 255 / 0.3);
+    stroke: #1a3d99;
+    stroke-dasharray: 8 5;
+    stroke-width: 4;
+  }
+
+  circle {
+    fill: #fff;
+    stroke-dasharray: none;
+    stroke-width: 3;
+  }
+
+  line {
+    stroke: #1a3d99;
+    stroke-linecap: round;
+    stroke-width: 7;
+  }
+
+  &:focus-visible {
+    polygon,
+    circle {
+      stroke: #000;
+      stroke-dasharray: none;
+      stroke-width: 7;
+    }
+  }
+
+  &--selected {
+    polygon,
+    circle {
+      fill: rgb(26 61 153 / 0.45);
+      stroke-dasharray: none;
+      stroke-width: 7;
+    }
+
+    circle {
+      fill: #1a3d99;
+    }
+  }
+}
+
+.zoom {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  display: flex;
+  flex-direction: row-reverse;
+  gap: 0.25rem;
+
+  button {
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    border: 2px solid var(--dg-border);
+    border-radius: 0.5rem;
+    background: var(--dg-surface);
+    color: var(--dg-text);
+    font: inherit;
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 3px solid var(--dg-focus);
+      outline-offset: 1px;
+    }
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .figure {
+    transition: none;
+  }
+}
