@@ -1,0 +1,520 @@
+// Een gevecht duurt 2,6 seconden (`FIGHT_MS`): aanloop, aanval rond 45%, daarna de nederlaag.
+$time: 2.6s;
+
+:host {
+  position: absolute;
+  z-index: 3;
+  display: block;
+  overflow: hidden;
+  background: linear-gradient(#8ec5e8, #dff0fa 68%, #7ba05b 68%, #55783c);
+  inset: 0;
+  animation: arena 0.25s ease-out;
+}
+
+.ground {
+  position: absolute;
+  background: rgb(0 0 0 / 0.18);
+  border-radius: 50%;
+  inset: 76% 8% 14%;
+}
+
+.fighter {
+  position: absolute;
+  bottom: 18%;
+  width: 42%;
+  aspect-ratio: 1;
+}
+
+.attack {
+  left: 6%;
+  z-index: 2;
+}
+
+.victim {
+  right: 6%;
+}
+
+.defeat {
+  transform-origin: 50% 90%;
+}
+
+.mirror {
+  transform: scaleX(-1);
+}
+
+.effect {
+  position: absolute;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+}
+
+.impact {
+  fill: #ffd34d;
+  stroke: #b3261e;
+  stroke-width: 2;
+  opacity: 0;
+  transform-origin: 72px 60px;
+  animation: impact $time linear;
+}
+
+.orb {
+  fill: #f2b705;
+  stroke: #ffffff;
+  stroke-width: 2;
+  opacity: 0;
+  animation: orb $time ease-in;
+}
+
+.bolt {
+  fill: none;
+  stroke: #7a3cff;
+  stroke-width: 3;
+  opacity: 0;
+  animation: bolt $time steps(1);
+}
+
+.attack--p {
+  animation: charge $time ease-in-out forwards;
+}
+
+.attack--n {
+  transform-origin: 40% 90%;
+  animation: leap $time ease-in-out forwards;
+}
+
+.attack--b {
+  transform-origin: 50% 90%;
+  animation: cast $time ease-in-out forwards;
+}
+
+.attack--r {
+  transform-origin: 50% 90%;
+  animation: stomp $time ease-in forwards;
+}
+
+.attack--q {
+  animation: twirl $time ease-in-out forwards;
+}
+
+.attack--k {
+  animation: stride $time ease-in-out forwards;
+}
+
+.attack--p ::ng-deep .weapon {
+  animation: stab $time ease-in-out;
+}
+
+.attack--k ::ng-deep .weapon {
+  animation: swing $time ease-in;
+}
+
+.defeat--p {
+  animation: launched $time ease-out forwards;
+}
+
+.defeat--n {
+  animation: rolled $time ease-in-out forwards;
+}
+
+.defeat--b {
+  animation: floated $time ease-in forwards;
+}
+
+.defeat--r {
+  animation: crumbled $time ease-in forwards;
+}
+
+.defeat--q {
+  animation: fainted $time ease-in-out forwards;
+}
+
+.defeat--k {
+  animation: toppled $time cubic-bezier(0.5, 0, 0.9, 0.6) forwards;
+}
+
+@keyframes arena {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@keyframes impact {
+  0%,
+  43% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+
+  47%,
+  54% {
+    opacity: 1;
+    transform: scale(1.1) rotate(12deg);
+  }
+
+  62%,
+  100% {
+    opacity: 0;
+    transform: scale(1.4);
+  }
+}
+
+@keyframes orb {
+  0%,
+  28% {
+    opacity: 0;
+  }
+
+  30% {
+    opacity: 1;
+    transform: none;
+  }
+
+  45% {
+    opacity: 1;
+    transform: translate(28px, 8px) scale(1.6);
+  }
+
+  46%,
+  100% {
+    opacity: 0;
+    transform: translate(28px, 8px);
+  }
+}
+
+@keyframes bolt {
+  0% {
+    opacity: 0;
+  }
+
+  36% {
+    opacity: 1;
+  }
+
+  39% {
+    opacity: 0;
+  }
+
+  42% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0;
+  }
+}
+
+// Pion: korte aanloop en een steek.
+@keyframes charge {
+  0%,
+  15% {
+    transform: none;
+  }
+
+  28% {
+    transform: translateX(-12%) rotate(-8deg);
+  }
+
+  45%,
+  55% {
+    transform: translateX(62%) rotate(8deg);
+  }
+
+  75%,
+  100% {
+    transform: translateX(20%);
+  }
+}
+
+@keyframes stab {
+  0%,
+  28% {
+    transform: none;
+  }
+
+  45%,
+  55% {
+    transform: rotate(48deg);
+  }
+}
+
+// Paard: steigert en springt.
+@keyframes leap {
+  0%,
+  12% {
+    transform: none;
+  }
+
+  28% {
+    transform: rotate(-32deg);
+  }
+
+  38% {
+    transform: translate(45%, -45%) rotate(-10deg);
+  }
+
+  46%,
+  55% {
+    transform: translate(72%, 0) rotate(18deg);
+  }
+
+  75%,
+  100% {
+    transform: translate(35%, 0);
+  }
+}
+
+// Loper: leunt achterover en schiet een bol af.
+@keyframes cast {
+  0%,
+  12% {
+    transform: none;
+  }
+
+  27% {
+    transform: rotate(-14deg) scaleY(1.06);
+  }
+
+  33%,
+  45% {
+    transform: rotate(12deg);
+  }
+
+  60%,
+  100% {
+    transform: none;
+  }
+}
+
+// Toren: springt hoog en landt bovenop de ander.
+@keyframes stomp {
+  0%,
+  10% {
+    transform: none;
+  }
+
+  18% {
+    transform: scale(1.1, 0.8);
+  }
+
+  34% {
+    transform: translate(70%, -110%);
+  }
+
+  45% {
+    transform: translate(110%, -20%);
+  }
+
+  50% {
+    transform: translate(110%, 0) scale(1.15, 0.8);
+  }
+
+  60%,
+  100% {
+    transform: translate(105%, 0);
+  }
+}
+
+// Dame: een pirouette en dan bliksem.
+@keyframes twirl {
+  0%,
+  10% {
+    transform: none;
+  }
+
+  18% {
+    transform: scaleX(-1);
+  }
+
+  26% {
+    transform: scaleX(1);
+  }
+
+  34% {
+    transform: scaleX(-1);
+  }
+
+  40%,
+  52% {
+    transform: scale(1.12);
+  }
+
+  70%,
+  100% {
+    transform: none;
+  }
+}
+
+// Koning: stapt waardig naar voren en hakt.
+@keyframes stride {
+  0% {
+    transform: none;
+  }
+
+  10% {
+    transform: translateX(10%) rotate(-4deg);
+  }
+
+  20% {
+    transform: translateX(22%) rotate(4deg);
+  }
+
+  32%,
+  60% {
+    transform: translateX(45%);
+  }
+
+  80%,
+  100% {
+    transform: translateX(30%);
+  }
+}
+
+@keyframes swing {
+  0%,
+  28% {
+    transform: none;
+  }
+
+  36% {
+    transform: rotate(-55deg);
+  }
+
+  46%,
+  58% {
+    transform: rotate(75deg);
+  }
+}
+
+@keyframes launched {
+  0%,
+  46% {
+    transform: none;
+  }
+
+  80%,
+  100% {
+    transform: translate(60%, -260%) rotate(720deg) scale(0.4);
+  }
+}
+
+@keyframes rolled {
+  0%,
+  46% {
+    transform: none;
+  }
+
+  62% {
+    transform: translateY(-20%) rotate(120deg);
+  }
+
+  76% {
+    transform: rotate(180deg) translateY(35%);
+  }
+
+  84% {
+    transform: rotate(172deg) translateY(35%);
+  }
+
+  92%,
+  100% {
+    transform: rotate(180deg) translateY(35%);
+  }
+}
+
+@keyframes floated {
+  0%,
+  48% {
+    opacity: 1;
+    transform: none;
+  }
+
+  56% {
+    transform: rotate(-10deg);
+  }
+
+  64% {
+    opacity: 0.8;
+    transform: translateY(-20%) rotate(8deg);
+  }
+
+  90%,
+  100% {
+    opacity: 0;
+    transform: translateY(-140%);
+  }
+}
+
+@keyframes crumbled {
+  0%,
+  46% {
+    transform: none;
+  }
+
+  52% {
+    transform: skewX(8deg);
+  }
+
+  58% {
+    transform: skewX(-10deg) scaleY(0.85);
+  }
+
+  66% {
+    transform: skewX(8deg) scale(1.1, 0.6);
+  }
+
+  76%,
+  100% {
+    transform: scale(1.35, 0.14);
+  }
+}
+
+@keyframes fainted {
+  0%,
+  46% {
+    transform: none;
+  }
+
+  56% {
+    transform: rotate(-14deg);
+  }
+
+  66% {
+    transform: rotate(12deg);
+  }
+
+  86%,
+  100% {
+    transform: translateX(-26%) rotate(92deg);
+  }
+}
+
+@keyframes toppled {
+  0%,
+  46% {
+    transform: none;
+  }
+
+  60% {
+    transform: rotate(8deg);
+  }
+
+  68% {
+    transform: rotate(-4deg);
+  }
+
+  86% {
+    transform: translateX(-26%) rotate(90deg);
+  }
+
+  90% {
+    transform: translateX(-26%) rotate(82deg);
+  }
+
+  95%,
+  100% {
+    transform: translateX(-26%) rotate(90deg);
+  }
+}
