@@ -84,7 +84,7 @@ const PIT_MS = 2200;
   styleUrl: './klein-hartenjagen.scss',
   template: `
     @if (state(); as state) {
-      <div class="harten" [class.harten--summary]="roundScores()">
+      <div class="harten" [class.harten--summary]="summary()">
         <p class="harten__meta">{{ metaText() }}</p>
         <ul class="players" [attr.aria-label]="i18n.t('game.klein-hartenjagen.players')">
           @for (player of players(); track player.seat) {
@@ -97,10 +97,10 @@ const PIT_MS = 2200;
               <span class="player__name">{{ player.name }}</span>
               <span class="player__points">
                 {{ player.points }}
-                <span class="player__round">{{ player.round }}</span>
+                <span class="player__round" aria-hidden="true">{{ player.round }}</span>
               </span>
               <span class="sr-only">{{
-                i18n.t('game.klein-hartenjagen.thisRound', { points: player.roundPoints })
+                i18n.t('game.klein-hartenjagen.thisRound', { points: player.signed })
               }}</span>
             </li>
           }
@@ -108,12 +108,13 @@ const PIT_MS = 2200;
 
         <p class="harten__message" aria-live="polite">{{ message() }}</p>
 
-        @if (roundScores(); as summary) {
+        @if (summary(); as summary) {
           <dg-round-summary
+            class="harten__summary"
             [caption]="i18n.t('game.klein-hartenjagen.roundDone', { round: summary.round })"
             [scores]="summary.scores"
             [seats]="seats()"
-            [next]="true"
+            [next]="roundScores() !== null"
             (proceed)="nextRound()"
           >
             @if (summary.turned) {
@@ -144,6 +145,8 @@ const PIT_MS = 2200;
                 type="button"
                 class="button"
                 [disabled]="!myTurn()"
+                [class.pit__option--selected]="pitChoice() === 'others'"
+                [attr.aria-pressed]="pitChoice() === 'others'"
                 (click)="choosePit('others')"
               >
                 {{ i18n.t('game.klein-hartenjagen.pit.others') }}
@@ -152,6 +155,8 @@ const PIT_MS = 2200;
                 type="button"
                 class="button"
                 [disabled]="!myTurn()"
+                [class.pit__option--selected]="pitChoice() === 'self'"
+                [attr.aria-pressed]="pitChoice() === 'self'"
                 (click)="choosePit('self')"
               >
                 {{ i18n.t('game.klein-hartenjagen.pit.self') }}
@@ -220,6 +225,24 @@ export class KleinHartenjagen {
   } | null>(null);
   private continueRound: (() => void) | null = null;
 
+  /** De tussenstand, of na de laatste ronde de eindstand. */
+  protected readonly summary = computed(() => {
+    const scores = this.roundScores();
+    if (scores || this.shown() || this.state()?.phase !== 'over') {
+      return scores;
+    }
+    const last = this.events()
+      .filter((event) => event.type === 'roundEnded')
+      .at(-1);
+    return last
+      ? {
+          round: last['round'] as number,
+          turned: false,
+          scores: last['scores'] as readonly RoundScore[],
+        }
+      : null;
+  });
+
   protected readonly table = computed(() => this.shown() ?? this.tableOf(this.state()));
 
   protected readonly players = computed(() => {
@@ -232,7 +255,7 @@ export class KleinHartenjagen {
         me: seat === this.mySeatNo(),
         turn: !this.shown() && this.state()?.turnSeat === seat,
         points: table.points.get(seat) ?? 0,
-        roundPoints,
+        signed: table.down && roundPoints > 0 ? `−${roundPoints}` : `${roundPoints}`,
         round: roundPoints === 0 ? '' : `${table.down ? '−' : '+'}${roundPoints}`,
       };
     });
@@ -257,6 +280,11 @@ export class KleinHartenjagen {
     computation: () => null,
   });
 
+  protected readonly pitChoice = linkedSignal<string, 'others' | 'self' | null>({
+    source: this.position,
+    computation: () => null,
+  });
+
   protected readonly metaText = computed(() => {
     const state = this.state();
     const { round, down } = this.table();
@@ -273,10 +301,21 @@ export class KleinHartenjagen {
     if (this.shown()) {
       return this.announcement();
     }
-    if (!state || state.phase === 'over') {
+    if (!state) {
       return '';
     }
+    if (state.phase === 'over') {
+      return this.i18n.t('game.klein-hartenjagen.roundDone', { round: state.round });
+    }
     if (state.phase === 'pit') {
+      const option = this.pitChoice();
+      if (option !== null && this.choosingPit()) {
+        return this.i18n.t(
+          option === 'others'
+            ? 'game.klein-hartenjagen.pit.confirm.others'
+            : 'game.klein-hartenjagen.pit.confirm.self',
+        );
+      }
       return this.choosingPit()
         ? this.i18n.t('game.klein-hartenjagen.pit.you')
         : this.i18n.t('game.klein-hartenjagen.pit.choosing', {
@@ -293,12 +332,20 @@ export class KleinHartenjagen {
       });
     }
     if (state.trick.length === 0) {
-      return this.i18n.t('game.klein-hartenjagen.lead');
+      return state.legal.length < state.hand.length
+        ? this.i18n.t('game.klein-hartenjagen.lead.first')
+        : this.i18n.t('game.klein-hartenjagen.lead');
     }
     const suit = state.trick[0].card[0];
     const name = this.i18n.text(`cards.suit.${suit}`);
-    return state.legal.every((card) => card[0] === suit)
-      ? this.i18n.t('game.klein-hartenjagen.follow', { suit: name })
+    const suited = state.hand.filter((card) => card[0] === suit);
+    if (suited.length > 0) {
+      return state.legal.length < suited.length
+        ? this.i18n.t('game.klein-hartenjagen.follow.first', { suit: name })
+        : this.i18n.t('game.klein-hartenjagen.follow', { suit: name });
+    }
+    return state.legal.length < state.hand.length
+      ? this.i18n.t('game.klein-hartenjagen.discard.first', { suit: name })
       : this.i18n.t('game.klein-hartenjagen.discard', { suit: name });
   });
 
@@ -360,6 +407,9 @@ export class KleinHartenjagen {
           this.remembered = this.tableOf(this.state());
         } else if (this.feed.pending() > 0 && !this.shown()) {
           void this.playQueue();
+        } else if (this.feed.queue().some(({ type }) => type === 'dealt')) {
+          // Er is al nieuw gedeeld terwijl de vorige ronde nog afgespeeld wordt.
+          this.hideHand.set(true);
         }
       });
     });
@@ -377,7 +427,9 @@ export class KleinHartenjagen {
   }
 
   protected async choosePit(option: 'others' | 'self'): Promise<void> {
-    if (this.myTurn()) {
+    if (this.myTurn() && this.pitChoice() !== option) {
+      this.pitChoice.set(option);
+    } else if (this.myTurn()) {
       await this.send({ type: 'pit', option }, () => this.choosingPit());
     }
   }
@@ -421,7 +473,13 @@ export class KleinHartenjagen {
           trick: state.trick,
           winner: null,
           points: new Map(state.players.map((player) => [player.seat, player.points])),
-          roundPoints: new Map(state.players.map((player) => [player.seat, player.roundPoints])),
+          // Na afloop zitten de punten van de ronde al in het totaal.
+          roundPoints: new Map(
+            state.players.map((player) => [
+              player.seat,
+              state.phase === 'over' ? 0 : player.roundPoints,
+            ]),
+          ),
         }
       : emptyTable();
   }

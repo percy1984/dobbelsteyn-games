@@ -40,6 +40,8 @@ Een bot weet alleen wat een speler aan tafel ook weet. Boven op de gedeelde fout
 | 3-5 | Vuistregels: onder de slag blijven, dure kaarten weggooien |
 | 6 / 7 / 8 / 9 / 10 | Deelt de onbekende kaarten 4 / 8 / 20 / 40 / 80 keer uit en speelt de ronde na |
 
+De bots jagen niet bewust op een pit; een nagespeelde ronde die op een pit uitkomt telt wel zo mee. Bots die er wel op speelden (geprobeerd vanaf 7 en vanaf 11 punten) haalden in zelfgespeelde rondes geen betere score.
+
 Bij het uitdelen onthoudt de bot welke kaarten gespeeld zijn en wie een kleur niet meer heeft. Per kaart krijgt hij hooguit 150 ms (in de lokale Docker-omgeving was 53 ms het langst).
 
 ## Scherm

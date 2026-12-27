@@ -115,6 +115,9 @@ final class SmallHeartsTest extends GameContractTestCase
         $this->assertSame(['SK'], $this->game()->view($state, 2)['legal']);
         $state = $this->playAll($state, ['SK'])->state;
         $this->assertSame(['HA', 'CJ'], $this->game()->view($state, 3)['legal'], 'Alleen strafkaarten: dan mag het toch.');
+
+        $state = $this->playAll($state, ['CJ', 'D9'])->state;
+        $this->assertSame(['SQ'], $this->game()->view($state, 2)['legal'], 'Vanaf de tweede slag mag alles.');
     }
 
     public function testRoundEndsAndPointsAreAdded(): void
@@ -147,6 +150,22 @@ final class SmallHeartsTest extends GameContractTestCase
             $this->assertSame('play', $state['phase']);
         }
         $this->assertSame([0, 9], SmallHearts::totals([10, 9], [15, 0], false, [], 'self'), 'Nooit onder nul.');
+    }
+
+    public function testNoPitChoiceOnTheWayDown(): void
+    {
+        $step = $this->playAll($this->position([['HA'], ['H8'], ['H9'], ['HT']], ['pit' => 'choose', 'countdown' => 'on'], ['down' => true, 'taken' => [11, 0, 0, 0], 'points' => [40, 9, 9, 9]]), ['HA', 'H8', 'H9', 'HT']);
+
+        $this->assertSame('play', $step->state['phase']);
+        $this->assertSame([25, 9, 9, 9], $step->state['points']);
+    }
+
+    public function testBotOnlyEndsTheGameWithAPitWhenItWins(): void
+    {
+        foreach ([[[40, 36, 5, 0], 'self'], [[3, 36, 5, 4], 'others'], [[20, 10, 5, 0], 'self'], [[10, 12, 5, 0], 'others'], [[10, 40, 0, 0], 'others'], [[14, 40, 0, 0], 'others'], [[16, 40, 0, 0], 'self']] as [$points, $option]) {
+            $state = $this->position([[], [], [], []], ['pit' => 'choose'], ['phase' => 'pit', 'taken' => [15, 0, 0, 0], 'points' => $points]);
+            $this->assertSame($option, $this->game()->botMove($state, 1, 10, $this->rng())['option'], implode(' ', $points));
+        }
     }
 
     public function testLowestTotalWinsAtTheLimit(): void
@@ -209,12 +228,26 @@ final class SmallHeartsTest extends GameContractTestCase
         $me = $state['turn'];
         $other = ($me + 1) % 4;
         $state['voids'][$other] = ['S', 'H'];
+        $seen = [];
+        $sorted = static function (array $hand): array {
+            sort($hand);
+
+            return $hand;
+        };
         for ($i = 0; $i < 50; $i++) {
             $guess = SmallHeartsBot::guessHands($state, $rng);
             $this->assertSame($state['hands'][$me], $guess['hands'][$me]);
             $this->assertCount(32, array_unique(array_merge(...$guess['hands'])));
             $this->assertSame([8, 8, 8, 8], array_map(count(...), $guess['hands']));
+            foreach ([2, 3] as $step) {
+                $seen[$step][implode(' ', $sorted($guess['hands'][($me + $step) % 4]))] = true;
+            }
             $this->assertSame([], array_filter($guess['hands'][$other], static fn (string $card): bool => $card[0] === 'S' || $card[0] === 'H'));
+        }
+
+        foreach ([2, 3] as $step) {
+            $this->assertGreaterThan(40, count($seen[$step]), 'Steeds een andere gok.');
+            $this->assertArrayNotHasKey(implode(' ', $sorted($state['hands'][($me + $step) % 4])), $seen[$step]);
         }
 
         // Andere echte handen, zelfde zichtbare informatie: dan ook hetzelfde antwoord.
@@ -242,20 +275,24 @@ final class SmallHeartsTest extends GameContractTestCase
 
     public function testHigherLevelsTakeFewerPoints(): void
     {
-        $game = new SmallHearts(botBudgetMs: 20);
-        $rng = $this->rng(3);
-        $total = [0, 0, 0, 0];
-        for ($i = 0; $i < 60; $i++) {
-            $state = $game->start([0, 1, 2, 3], [], $rng);
-            while ($state['round'] === 1 && $game->outcome($state) === null) {
-                $seat = $state['turn'];
-                $state = $game->apply($state, $seat, $game->botMove($state, $seat, [1, 4, 7, 10][$seat], $rng), $rng);
+        // Zonder tijdslimiet en met een vaste seed, zodat de uitkomst niet van de drukte op de computer afhangt.
+        $game = new SmallHearts(botBudgetMs: INF);
+        foreach ([[1, 4, 100], [4, 10, 40]] as [$low, $high, $rounds]) {
+            $rng = $this->rng(3);
+            $total = [$low => 0, $high => 0];
+            for ($i = 0; $i < $rounds; $i++) {
+                // Twee tegen twee, om en om op een andere plaats.
+                $levels = $i % 2 === 0 ? [$low, $high, $low, $high] : [$high, $low, $high, $low];
+                $state = $game->start([0, 1, 2, 3], [], $rng);
+                while ($state['round'] === 1 && $game->outcome($state) === null) {
+                    $seat = $state['turn'];
+                    $state = $game->apply($state, $seat, $game->botMove($state, $seat, $levels[$seat], $rng), $rng);
+                }
+                foreach ($state['points'] as $seat => $points) {
+                    $total[$levels[$seat]] += $points;
+                }
             }
-            foreach ($state['points'] as $seat => $points) {
-                $total[$seat] += $points;
-            }
+            $this->assertGreaterThan($total[$high], $total[$low], "niveau {$low} tegen {$high}");
         }
-        $this->assertGreaterThan($total[1], $total[0], implode(' ', $total));
-        $this->assertGreaterThan($total[3], $total[1], implode(' ', $total));
     }
 }

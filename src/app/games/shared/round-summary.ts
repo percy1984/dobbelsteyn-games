@@ -26,35 +26,37 @@ export interface RoundScore {
   selector: 'dg-round-summary',
   styleUrl: './round-summary.scss',
   template: `
-    <table>
-      <caption>
-        {{
-          caption()
-        }}
-      </caption>
-      <thead>
-        <tr>
-          <th scope="col">{{ i18n.t('summary.player') }}</th>
-          <th scope="col">{{ i18n.t('summary.round') }}</th>
-          <th scope="col">{{ i18n.t('summary.total') }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (score of sorted(); track score.seat) {
+    <div class="summary">
+      <table>
+        <caption>
+          {{
+            caption()
+          }}
+        </caption>
+        <thead>
           <tr>
-            <th scope="row">{{ score.name }}</th>
-            <td>{{ score.round }}</td>
-            <td>{{ score.total }}</td>
+            <th scope="col">{{ i18n.t('summary.player') }}</th>
+            <th scope="col">{{ i18n.t('summary.round') }}</th>
+            <th scope="col">{{ i18n.t('summary.total') }}</th>
           </tr>
-        }
-      </tbody>
-    </table>
-    <ng-content />
-    @if (next()) {
-      <button #button type="button" class="button" (click)="proceed.emit()">
-        {{ i18n.t('summary.next') }}
-      </button>
-    }
+        </thead>
+        <tbody>
+          @for (score of sorted(); track score.seat) {
+            <tr>
+              <th scope="row">{{ score.name }}</th>
+              <td>{{ score.round }}</td>
+              <td>{{ score.total }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <ng-content />
+      @if (next()) {
+        <button #button type="button" class="button" (click)="proceed.emit()">
+          {{ i18n.t('summary.next') }}
+        </button>
+      }
+    </div>
   `,
 })
 export class RoundSummary {

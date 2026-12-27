@@ -254,7 +254,7 @@ Penalty points: 55 = 7; other multiples of 11 = 5; multiples of 10 = 3; other mu
 
 **Dealer and leading:** random dealer in round 1, then clockwise; the player after the dealer leads [C].
 
-**Bots.** Levels 1-2: random legal card. Levels 3-5: stays below the trick, throws off the highest penalty card. Levels 6-7: remembers played cards and who is out of a suit. Levels 8-9: samples possible hands (20 and 40). Level 10: 80 samples, tries a pit when it is likely and stops somebody else's.
+**Bots.** Levels 1-2: random legal card. Levels 3-5: stays below the trick, throws off the highest penalty card. Levels 6-10: remember played cards and who is out of a suit, and sample possible hands (4, 8, 20, 40 and 80) [C, changed while building]. Deliberately going for a pit was tried for level 10 and dropped: it did not lower the bot's score.
 
 **UI.** Reuses the 31-en table, card sets, backs and letters. Illegal cards are dimmed with an explanation. The last trick can be looked at again.
 

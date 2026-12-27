@@ -143,6 +143,11 @@
   gap: 0.5rem;
 }
 
+.pit__option--selected {
+  outline: 3px solid var(--dg-text);
+  outline-offset: 2px;
+}
+
 .harten__more {
   summary {
     padding-block: 0.625rem;

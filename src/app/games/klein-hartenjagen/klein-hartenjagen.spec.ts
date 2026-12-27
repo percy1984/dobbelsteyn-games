@@ -118,7 +118,7 @@ describe('KleinHartenjagen', () => {
   it('zegt het als je de kleur niet hebt', async () => {
     const { message } = await render(view({ trick: [{ seat: 2, card: 'D9' }] }));
 
-    expect(message()).toBe('Je hebt geen ruiten: elke kaart mag die niet gedimd is.');
+    expect(message()).toBe('Je hebt geen ruiten: elke kaart mag.');
   });
 
   it('dimt niets als een ander aan de beurt is', async () => {
@@ -249,8 +249,88 @@ describe('KleinHartenjagen', () => {
     const { pit, tap, submit, message } = await render(view({ phase: 'pit', hand: [], legal: [] }));
     expect(message()).toBe('Je hebt een pit! Wat doe je met de 15 punten?');
 
+    await tap(pit()[0]);
+    expect(message()).toBe('Tik nog een keer: de anderen krijgen er 15 bij.');
+    await tap(pit()[1]);
+    expect(submit).not.toHaveBeenCalled();
+    expect(pit().map((button) => button.getAttribute('aria-pressed'))).toEqual(['false', 'true']);
     await tap(pit()[1]);
     expect(submit).toHaveBeenCalledWith({ type: 'pit', option: 'self' });
+  });
+
+  it('legt uit waarom strafkaarten in de eerste slag gedimd zijn', async () => {
+    const { message, set, fixture } = await render(view({ legal: ['S7', 'SK'] }));
+    expect(message()).toBe('Begin de slag. In de eerste slag mag je geen strafkaart spelen.');
+
+    set('view', view({ legal: ['S7', 'SK'], trick: [{ seat: 2, card: 'D9' }] }));
+    fixture.detectChanges();
+    expect(message()).toBe('Je hebt geen ruiten. In de eerste slag mag je geen strafkaart spelen.');
+
+    const hand = ['CJ', 'CK'];
+    set('view', view({ hand, legal: ['CK'], trick: [{ seat: 2, card: 'C9' }] }));
+    fixture.detectChanges();
+    expect(message()).toBe('Je moet klaveren bekennen, in de eerste slag zonder strafkaart.');
+  });
+
+  it('toont na afloop de eindstand met wat iedereen er in de laatste ronde bij kreeg', async () => {
+    const scores = [
+      { seat: 0, round: 0, total: 10 },
+      { seat: 1, round: 15, total: 51 },
+      { seat: 2, round: 15, total: 20 },
+    ];
+    const { el, points, message } = await render(
+      view({
+        phase: 'over',
+        turnSeat: null,
+        hand: [],
+        legal: [],
+        players: players([10, 51, 20], [15, 0, 0]),
+      }),
+      { activeSeats: [], events: [DEALT, { seq: 2, type: 'roundEnded', round: 1, scores }] },
+    );
+
+    expect([...el.querySelectorAll('tbody td')].map((node) => node.textContent)).toEqual([
+      '0',
+      '10',
+      '15',
+      '20',
+      '15',
+      '51',
+    ]);
+    expect(el.querySelector('dg-round-summary .button')).toBeNull();
+    expect(points()).toEqual(['10', '51', '20']);
+    expect(message()).toBe('Stand na ronde 1');
+  });
+
+  it('verbergt de nieuwe hand ook als er tijdens het afspelen gedeeld wordt', async () => {
+    const { set, fixture, advance, hand } = await render(view());
+    vi.useFakeTimers();
+    const played = { seq: 2, type: 'played', seat: 0, card: 'S7' };
+    set('events', [DEALT, played]);
+    fixture.detectChanges();
+    fixture.detectChanges();
+    expect(hand()).toHaveLength(3);
+    await advance(100);
+    set('events', [DEALT, played, { seq: 3, type: 'dealt', round: 2, dealer: 0 }]);
+    fixture.detectChanges();
+    fixture.detectChanges();
+    expect(hand()).toHaveLength(0);
+    await advance(650);
+    expect(hand()).toHaveLength(3);
+  });
+
+  it('geeft de focus terug aan de gekozen kaart als de zet mislukt', async () => {
+    const { hand, tap, el, fixture } = await render(view());
+    document.body.append(el);
+    try {
+      await tap(hand()[1]);
+      hand()[1].focus();
+      await tap(hand()[1]);
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(hand()[1]);
+    } finally {
+      el.remove();
+    }
   });
 
   it('laat zien dat een ander over de pit kiest', async () => {
@@ -269,11 +349,16 @@ describe('KleinHartenjagen', () => {
   it('stopt met afspelen als de speler weggaat', async () => {
     const { set, fixture, advance } = await render(view());
     vi.useFakeTimers();
-    set('events', [DEALT, { seq: 2, type: 'played', seat: 0, card: 'S7' }]);
+    set('events', [
+      DEALT,
+      { seq: 2, type: 'played', seat: 0, card: 'S7' },
+      { seq: 3, type: 'played', seat: 1, card: 'S8' },
+    ]);
     fixture.detectChanges();
     await advance(100);
     fixture.destroy();
-    await vi.advanceTimersByTimeAsync(10_000);
+    // Net na de eerste kaart: de tweede mag geen nieuwe wachttijd meer starten.
+    await vi.advanceTimersByTimeAsync(600);
 
     expect(vi.getTimerCount()).toBe(0);
   });

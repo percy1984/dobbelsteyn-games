@@ -478,7 +478,15 @@ export const EN = {
   'game.klein-hartenjagen.empty.other': '{name} leads.',
   'game.klein-hartenjagen.lead': 'Play a card to start the trick.',
   'game.klein-hartenjagen.follow': 'You must follow {suit}.',
-  'game.klein-hartenjagen.discard': 'You have no {suit}: play any card that is not dimmed.',
+  'game.klein-hartenjagen.discard': 'You have no {suit}: play any card.',
+  'game.klein-hartenjagen.lead.first':
+    'Start the trick. You may not play a penalty card in the first trick.',
+  'game.klein-hartenjagen.follow.first':
+    'You must follow {suit}, without a penalty card in the first trick.',
+  'game.klein-hartenjagen.discard.first':
+    'You have no {suit}. You may not play a penalty card in the first trick.',
+  'game.klein-hartenjagen.pit.confirm.others': 'Tap again: everybody else gets 15.',
+  'game.klein-hartenjagen.pit.confirm.self': 'Tap again: 15 off your own score.',
   'game.klein-hartenjagen.confirm': 'Tap {card} again to play it.',
   'game.klein-hartenjagen.played': '{name}: {card}',
   'game.klein-hartenjagen.took.you': 'You take the trick: {points} penalty points.',
@@ -506,7 +514,7 @@ export const EN = {
   'game.klein-hartenjagen.help.firstTrick':
     'You may not play penalty cards in the first trick, unless you have nothing else.',
   'game.klein-hartenjagen.help.end':
-    'The game ends after the round in which somebody has {end} points. The lowest score wins.',
+    'The game ends after the round in which somebody has {end} points or more. The lowest score wins.',
   'game.klein-hartenjagen.help.down.exact':
     'When somebody has {end} points, penalty points are subtracted from the next round on, also for a pit. The first player exactly on 0 wins. If you go past it, the rest is added again.',
   'game.klein-hartenjagen.help.down.past':

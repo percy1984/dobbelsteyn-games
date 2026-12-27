@@ -202,10 +202,13 @@ final class SmallHearts implements EventedGame
             throw new InvalidMove('De bot is niet aan de beurt.');
         }
         if ($state['phase'] === 'pit') {
-            // Met minstens 15 punten is eraf net zo goed als de anderen erbij, tenzij iemand daardoor over de grens gaat.
-            $highest = max(array_diff_key($state['points'], [$state['turn'] => 0]));
+            $mine = $state['points'][$state['turn']];
+            $others = self::totals($state['points'], $state['taken'], false, $state['settings'], 'others');
+            $ends = $state['settings']['countdown'] === 'off' && max($others) >= (int) $state['settings']['end'];
+            // Is het spel dan afgelopen, dan alleen als deze bot wint. Anders is 15 eraf net zo goed, als die 15 er zijn.
+            $giveToOthers = $ends ? $mine === min($others) : $mine < self::ALL_POINTS;
 
-            return ['type' => 'pit', 'option' => $highest + self::ALL_POINTS >= (int) $state['settings']['end'] || $state['points'][$state['turn']] < self::ALL_POINTS ? 'others' : 'self'];
+            return ['type' => 'pit', 'option' => $giveToOthers ? 'others' : 'self'];
         }
 
         return ['type' => 'play', 'card' => $this->bot->card($state, $level, $rng)];

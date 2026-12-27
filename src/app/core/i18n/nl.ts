@@ -482,7 +482,15 @@ export const NL = {
   'game.klein-hartenjagen.empty.other': '{name} komt uit.',
   'game.klein-hartenjagen.lead': 'Speel een kaart om de slag te beginnen.',
   'game.klein-hartenjagen.follow': 'Je moet {suit} bekennen.',
-  'game.klein-hartenjagen.discard': 'Je hebt geen {suit}: elke kaart mag die niet gedimd is.',
+  'game.klein-hartenjagen.discard': 'Je hebt geen {suit}: elke kaart mag.',
+  'game.klein-hartenjagen.lead.first':
+    'Begin de slag. In de eerste slag mag je geen strafkaart spelen.',
+  'game.klein-hartenjagen.follow.first':
+    'Je moet {suit} bekennen, in de eerste slag zonder strafkaart.',
+  'game.klein-hartenjagen.discard.first':
+    'Je hebt geen {suit}. In de eerste slag mag je geen strafkaart spelen.',
+  'game.klein-hartenjagen.pit.confirm.others': 'Tik nog een keer: de anderen krijgen er 15 bij.',
+  'game.klein-hartenjagen.pit.confirm.self': 'Tik nog een keer: bij jou gaan er 15 af.',
   'game.klein-hartenjagen.confirm': 'Tik nog een keer op {card} om te spelen.',
   'game.klein-hartenjagen.played': '{name}: {card}',
   'game.klein-hartenjagen.took.you': 'Jij pakt de slag: {points} strafpunten.',
@@ -510,7 +518,7 @@ export const NL = {
   'game.klein-hartenjagen.help.firstTrick':
     'In de eerste slag mag je geen strafkaarten spelen, tenzij je niets anders kunt.',
   'game.klein-hartenjagen.help.end':
-    'Het spel stopt na de ronde waarin iemand {end} punten heeft. De laagste score wint.',
+    'Het spel stopt na de ronde waarin iemand {end} punten of meer heeft. De laagste score wint.',
   'game.klein-hartenjagen.help.down.exact':
     'Heeft iemand {end} punten, dan gaan strafpunten er vanaf de volgende ronde weer af, ook bij een pit. Wie het eerst precies op 0 komt, wint. Ga je er voorbij, dan telt de rest weer op.',
   'game.klein-hartenjagen.help.down.past':
