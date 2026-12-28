@@ -156,6 +156,7 @@ const SENTENCES: readonly (readonly [RegExp, string])[] = [
     'Er ging iets mis met $1. Het potje gaat door.',
   ],
   [/^Something went wrong\. The game goes on\.$/, 'Er ging iets mis. Het potje gaat door.'],
+  [/^There is nothing to undo right now\.$/, 'Er valt nu niets ongedaan te maken.'],
   [/^No card is called (.+)\.$/s, 'Er is geen kaart met de naam $1.'],
   [/^(.+): (.+) rolled (\d+)$/, '$1: $2 gooide $3'],
   [/^(.+): (.+) picked (.+)$/, '$1: $2 koos $3'],
