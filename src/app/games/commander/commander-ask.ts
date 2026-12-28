@@ -21,6 +21,15 @@ export interface AskAnswer {
   readonly number?: number;
   readonly yes?: boolean;
   readonly amounts?: readonly number[];
+  readonly name?: string;
+}
+
+/** Vanaf zoveel keuzes is er een zoekveld. */
+const MANY = 15;
+
+/** Kaarten bovenop houden of onderop leggen; niets aantikken is ook een antwoord. */
+function isScry(ask: Ask): boolean {
+  return ask.title === 'scry';
 }
 
 /** Een vraag van het spel: kies kaarten, een getal, ja of nee, of verdeel iets. */
@@ -62,7 +71,15 @@ export interface AskAnswer {
                 >
                   &minus;
                 </button>
-                <output>{{ number() }}</output>
+                <input
+                  type="number"
+                  inputmode="numeric"
+                  [min]="min()"
+                  [max]="max()"
+                  [value]="number()"
+                  [attr.aria-label]="title()"
+                  (change)="type($event)"
+                />
                 <button
                   type="button"
                   [disabled]="number() >= max()"
@@ -82,7 +99,7 @@ export interface AskAnswer {
                     <span class="stepper">
                       <button
                         type="button"
-                        [disabled]="amounts()[$index] <= 0"
+                        [disabled]="amounts()[$index] <= (option.min ?? 0)"
                         [attr.aria-label]="i18n.t('game.commander.less') + ': ' + option.text"
                         (click)="add($index, -1)"
                       >
@@ -106,29 +123,46 @@ export interface AskAnswer {
               @if (hint()) {
                 <p role="status">{{ hint() }}</p>
               }
+              @if (searchable()) {
+                <label class="find">
+                  {{ i18n.t(ask().find ? 'game.commander.ask.name' : 'game.commander.ask.search') }}
+                  <input
+                    type="search"
+                    autocomplete="off"
+                    [value]="query()"
+                    (input)="find($event)"
+                    (keydown.enter)="named()"
+                  />
+                </label>
+                @if (found().length === 0 && !ask().find) {
+                  <p role="status">{{ i18n.t('game.commander.ask.nothing') }}</p>
+                }
+              }
               <div class="options" [class.options--cards]="cards()">
-                @for (option of options(); track $index) {
+                @for (item of found(); track item.index) {
+                  @let option = item.option;
+                  @let index = item.index;
                   @if (cards() && option.card; as card) {
                     <dg-commander-card
                       [card]="card"
                       [info]="info(card)"
-                      [picked]="picked().includes($index)"
+                      [picked]="picked().includes(index)"
                       [pressable]="ask().kind !== 'reveal'"
-                      [order]="ask().kind === 'order' ? picked().indexOf($index) + 1 : 0"
-                      (tapped)="tapCard($index, card)"
+                      [order]="ask().kind === 'order' ? picked().indexOf(index) + 1 : 0"
+                      (tapped)="tapCard(index, card)"
                       (seen)="seen.emit($event)"
                     />
                   } @else {
                     <button
                       type="button"
                       class="option"
-                      [class.option--picked]="picked().includes($index)"
-                      [attr.aria-pressed]="direct() ? null : picked().includes($index)"
+                      [class.option--picked]="picked().includes(index)"
+                      [attr.aria-pressed]="direct() ? null : picked().includes(index)"
                       [disabled]="disabled()"
-                      (click)="tap($index)"
+                      (click)="tap(index)"
                     >
-                      @if (ask().kind === 'order' && picked().includes($index)) {
-                        {{ picked().indexOf($index) + 1 }}.
+                      @if (ask().kind === 'order' && picked().includes(index)) {
+                        {{ picked().indexOf(index) + 1 }}.
                       }
                       {{ translate(option.text) }}
                     </button>
@@ -157,6 +191,16 @@ export interface AskAnswer {
               {{ no() }}
             </button>
           } @else {
+            @if (ask().find) {
+              <button
+                type="button"
+                class="button"
+                [disabled]="disabled() || !query().trim()"
+                (click)="named()"
+              >
+                {{ i18n.t('game.commander.ask.use') }}
+              </button>
+            }
             @if (!direct()) {
               <button
                 type="button"
@@ -231,9 +275,36 @@ export class CommanderAsk {
       ),
   );
   /** Een keuze uit teksten: aantikken is meteen het antwoord. */
-  protected readonly direct = computed(() => this.ask().kind === 'one' && !this.cards());
+  protected readonly direct = computed(
+    () =>
+      !this.cards() &&
+      (this.ask().kind === 'one' || (this.ask().kind === 'many' && this.max() === 1)),
+  );
+  protected readonly query = linkedSignal({ source: this.id, computation: () => '' });
+  protected readonly searchable = computed(
+    () => !!this.ask().find || (this.ask().kind !== 'order' && this.options().length > MANY),
+  );
+  /** De keuzes die bij het zoekveld passen, met hun eigen nummer. */
+  protected readonly found = computed(() => {
+    const words = this.query().trim().toLowerCase();
+    return this.options()
+      .map((option, index) => ({ option, index }))
+      .filter(
+        ({ option }) =>
+          !this.searchable() ||
+          option.text.toLowerCase().includes(words) ||
+          this.translate(option.text).toLowerCase().includes(words),
+      );
+  });
   protected readonly optional = computed(
     () => ['one', 'many'].includes(this.ask().kind) && this.min() === 0,
+  );
+  /** Er mag of moet iets afvallen; anders gaat het alleen om de volgorde. */
+  private readonly limited = computed(
+    () =>
+      this.ask().kind === 'order' &&
+      !isScry(this.ask()) &&
+      (this.min() < this.options().length || this.max() < this.options().length),
   );
   protected readonly left = computed(
     () => (this.ask().total ?? 0) - this.amounts().reduce((sum, n) => sum + n, 0),
@@ -247,7 +318,7 @@ export class CommanderAsk {
       case 'many':
         return this.picked().length >= Math.max(1, this.min());
       default:
-        return true;
+        return !this.limited() || this.picked().length >= this.min();
     }
   });
   protected readonly title = computed(
@@ -263,10 +334,16 @@ export class CommanderAsk {
   });
   protected readonly hint = computed(() => {
     const { kind } = this.ask();
-    if (kind === 'order') {
+    if (this.direct()) {
+      return '';
+    }
+    if (isScry(this.ask())) {
+      return this.i18n.t('game.commander.ask.scry');
+    }
+    if (kind === 'order' && !this.limited()) {
       return this.i18n.t('game.commander.ask.order');
     }
-    if (kind !== 'many') {
+    if (kind !== 'many' && kind !== 'order') {
       return '';
     }
     return this.min() === this.max()
@@ -320,14 +397,31 @@ export class CommanderAsk {
       if (this.ask().kind === 'one') {
         return [index];
       }
-      return this.ask().kind === 'order' || picked.length < this.max()
-        ? [...picked, index]
-        : picked;
+      return picked.length < this.max() ? [...picked, index] : picked;
     });
+  }
+
+  protected find(event: Event): void {
+    this.query.set((event.target as HTMLInputElement).value);
+  }
+
+  /** Stuurt de ingetikte kaartnaam, als dat hier mag. */
+  protected named(): void {
+    const name = this.query().trim();
+    if (this.ask().find && name) {
+      this.send({ name });
+    }
   }
 
   protected add(index: number, by: number): void {
     this.amounts.update((amounts) => amounts.map((n, i) => (i === index ? n + by : n)));
+  }
+
+  protected type(event: Event): void {
+    const field = event.target as HTMLInputElement;
+    const n = Math.round(Number(field.value)) || 0;
+    this.number.set(Math.max(this.min(), Math.min(this.max(), n)));
+    field.value = String(this.number());
   }
 
   protected confirm(): void {
@@ -350,17 +444,18 @@ export class CommanderAsk {
   }
 
   private word(text: string | undefined, key: 'game.commander.yes' | 'game.commander.no'): string {
-    return !text || text === 'Yes' || text === 'No' ? this.i18n.t(key) : text;
+    return !text || text === 'Yes' || text === 'No' ? this.i18n.t(key) : this.translate(text);
   }
 
   /** Voorstel voor het verdelen: iedereen zijn dodelijke schade, op volgorde; de rest naar de laatste. */
   private fairShare(): readonly number[] {
-    let left = this.ask().total ?? 0;
     const options = this.options();
-    const share = options.map((option) => {
-      const n = Math.min(left, option.lethal ?? option.max ?? 0);
+    const least = options.map((option) => option.min ?? 0);
+    let left = (this.ask().total ?? 0) - least.reduce((sum, n) => sum + n, 0);
+    const share = options.map((option, i) => {
+      const n = Math.max(0, Math.min(left, (option.lethal ?? option.max ?? 0) - least[i]));
       left -= n;
-      return n;
+      return least[i] + n;
     });
     const last = share.length - 1;
     if (left > 0 && last >= 0) {

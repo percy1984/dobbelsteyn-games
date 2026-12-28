@@ -66,7 +66,7 @@
               [class.chip--sel]="player.sel"
               [class.chip--turn]="player.seat === table.active"
               [attr.aria-pressed]="player.seat === shown()"
-              (click)="tapPlayer(player)"
+              (click)="showOpponent(player)"
             >
               <strong>{{ player.life }}</strong> {{ player.name }}
             </button>
@@ -150,7 +150,17 @@
             (seen)="see($event)"
           />
         } @else if (!result()) {
-          @if (search(); as ask) {
+          @if (revealed(); as ask) {
+            <dg-commander-ask
+              class="question"
+              [ask]="ask"
+              [defs]="defs()"
+              [disabled]="disabled()"
+              (answered)="act('ok')"
+              (inspect)="inspect($event)"
+              (seen)="see($event)"
+            />
+          } @else if (search(); as ask) {
             <dg-commander-ask
               class="question"
               [ask]="ask"
@@ -167,7 +177,30 @@
       @if (!result()) {
         <section class="prompt" [attr.aria-label]="i18n.t('game.commander.prompt')">
           <p aria-live="polite">{{ prompt() }}</p>
-          @if (!table.ask) {
+          @for (note of table.notes; track note) {
+            <p class="note" role="status">{{ note }}</p>
+          }
+          @if (!table.ask && !revealed()) {
+            @for (mana of pool(); track mana.id) {
+              <button
+                type="button"
+                class="button button--secondary"
+                [disabled]="disabled()"
+                (click)="act('mana', { id: mana.id })"
+              >
+                {{ mana.text }}
+              </button>
+            }
+            @if (canPayLife()) {
+              <button
+                type="button"
+                class="button button--secondary"
+                [disabled]="disabled()"
+                (click)="act('player', { id: table.me })"
+              >
+                {{ i18n.t('game.commander.paylife') }}
+              </button>
+            }
             @if (okText()) {
               <button type="button" class="button" [disabled]="disabled()" (click)="act('ok')">
                 {{ okText() }}
@@ -202,7 +235,11 @@
       <aside class="side" [attr.aria-label]="i18n.t('game.commander.side')">
         <div class="preview" aria-hidden="true">
           @if (preview(); as shown) {
-            <dg-commander-card-detail [card]="shown.card" [info]="shown.info" />
+            <dg-commander-card-detail
+              [card]="shown.card"
+              [info]="shown.info"
+              [note]="tieText(shown.card)"
+            />
           } @else {
             <p>{{ i18n.t('game.commander.side.hint') }}</p>
           }
@@ -231,7 +268,7 @@
                 [disabled]="disabled()"
                 (click)="use(shown.card)"
               >
-                {{ i18n.t('game.commander.use') }}
+                {{ i18n.t(canEquip() ? 'game.commander.equip' : 'game.commander.use') }}
               </button>
             </p>
           }
@@ -248,7 +285,11 @@
             </p>
             <p>{{ i18n.t('game.commander.try.hint') }}</p>
           }
-          <dg-commander-card-detail [card]="shown.card" [info]="shown.info" />
+          <dg-commander-card-detail
+            [card]="shown.card"
+            [info]="shown.info"
+            [note]="tieText(shown.card)"
+          />
         }
       </dg-modal>
 

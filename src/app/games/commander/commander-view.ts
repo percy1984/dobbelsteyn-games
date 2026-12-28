@@ -58,6 +58,8 @@ export interface PlayerState {
   readonly exile: readonly CardState[];
   /** Kaarten op de stapel die jij nu mag zien. */
   readonly seen?: readonly CardState[];
+  /** Kaarten in de hand van een ander die jij nu mag zien. */
+  readonly shown?: readonly CardState[];
 }
 
 export interface StackItem {
@@ -74,6 +76,7 @@ export interface AskOption {
   readonly card?: CardState;
   readonly seat?: number;
   readonly lethal?: number;
+  readonly min?: number;
   readonly max?: number;
 }
 
@@ -90,6 +93,8 @@ export interface Ask {
   readonly total?: number;
   readonly options?: readonly AskOption[];
   readonly about?: CardState;
+  /** De opties zijn maar voorbeelden; je mag ook zelf een kaartnaam intikken. */
+  readonly find?: boolean;
 }
 
 export interface Prompt {
@@ -121,7 +126,12 @@ export interface TableView {
   readonly ask?: Ask;
   readonly input: Prompt;
   readonly full: boolean;
+  /** Meldingen van de laatste seconden, zoals de uitslag van een muntworp. */
   readonly notes?: readonly string[];
+  /** Kaarten die een ander je nu laat zien. */
+  readonly revealed?: readonly CardState[];
+  /** Kaarten die je mag kiezen maar die nergens op tafel liggen. */
+  readonly elsewhere?: readonly CardState[];
   readonly defs: readonly CardInfo[];
 }
 
@@ -199,6 +209,10 @@ export function infoOf(card: CardState | undefined, defs: readonly CardInfo[]): 
 export function isLand(card: CardState, defs: readonly CardInfo[]): boolean {
   const type = infoOf(card, defs)?.type ?? '';
   return type.includes('Land') && !type.includes('Creature');
+}
+
+export function isEquipment(info: CardInfo | null): boolean {
+  return info?.type.includes('Equipment') ?? false;
 }
 
 /** Adres van een kaartplaatje; `small` is ruim genoeg voor op tafel. */

@@ -20,7 +20,7 @@ final class Commander implements RealTimeGame
     private const MAX_QUEUED = 20;
 
     /** Wat een speler bij een kaart, speler of knop kan doen. */
-    private const ACTIONS = ['ok', 'cancel', 'card', 'player', 'stack', 'attackall', 'undo', 'endturn', 'stops', 'concede'];
+    private const ACTIONS = ['ok', 'cancel', 'card', 'player', 'stack', 'mana', 'attackall', 'undo', 'endturn', 'stops', 'concede'];
 
     public function slug(): string
     {
@@ -261,6 +261,9 @@ final class Commander implements RealTimeGame
                 $act[$key] = $move[$key];
             }
         }
+        if (is_string($move['name'] ?? null)) {
+            $act['name'] = mb_substr(trim($move['name']), 0, 200);
+        }
         foreach (['pick', 'amounts'] as $key) {
             if (is_array($move[$key] ?? null)) {
                 $act[$key] = array_slice(array_values(array_filter($move[$key], 'is_int')), 0, 500);
@@ -272,7 +275,7 @@ final class Commander implements RealTimeGame
         if (!in_array($move['do'] ?? null, self::ACTIONS, true)) {
             throw new InvalidMove('Deze zet bestaat niet.');
         }
-        if (in_array($move['do'], ['card', 'player', 'stack'], true) && !isset($act['id'])) {
+        if (in_array($move['do'], ['card', 'player', 'stack', 'mana'], true) && !isset($act['id'])) {
             throw new InvalidMove('Kies eerst een kaart of speler.');
         }
         if ($move['do'] === 'stops' && !isset($act['full'])) {

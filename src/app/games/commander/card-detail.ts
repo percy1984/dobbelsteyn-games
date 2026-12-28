@@ -21,6 +21,9 @@ export interface CardDetailCard {
       }
       <div class="text">
         <p class="state">{{ state() }}</p>
+        @if (note()) {
+          <p>{{ note() }}</p>
+        }
         <p>
           <strong>{{ info.name }}</strong>
           @if (cost()) {
@@ -74,6 +77,8 @@ export class CommanderCardDetail {
 
   readonly card = input.required<CardState>();
   readonly info = input.required<CardInfo | null>();
+  /** Hoe hij samenhangt met andere kaarten op tafel. */
+  readonly note = input('');
 
   protected readonly state = computed(() => {
     const text = describeCard(this.i18n, this.card(), this.info());

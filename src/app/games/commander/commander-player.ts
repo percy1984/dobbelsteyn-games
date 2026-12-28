@@ -3,7 +3,7 @@ import { I18n } from '../../core/i18n/i18n';
 import { CommanderCard } from './commander-card';
 import { CardInfo, CardState, PlayerState, groupCards, infoOf, isLand } from './commander-view';
 
-export type ZoneName = 'graveyard' | 'exile' | 'seen';
+export type ZoneName = 'graveyard' | 'exile' | 'seen' | 'shown';
 
 /** Het vak van een speler: leven en andere standen, wat er op tafel ligt en de losse stapels. */
 @Component({
@@ -61,6 +61,8 @@ export type ZoneName = 'graveyard' | 'exile' | 'seen';
           @for (group of row; track group.card.id) {
             <dg-commander-card
               [class.attached]="group.attached"
+              [placed]="true"
+              [style.z-index]="group.attached ? 90 - $index : 100"
               [card]="group.card"
               [info]="info(group.card)"
               [count]="group.count"
@@ -114,7 +116,7 @@ export class CommanderPlayer {
   });
   protected readonly zones = computed(() => {
     const player = this.player();
-    return (['graveyard', 'exile', 'seen'] as const)
+    return (['graveyard', 'exile', 'seen', 'shown'] as const)
       .map((name) => ({ name, cards: player[name] ?? [] }))
       .filter(({ cards }) => cards.length > 0)
       .map(({ name, cards }) => ({

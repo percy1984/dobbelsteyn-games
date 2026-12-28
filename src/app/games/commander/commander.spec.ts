@@ -3,7 +3,7 @@ import { I18n } from '../../core/i18n/i18n';
 import { SeatView } from '../../core/lobby/lobby.models';
 import { Commander } from './commander';
 import { CommanderApi } from './commander-api';
-import { askText, manaText } from './commander-text';
+import { askText, manaText, promptText } from './commander-text';
 import {
   Ask,
   CardState,
@@ -255,6 +255,38 @@ describe('Commander', () => {
     expect(text()).toContain('Betaal G voor Llanowar Elves. Tik zelf je manabronnen aan.');
   });
 
+  it('laat zien of een uitrusting los ligt of vastzit, en hoe je hem geeft', async () => {
+    const defs = [...DEFS, { name: 'Masker', type: 'Legendary Artifact - Equipment' }];
+    const show = (cards: CardState[]): CommanderView =>
+      view({
+        table: table({
+          defs,
+          players: [player(0, 'Percy', { battlefield: cards }), player(1, 'Anna')],
+        }),
+      });
+    const { submit, click, el, text, set, stable } = await render(
+      show([elf(41), { id: 42, def: 3, act: true }]),
+      { hover: false },
+    );
+    const badge = (): string => el.querySelector('.mine .badge--tie')?.textContent.trim() ?? '';
+    expect(badge()).toBe('los');
+    el.querySelector<HTMLElement>('[data-id="42"]')!.click();
+    await stable();
+    expect(text()).toContain('Ligt los en doet nog niets.');
+    await click('Uitrusten');
+    expect(submit).toHaveBeenCalledWith({ type: 'act', do: 'card', id: 42, step: 9 });
+
+    set('view', show([elf(41), { id: 42, def: 3, on: 41 }]));
+    await stable();
+    expect(badge()).toBe('vast');
+    el.querySelector<HTMLElement>('[data-id="42"]')!.click();
+    await stable();
+    expect(text()).toContain('Zit vast aan Llanowar Elves.');
+    el.querySelector<HTMLElement>('[data-id="41"]')!.click();
+    await stable();
+    expect(text()).toContain('Heeft aan zich: Masker.');
+  });
+
   it('laat je kiezen uit je deck als je erin mag zoeken', async () => {
     const input = {
       kind: 'InputSelectEntitiesFromList',
@@ -349,6 +381,76 @@ describe('Commander', () => {
     expect(one.submit).toHaveBeenLastCalledWith({ type: 'act', ask: 6, amounts: [2, 3] });
   });
 
+  it('laat zoeken in een lange lijst en een kaartnaam intikken', async () => {
+    const options = Array.from({ length: 20 }, (_, i) => ({ text: `Soort ${i}` }));
+    const { el, submit, click, set, stable } = await render(
+      ask({ kind: 'many', title: 'Choose a creature type', min: 1, max: 1, options }),
+    );
+    const search = async (text: string): Promise<void> => {
+      const field = el.querySelector<HTMLInputElement>('.find input')!;
+      field.value = text;
+      field.dispatchEvent(new Event('input'));
+      await stable();
+    };
+    expect(el.querySelectorAll('.option')).toHaveLength(20);
+    await search('soort 17');
+    expect(el.querySelectorAll('.option')).toHaveLength(1);
+    await click('Soort 17');
+    expect(submit).toHaveBeenCalledWith({ type: 'act', ask: 4, pick: [17] });
+
+    set('view', ask({ id: 5, kind: 'one', min: 1, max: 1, find: true, options: [] }));
+    await stable();
+    await search('Sol Ring');
+    await click('Neem deze naam');
+    expect(submit).toHaveBeenLastCalledWith({ type: 'act', ask: 5, name: 'Sol Ring' });
+  });
+
+  it('laat bij scry kaarten onderop leggen door niets te kiezen', async () => {
+    const { submit, click, text } = await render(
+      ask({ kind: 'order', title: 'scry', min: 0, max: 3, options: cards }),
+    );
+    expect(text()).toContain('Wat hou je bovenop je stapel?');
+    await click('Klaar');
+    expect(submit).toHaveBeenCalledWith({ type: 'act', ask: 4, pick: [] });
+  });
+
+  it('laat betalen met mana die je al hebt en met leven', async () => {
+    const { submit, click } = await render(
+      view({
+        table: table({
+          players: [player(0, 'Percy', { mana: { B: 2 }, sel: true }), player(1, 'Anna')],
+          input: {
+            ...table().input,
+            kind: 'InputPayManaOfCostPayment',
+            text: 'Pay Mana Cost: {B}',
+          },
+        }),
+      }),
+    );
+    await click('zwart');
+    expect(submit).toHaveBeenLastCalledWith({ type: 'act', do: 'mana', id: 4, step: 9 });
+    await click('Betaal 2 leven');
+    expect(submit).toHaveBeenLastCalledWith({ type: 'act', do: 'player', id: 0, step: 9 });
+  });
+
+  it('laat de hand zien die een ander aan je toont', async () => {
+    const { submit, click, text } = await render(
+      view({
+        table: table({
+          revealed: [forest(1), elf(2)],
+          input: {
+            ...table().input,
+            kind: 'InputConfirm',
+            text: "Looking at cards in Anna's hand",
+          },
+        }),
+      }),
+    );
+    expect(text()).toContain('Kaarten uit de hand van Anna');
+    await click('Klaar');
+    expect(submit).toHaveBeenCalledWith({ type: 'act', do: 'ok', step: 9 });
+  });
+
   it('vraagt om bevestiging bij opgeven', async () => {
     const { submit, click } = await render(view());
     await click('Menu');
@@ -393,6 +495,16 @@ describe('teksten', () => {
     const i18n = TestBed.inject(I18n);
     expect(askText(i18n, 'Do you want to pay 2 life?')).toBe('Wil je 2 leven betalen?');
     expect(askText(i18n, 'Something new')).toBe('Something new');
+    const prompt = (text: string): string =>
+      promptText(i18n, table({ input: { kind: 'InputSelectTargets', step: 1, mine: true, text } }));
+    expect(
+      prompt('Expedition Map\n - {2}, {T}: Search your library.\nSelect a card from your library'),
+    ).toBe('Expedition Map: kies een kaart uit je deck');
+    expect(
+      prompt(
+        'Electrolyze - Deal 2.\n\nSelect any target\nTargeted:\nAnna\n(1 more can be targeted)',
+      ),
+    ).toBe('Electrolyze: kies een wezen, speler of planeswalker (nog: 1)');
     expect(manaText('{2}{B}{G}')).toBe('2 B G');
   });
 });
