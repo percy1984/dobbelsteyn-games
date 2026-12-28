@@ -10,6 +10,10 @@ final class Request
     /** Grootste toegestane body van een verzoek. */
     public const MAX_BODY_BYTES = 16384;
 
+    /** De spelcomputer van Commander stuurt hele standen, ingepakt met gzip. */
+    public const MAX_ENGINE_BYTES = 2_000_000;
+    private const MAX_ENGINE_JSON_BYTES = 16_000_000;
+
     /**
      * @param array<string, string> $query
      * @param array<string, mixed> $body
@@ -35,9 +39,17 @@ final class Request
 
         $body = [];
         // Een spelverzoek is klein; veel grotere bodies zijn misbruik en lezen we niet in.
-        $raw = file_get_contents('php://input', false, null, 0, self::MAX_BODY_BYTES + 1);
-        if ($raw !== false && strlen($raw) > self::MAX_BODY_BYTES) {
+        $engine = isset($headers['x-engine-token']);
+        $max = $engine ? self::MAX_ENGINE_BYTES : self::MAX_BODY_BYTES;
+        $raw = file_get_contents('php://input', false, null, 0, $max + 1);
+        if ($raw !== false && strlen($raw) > $max) {
             throw new ApiException(413, 'Het verzoek is te groot.', 'too_large');
+        }
+        if ($engine && $raw !== false && str_starts_with($raw, "\x1f\x8b")) {
+            $raw = @gzdecode($raw, self::MAX_ENGINE_JSON_BYTES);
+            if ($raw === false) {
+                throw new ApiException(400, 'Ongeldig verzoek.', 'bad_gzip');
+            }
         }
         if ($raw !== false && trim($raw) !== '') {
             $decoded = json_decode($raw, true);

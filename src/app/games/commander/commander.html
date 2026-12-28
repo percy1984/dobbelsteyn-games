@@ -1,0 +1,294 @@
+@if (view(); as view) {
+  <div class="commander" [class.commander--table]="!!view.table">
+    @if (online() === false && !result()) {
+      <p class="offline" role="alert">{{ i18n.t('game.commander.offline') }}</p>
+    }
+    @if (view.problem) {
+      <p class="offline" role="alert">{{ i18n.t('game.commander.problem') }}</p>
+    }
+
+    @if (view.phase === 'decks' && view.myDeck === null) {
+      <div
+        class="page-scroll"
+        role="group"
+        tabindex="0"
+        [attr.aria-label]="i18n.t('game.commander.decks.title')"
+      >
+        <h2>{{ i18n.t('game.commander.decks.title') }}</h2>
+        <dg-commander-deck-picker
+          [decks]="decks()"
+          [pool]="view.pool"
+          [disabled]="disabled()"
+          (chosen)="chooseDeck($event)"
+        />
+      </div>
+    } @else if (!view.table) {
+      <div class="wait" role="status">
+        <p>{{ i18n.t('game.commander.decks.mine', { deck: myDeck() }) }}</p>
+        <p>
+          {{
+            view.phase === 'decks'
+              ? i18n.t('game.commander.wait.players', { names: waitingFor() })
+              : view.phase === 'waiting'
+                ? i18n.t('game.commander.wait.engine')
+                : ''
+          }}
+        </p>
+      </div>
+    }
+
+    @if (table(); as table) {
+      <header class="bar">
+        <p class="turn">{{ turnText() }}</p>
+        <button
+          type="button"
+          class="tool"
+          [attr.aria-pressed]="looking()"
+          (click)="looking.set(!looking())"
+        >
+          {{ i18n.t('game.commander.look') }}
+        </button>
+        <button type="button" class="tool" (click)="dialog.set('menu')">
+          {{ i18n.t('game.commander.menu') }}
+        </button>
+      </header>
+
+      @if (others().length > 1) {
+        <div class="chips">
+          @for (player of others(); track player.seat) {
+            <button
+              type="button"
+              class="chip"
+              [class.chip--sel]="player.sel"
+              [class.chip--turn]="player.seat === table.active"
+              [attr.aria-pressed]="player.seat === shown()"
+              (click)="tapPlayer(player)"
+            >
+              <strong>{{ player.life }}</strong> {{ player.name }}
+            </button>
+          }
+        </div>
+      }
+
+      <div class="board">
+        <div class="others" [style.--others]="others().length">
+          @for (player of others(); track player.seat) {
+            <dg-commander-player
+              [class.shown]="player.seat === shown()"
+              [player]="player"
+              [defs]="defs()"
+              [active]="player.seat === table.active"
+              (cardTapped)="tapCard($event)"
+              (playerTapped)="tapPlayer($event)"
+              (zoneTapped)="zone.set({ seat: player.seat, name: $event })"
+              (seen)="see($event)"
+            />
+          }
+        </div>
+
+        @if (table.stack.length > 0 || fights().length > 0) {
+          <section
+            class="stack"
+            role="group"
+            tabindex="0"
+            [attr.aria-label]="i18n.t('game.commander.stack')"
+          >
+            @if (table.stack.length > 0) {
+              <h2>{{ i18n.t('game.commander.stack') }}</h2>
+              <ol>
+                @for (item of table.stack; track item.id) {
+                  <li>
+                    <button
+                      type="button"
+                      class="spell"
+                      [class.spell--sel]="item.sel"
+                      (click)="tapStack(item)"
+                    >
+                      <strong>{{ info(item.card)?.name }}</strong>
+                      <span> ({{ nameOf(item.seat) }})</span>
+                      <span class="spell__text">{{ item.text }}</span>
+                      @if (item.targets; as targets) {
+                        <span>&rarr; {{ targets.join(', ') }}</span>
+                      }
+                    </button>
+                  </li>
+                }
+              </ol>
+            }
+            @for (fight of fights(); track $index) {
+              <p>{{ fight }}</p>
+            }
+          </section>
+        }
+
+        @if (me(); as player) {
+          <dg-commander-player
+            class="mine shown"
+            [player]="player"
+            [defs]="defs()"
+            [own]="true"
+            [active]="player.seat === table.active"
+            (cardTapped)="tapCard($event)"
+            (playerTapped)="tapPlayer($event)"
+            (zoneTapped)="zone.set({ seat: player.seat, name: $event })"
+            (seen)="see($event)"
+          />
+        }
+
+        @if (table.ask && !result()) {
+          <dg-commander-ask
+            class="question"
+            [ask]="table.ask"
+            [defs]="defs()"
+            [disabled]="disabled()"
+            (answered)="answer($event)"
+            (inspect)="inspect($event)"
+            (seen)="see($event)"
+          />
+        }
+      </div>
+
+      @if (!result()) {
+        <section class="prompt" [attr.aria-label]="i18n.t('game.commander.prompt')">
+          <p aria-live="polite">{{ prompt() }}</p>
+          @if (!table.ask) {
+            @if (okText()) {
+              <button type="button" class="button" [disabled]="disabled()" (click)="act('ok')">
+                {{ okText() }}
+              </button>
+            }
+            @if (cancelText()) {
+              <button
+                type="button"
+                class="button button--secondary"
+                [disabled]="disabled()"
+                (click)="act('cancel')"
+              >
+                {{ cancelText() }}
+              </button>
+            }
+          }
+        </section>
+        <div class="hand" role="group" [attr.aria-label]="i18n.t('game.commander.hand')">
+          @for (card of table.hand; track card.id) {
+            <dg-commander-card
+              [card]="card"
+              [info]="info(card)"
+              (tapped)="tapCard($event)"
+              (seen)="see($event)"
+            />
+          } @empty {
+            <p>{{ i18n.t('game.commander.hand.empty') }}</p>
+          }
+        </div>
+      }
+
+      <aside class="side" [attr.aria-label]="i18n.t('game.commander.side')">
+        <div class="preview" aria-hidden="true">
+          @if (preview(); as shown) {
+            <dg-commander-card-detail [card]="shown.card" [info]="shown.info" />
+          } @else {
+            <p>{{ i18n.t('game.commander.side.hint') }}</p>
+          }
+        </div>
+        <h2 id="cmd-side-log">{{ i18n.t('game.commander.log') }}</h2>
+        <div class="scroll" role="group" tabindex="0" aria-labelledby="cmd-side-log">
+          <ol class="log">
+            @for (line of log(); track $index) {
+              <li [attr.data-type]="line.type">{{ line.text }}</li>
+            }
+          </ol>
+        </div>
+      </aside>
+
+      <dg-modal
+        [title]="detail()?.info?.name ?? ''"
+        [open]="!!detail()"
+        (closed)="detail.set(null)"
+      >
+        @if (detail(); as shown) {
+          @if (canUse()) {
+            <p>
+              <button
+                type="button"
+                class="button"
+                [disabled]="disabled()"
+                (click)="use(shown.card)"
+              >
+                {{ i18n.t('game.commander.use') }}
+              </button>
+            </p>
+          }
+          <dg-commander-card-detail [card]="shown.card" [info]="shown.info" />
+        }
+      </dg-modal>
+
+      <dg-modal [title]="zoneView()?.title ?? ''" [open]="!!zoneView()" (closed)="zone.set(null)">
+        <div class="pile">
+          @for (card of zoneView()?.cards; track card.id) {
+            <dg-commander-card [card]="card" [info]="info(card)" (tapped)="tapCard($event)" />
+          }
+        </div>
+      </dg-modal>
+
+      <dg-modal
+        [title]="i18n.t('game.commander.menu')"
+        [open]="dialog() === 'menu'"
+        (closed)="dialog.set(null)"
+      >
+        <div class="menu">
+          <button type="button" class="button button--secondary" (click)="dialog.set('log')">
+            {{ i18n.t('game.commander.log') }}
+          </button>
+          @if (!result()) {
+            <button type="button" class="button button--secondary" (click)="menu('undo')">
+              {{ i18n.t('game.commander.undo') }}
+            </button>
+            <button type="button" class="button button--secondary" (click)="menu('endturn')">
+              {{ i18n.t('game.commander.endturn') }}
+            </button>
+            <label>
+              <input
+                type="checkbox"
+                [checked]="table.full"
+                (change)="act('stops', { full: !table.full })"
+              />
+              {{ i18n.t('game.commander.full') }}
+            </label>
+            <p>{{ i18n.t('game.commander.full.hint') }}</p>
+            <button type="button" class="button button--secondary" (click)="dialog.set('concede')">
+              {{ i18n.t('game.commander.concede') }}
+            </button>
+          }
+          <h3>{{ i18n.t('game.commander.help') }}</h3>
+          <p>{{ i18n.t('game.commander.help.text') }}</p>
+        </div>
+      </dg-modal>
+
+      <dg-modal
+        [title]="i18n.t('game.commander.concede')"
+        [open]="dialog() === 'concede'"
+        (closed)="dialog.set(null)"
+      >
+        <div class="menu">
+          <p>{{ i18n.t('game.commander.concede.sure') }}</p>
+          <button type="button" class="button" (click)="menu('concede')">
+            {{ i18n.t('game.commander.concede.yes') }}
+          </button>
+        </div>
+      </dg-modal>
+
+      <dg-modal
+        [title]="i18n.t('game.commander.log')"
+        [open]="dialog() === 'log'"
+        (closed)="dialog.set(null)"
+      >
+        <ol class="log">
+          @for (line of log(); track $index) {
+            <li [attr.data-type]="line.type">{{ line.text }}</li>
+          }
+        </ol>
+      </dg-modal>
+    }
+  </div>
+}

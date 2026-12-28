@@ -1,0 +1,139 @@
+:host {
+  display: block;
+  flex: none;
+  inline-size: var(--cmd-card, 3.6rem);
+}
+
+.card {
+  position: relative;
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 146 / 204;
+  padding: 0;
+  border: 0;
+  border-radius: 6%;
+  background: #2b2f3a;
+  color: #f2f3f7;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+
+.card:focus-visible {
+  z-index: 2;
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+img {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: inherit;
+}
+
+.card__text {
+  position: absolute;
+  inset: 6%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  overflow: hidden;
+  font-size: 0.5625rem;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.card--back {
+  background: repeating-linear-gradient(45deg, #5a3d22 0 6px, #6d4b2b 6px 12px);
+}
+
+/* Gedraaid: schuin en donkerder, zodat er geen extra breedte nodig is. */
+.card--tapped {
+  transform: rotate(9deg) scale(0.94);
+
+  img,
+  .card__text {
+    filter: brightness(0.62);
+  }
+}
+
+.card--phased {
+  opacity: 0.4;
+}
+
+.card--act {
+  box-shadow: 0 0 0 2px #7fd1ff;
+}
+
+.card--sel {
+  box-shadow: 0 0 0 3px #ffd54a;
+}
+
+.card--chosen {
+  box-shadow: 0 0 0 4px #5ee08a;
+}
+
+.card--attacking {
+  box-shadow: 0 0 0 3px #ff7a66;
+}
+
+.badge {
+  position: absolute;
+  z-index: 1;
+  padding: 0 0.25rem;
+  border-radius: 0.375rem;
+  background: #10131b;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.badge--stats {
+  inset-block-end: -2px;
+  inset-inline-end: -2px;
+}
+
+.badge--count {
+  inset-block-start: -2px;
+  inset-inline-end: -2px;
+  background: #ffd54a;
+  color: #1b1b1b;
+}
+
+.badge--counters {
+  inset-block-end: -2px;
+  inset-inline-start: -2px;
+  background: #5ee08a;
+  color: #0c2415;
+}
+
+.badge--order {
+  inset-block-start: 40%;
+  inset-inline-start: 35%;
+  font-size: 1rem;
+}
+
+@media (hover: hover) {
+  .card:hover img {
+    filter: brightness(1.12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transition: none;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  overflow: hidden;
+  inline-size: 1px;
+  block-size: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

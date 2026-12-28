@@ -8,6 +8,7 @@ import { LobbyApi } from '../../core/lobby/lobby-api';
 import { LobbyView } from '../../core/lobby/lobby.models';
 import {
   CARD_GAMES,
+  FULL_WIDTH_GAMES,
   GAME_COMPONENTS,
   GAME_PREFERENCES,
   GameComponentInputs,
@@ -44,7 +45,12 @@ import { PreferencesButton } from './preferences-button';
   styleUrl: './game-stage.scss',
   host: { '[class.fill]': 'fill()' },
   template: `
-    <section class="card stage" [class.stage--compact]="compact()" aria-labelledby="stage-title">
+    <section
+      class="card stage"
+      [class.stage--compact]="compact()"
+      [class.stage--full]="fullWidth()"
+      aria-labelledby="stage-title"
+    >
       <h1 id="stage-title">{{ i18n.gameName(lobby().game) }}</h1>
       <p class="stage__status" role="status" aria-live="polite">{{ statusText() }}</p>
 
@@ -124,6 +130,7 @@ export class GameStage {
   protected readonly fill = computed(
     () => WIDE_GAMES.has(this.lobby().game) && this.lobby().status !== 'ended',
   );
+  protected readonly fullWidth = computed(() => FULL_WIDTH_GAMES.has(this.lobby().game));
   protected readonly hasLog = computed(() => CARD_GAMES.has(this.lobby().game));
   /** Een tandwiel voor je eigen weergave, tenzij de game er zelf een heeft. */
   protected readonly hasPreferences = computed(() => {
