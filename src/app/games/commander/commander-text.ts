@@ -124,7 +124,7 @@ export function promptText(i18n: I18n, table: TableView): string {
   const pay = /^(.*?)\s*Pay Mana Cost: (.+)$/s.exec(text);
   if (pay) {
     const what = pay[1].replace(/ \(\d+\)| - .*$/gs, '').trim();
-    return t('pay', { card: what, cost: manaText(pay[2]) });
+    return t(table.input.ok ? 'pay' : 'pay.manual', { card: what, cost: manaText(pay[2]) });
   }
   if (kind === 'InputAttack') {
     const target = /attack (.+?) or select/s.exec(text)?.[1] ?? '';

@@ -1322,6 +1322,9 @@ export const EN = {
   'game.commander.side.hint': 'Point at a card to see it large.',
   'game.commander.log': 'Log',
   'game.commander.use': 'Use this card',
+  'game.commander.try': 'Try anyway',
+  'game.commander.try.hint':
+    'The estimate says you cannot play this card now. If that is wrong, try it: you pay by hand and can still cancel.',
   'game.commander.undo': 'Undo last action',
   'game.commander.endturn': 'Do nothing more this turn',
   'game.commander.full': 'Stop everywhere',
@@ -1367,6 +1370,7 @@ export const EN = {
   'game.commander.prompt.stack.own': 'Your {card} is on the stack. Let it resolve or respond.',
   'game.commander.prompt.stack.other': '{name} uses {card}. Respond or let it resolve.',
   'game.commander.prompt.pay': 'Pay {cost} for {card}.',
+  'game.commander.prompt.pay.manual': 'Pay {cost} for {card}. Tap your mana sources yourself.',
   'game.commander.prompt.attack': 'Choose attackers. Target: {name}.',
   'game.commander.prompt.attack.many':
     'Choose who attacks {name}. Tap another player to attack them.',

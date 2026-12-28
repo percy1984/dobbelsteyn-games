@@ -235,6 +235,19 @@
               </button>
             </p>
           }
+          @if (canTry()) {
+            <p>
+              <button
+                type="button"
+                class="button button--secondary"
+                [disabled]="disabled()"
+                (click)="use(shown.card)"
+              >
+                {{ i18n.t('game.commander.try') }}
+              </button>
+            </p>
+            <p>{{ i18n.t('game.commander.try.hint') }}</p>
+          }
           <dg-commander-card-detail [card]="shown.card" [info]="shown.info" />
         }
       </dg-modal>

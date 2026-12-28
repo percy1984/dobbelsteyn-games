@@ -1331,6 +1331,9 @@ export const NL = {
   'game.commander.side.hint': 'Wijs een kaart aan om hem groot te zien.',
   'game.commander.log': 'Log',
   'game.commander.use': 'Gebruik deze kaart',
+  'game.commander.try': 'Toch proberen',
+  'game.commander.try.hint':
+    'Volgens de schatting kun je deze kaart nu niet spelen. Klopt dat niet, probeer het dan: je betaalt zelf en kunt nog annuleren.',
   'game.commander.undo': 'Laatste actie ongedaan maken',
   'game.commander.endturn': 'Niets meer doen deze beurt',
   'game.commander.full': 'Overal stoppen',
@@ -1378,6 +1381,7 @@ export const NL = {
     'Jouw {card} ligt op de stapel. Laat doorgaan of doe er iets bovenop.',
   'game.commander.prompt.stack.other': '{name} gebruikt {card}. Reageer of laat doorgaan.',
   'game.commander.prompt.pay': 'Betaal {cost} voor {card}.',
+  'game.commander.prompt.pay.manual': 'Betaal {cost} voor {card}. Tik zelf je manabronnen aan.',
   'game.commander.prompt.attack': 'Kies wie er aanvalt. Doel: {name}.',
   'game.commander.prompt.attack.many':
     'Kies wie {name} aanvalt. Tik een andere speler aan om die aan te vallen.',
