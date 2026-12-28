@@ -216,6 +216,22 @@ export class Commander {
     const now = this.allCards().find((card) => card.id === id);
     return !!(now?.act || now?.sel) && !!this.table()?.input.mine;
   });
+  /**
+   * De spelcomputer schat vooraf wat je kunt betalen, en zit er met bijzondere manabronnen weleens naast.
+   * Een kaart uit je hand of je commander mag je daarom altijd proberen; lukt betalen niet, dan annuleer je.
+   */
+  protected readonly canTry = computed(() => {
+    const table = this.table();
+    const id = this.detail()?.card.id;
+    return (
+      !this.canUse() &&
+      !this.result() &&
+      !!table?.input.mine &&
+      !table.ask &&
+      isPriority(table) &&
+      [...table.hand, ...(this.me()?.command ?? [])].some((card) => card.id === id)
+    );
+  });
   private readonly allCards = computed<readonly CardState[]>(() => {
     const table = this.table();
     return table

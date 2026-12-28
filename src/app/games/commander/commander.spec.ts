@@ -235,6 +235,26 @@ describe('Commander', () => {
     expect(el.querySelector('.prompt')?.textContent.trim()).toBe('Wachten op Anna');
   });
 
+  it('laat je een kaart toch proberen als de schatting nee zegt', async () => {
+    const { submit, click, el, text, set, stable } = await render(
+      view({ table: table({ hand: [elf(41)] }) }),
+    );
+    el.querySelector<HTMLElement>('.hand button')!.click();
+    await stable();
+    await click('Toch proberen');
+    expect(submit).toHaveBeenCalledWith({ type: 'act', do: 'card', id: 41, step: 9 });
+    const input = {
+      kind: 'InputPayManaOfCostPayment',
+      step: 10,
+      mine: true,
+      text: 'Llanowar Elves\n\nPay Mana Cost: {G}',
+      cancel: 'Cancel',
+    };
+    set('view', view({ table: table({ input }) }));
+    await stable();
+    expect(text()).toContain('Betaal G voor Llanowar Elves. Tik zelf je manabronnen aan.');
+  });
+
   it('laat je kiezen uit je deck als je erin mag zoeken', async () => {
     const input = {
       kind: 'InputSelectEntitiesFromList',
