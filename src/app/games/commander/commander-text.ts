@@ -138,6 +138,7 @@ const SENTENCES: readonly (readonly [RegExp, string])[] = [
   [/^Choose a player$/, 'kies een speler'],
   [/^Choose a card$/, 'kies een kaart'],
   [/^Choose a color$/, 'Kies een kleur'],
+  [/^Choose a card name$/, 'Kies een kaartnaam'],
   [/^Choose a creature type$/, 'Kies een soort wezen'],
   [/^Choose a card type$/, 'Kies een kaartsoort'],
   [/^Choose a library position$/, 'Waar in je stapel?'],
