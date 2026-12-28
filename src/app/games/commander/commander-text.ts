@@ -139,6 +139,26 @@ const SENTENCES: readonly (readonly [RegExp, string])[] = [
   [/^Choose a card$/, 'kies een kaart'],
   [/^Choose a color$/, 'Kies een kleur'],
   [/^Choose a card name$/, 'Kies een kaartnaam'],
+  [
+    /^Attack declaration invalid$/,
+    'Zo mag je niet aanvallen. Let op: sommige wezens moeten aanvallen, andere mogen deze speler niet aanvallen.',
+  ],
+  [
+    /^(.+) must block an attacker, but has not been assigned to block any\.$/s,
+    '$1 moet een aanvaller blokkeren. Wijs er een aan.',
+  ],
+  [
+    /^(.+) cannot be blocked with (\d+) creatures you've assigned$/s,
+    '$1 mag je niet met $2 wezen(s) blokkeren.',
+  ],
+  [
+    /^Something went wrong with (.+)\. The game goes on\.$/s,
+    'Er ging iets mis met $1. Het potje gaat door.',
+  ],
+  [/^Something went wrong\. The game goes on\.$/, 'Er ging iets mis. Het potje gaat door.'],
+  [/^No card is called (.+)\.$/s, 'Er is geen kaart met de naam $1.'],
+  [/^(.+): (.+) rolled (\d+)$/, '$1: $2 gooide $3'],
+  [/^(.+): (.+) picked (.+)$/, '$1: $2 koos $3'],
   [/^Choose a creature type$/, 'Kies een soort wezen'],
   [/^Choose a card type$/, 'Kies een kaartsoort'],
   [/^Choose a library position$/, 'Waar in je stapel?'],

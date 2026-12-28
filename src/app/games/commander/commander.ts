@@ -16,7 +16,7 @@ import { CommanderApi } from './commander-api';
 import { AskAnswer, CommanderAsk } from './commander-ask';
 import { CommanderCard } from './commander-card';
 import { CommanderPlayer, ZoneName } from './commander-player';
-import { buttonText, isPriority, phaseText, promptText } from './commander-text';
+import { askText, buttonText, isPriority, phaseText, promptText } from './commander-text';
 import {
   Ask,
   CardInfo,
@@ -393,6 +393,10 @@ export class Commander {
 
   protected info(card: CardState | undefined): CardInfo | null {
     return infoOf(card, this.defs());
+  }
+
+  protected noteText(note: string): string {
+    return askText(this.i18n, note);
   }
 
   /** Waar een kaart op tafel aan vastzit, wat hij draagt, of hoe je een losse uitrusting vastmaakt. */
