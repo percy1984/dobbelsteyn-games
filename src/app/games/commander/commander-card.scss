@@ -111,6 +111,19 @@ img {
   color: #0c2415;
 }
 
+.badge--tie {
+  inset-block-start: -2px;
+  inset-inline-end: -2px;
+  background: #c9b6ff;
+  color: #1d1238;
+  font-size: 0.6875rem;
+}
+
+.badge--loose {
+  background: #fff;
+  color: #1b1b1b;
+}
+
 .badge--order {
   inset-block-start: 40%;
   inset-inline-start: 35%;

@@ -121,4 +121,17 @@ final class CommanderTest extends GameContractTestCase
         $this->assertSame(['winners' => []], $game->outcome($broken));
         $this->assertSame('restart', $game->view($broken, 1)['problem']);
     }
+
+    public function testANameAndFloatingManaReachTheEngine(): void
+    {
+        $game = new Commander();
+        $state = $game->apply($this->playing(), 1, ['type' => 'act', 'ask' => 4, 'name' => ' Sol Ring '], $this->rng());
+        $state = $game->apply($state, 1, ['type' => 'act', 'do' => 'mana', 'id' => 4, 'step' => 3], $this->rng());
+        $this->assertEquals(
+            [['ask' => 4, 'name' => 'Sol Ring'], ['do' => 'mana', 'id' => 4, 'step' => 3]],
+            array_column($state['queue'], 'act'),
+        );
+        $this->expectException(InvalidMove::class);
+        $game->apply($state, 1, ['type' => 'act', 'do' => 'mana', 'step' => 3], $this->rng());
+    }
 }

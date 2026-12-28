@@ -1288,7 +1288,8 @@ export const EN = {
     'The game computer is off. Commander can only be played while it is on; the game continues by itself once it is.',
   'game.commander.problem':
     'This game was stopped by a problem with the game computer. There is no winner.',
-  'game.commander.problem.idle': 'This game was stopped because nobody was here for a while. There is no winner.',
+  'game.commander.problem.idle':
+    'This game was stopped because nobody was here for a while. There is no winner.',
   'game.commander.decks.title': 'Choose your deck',
   'game.commander.decks.search': 'Search by commander or deck',
   'game.commander.decks.colors': 'With these colours',
@@ -1322,6 +1323,13 @@ export const EN = {
   'game.commander.side.hint': 'Point at a card to see it large.',
   'game.commander.log': 'Log',
   'game.commander.use': 'Use this card',
+  'game.commander.equip': 'Equip',
+  'game.commander.card.loose': 'loose',
+  'game.commander.card.attached': 'attached',
+  'game.commander.tie.on': 'Attached to {card}.',
+  'game.commander.tie.loose':
+    'Not attached yet, so it does nothing. In your own main phase choose Equip, tap one of your creatures and pay the equip cost.',
+  'game.commander.tie.wears': 'Carries: {cards}.',
   'game.commander.try': 'Try anyway',
   'game.commander.try.hint':
     'The estimate says you cannot play this card now. If that is wrong, try it: you pay by hand and can still cancel.',
@@ -1347,6 +1355,11 @@ export const EN = {
   'game.commander.zone.graveyard': 'Graveyard {count}',
   'game.commander.zone.exile': 'Exile {count}',
   'game.commander.zone.seen': 'Visible in library {count}',
+  'game.commander.zone.shown': 'Visible in hand {count}',
+  'game.commander.pool': 'Use {color} ({count} left)',
+  'game.commander.paylife': 'Pay 2 life',
+  'game.commander.ask.scry':
+    'Tap what you keep on top, first one on top. What you do not tap goes to the bottom.',
   'game.commander.card.hidden': 'Face-down card',
   'game.commander.card.usable': 'Can be used now',
   'game.commander.card.count': '{count} copies',
@@ -1378,6 +1391,10 @@ export const EN = {
   'game.commander.prompt.mulligan': 'Keep this hand?',
   'game.commander.prompt.toss': 'You won the toss. Tap the player who goes first.',
   'game.commander.prompt.discard': 'You have too many cards. Discard {count}.',
+  'game.commander.ask.search': 'Search the choices',
+  'game.commander.ask.name': 'Which card? Type its name',
+  'game.commander.ask.nothing': 'Nothing found.',
+  'game.commander.ask.use': 'Use this name',
   'game.commander.ask.table': 'See the table',
   'game.commander.ask.back': 'Back to the question',
   'game.commander.ask.about': 'Inspect {card}',

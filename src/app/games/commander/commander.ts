@@ -26,10 +26,13 @@ import {
   PlayerState,
   StackItem,
   infoOf,
+  isEquipment,
 } from './commander-view';
 import { CommanderDeckPicker } from './deck-picker';
 
 const STATUS_MS = 10_000;
+/** Kleuren van mana op de plek waar de spelcomputer ze verwacht: 1, 2, 4, enzovoort. */
+const MANA = ['W', 'U', 'B', 'R', 'G', 'C'];
 
 /**
  * Commander: eerst een deck kiezen, daarna spelen aan een tafel die de spelcomputer beheert. Dit scherm
@@ -141,11 +144,15 @@ export class Commander {
       return null;
     }
     const open = [...table.hand, ...table.players.flatMap((p) => [...p.battlefield, ...p.command])];
-    if (open.some((card) => card.sel) || table.players.some((player) => player.sel)) {
+    const hidden = table.elsewhere ?? [];
+    if (
+      hidden.length === 0 &&
+      (open.some((card) => card.sel) || table.players.some((player) => player.sel))
+    ) {
       return null;
     }
     const kinds = new Set<number | undefined>();
-    const cards = table.players.flatMap((player) => [
+    const piles = table.players.flatMap((player) => [
       // Twintig dezelfde landen in je deck zijn samen een keuze.
       ...(player.seen ?? []).filter((card) => {
         const known = kinds.has(card.def);
@@ -156,8 +163,9 @@ export class Commander {
       }),
       ...player.graveyard,
       ...player.exile,
+      ...(player.shown ?? []),
     ]);
-    const options = cards
+    const options = [...piles, ...hidden]
       .filter((card) => card.sel && !card.chosen)
       .map((card) => ({ card, text: infoOf(card, table.defs)?.name ?? '' }));
     return options.length > 0
@@ -171,6 +179,38 @@ export class Commander {
         }
       : null;
   });
+  /** Kaarten die een ander laat zien; verder is er niets te kiezen. */
+  protected readonly revealed = computed<Ask | null>(() => {
+    const table = this.table();
+    const cards = table?.revealed ?? [];
+    return table?.input.mine && !table.ask && table.input.kind === 'InputConfirm' && cards.length
+      ? {
+          id: -table.input.step,
+          kind: 'reveal',
+          title: table.input.text,
+          options: cards.map((card) => ({ card, text: infoOf(card, table.defs)?.name ?? '' })),
+        }
+      : null;
+  });
+  private readonly paying = computed(() => {
+    const table = this.table();
+    return !!table?.input.mine && !table.ask && table.input.kind.startsWith('InputPayMana');
+  });
+  /** Mana die je al hebt en waarmee je nu kunt betalen. */
+  protected readonly pool = computed(() =>
+    this.paying()
+      ? Object.entries(this.me()?.mana ?? {}).map(([color, count]) => ({
+          id: 2 ** MANA.indexOf(color),
+          text: this.i18n.t('game.commander.pool', {
+            count,
+            color: this.i18n
+              .t(`game.commander.color.${color === 'C' ? 'none' : (color as 'W')}`)
+              .toLowerCase(),
+          }),
+        }))
+      : [],
+  );
+  protected readonly canPayLife = computed(() => this.paying() && !!this.me()?.sel);
   protected readonly okText = computed(() => {
     const table = this.table();
     return table?.input.ok ? buttonText(this.i18n, table, 'ok') : '';
@@ -229,7 +269,19 @@ export class Commander {
       !!table?.input.mine &&
       !table.ask &&
       isPriority(table) &&
-      [...table.hand, ...(this.me()?.command ?? [])].some((card) => card.id === id)
+      [
+        ...table.hand,
+        ...(this.me()?.command ?? []),
+        ...(this.me()?.battlefield ?? []).filter((card) => isEquipment(infoOf(card, table.defs))),
+      ].some((card) => card.id === id)
+    );
+  });
+  /** De getoonde kaart is een uitrusting op tafel; gebruiken betekent dan: aan een wezen geven. */
+  protected readonly canEquip = computed(() => {
+    const shown = this.detail();
+    return (
+      isEquipment(shown?.info ?? null) &&
+      !!this.me()?.battlefield.some((card) => card.id === shown?.card.id)
     );
   });
   private readonly allCards = computed<readonly CardState[]>(() => {
@@ -243,6 +295,7 @@ export class Commander {
             ...player.graveyard,
             ...player.exile,
             ...(player.seen ?? []),
+            ...(player.shown ?? []),
           ]),
         ]
       : [];
@@ -340,6 +393,29 @@ export class Commander {
 
   protected info(card: CardState | undefined): CardInfo | null {
     return infoOf(card, this.defs());
+  }
+
+  /** Waar een kaart op tafel aan vastzit, wat hij draagt, of hoe je een losse uitrusting vastmaakt. */
+  protected tieText(shown: CardState): string {
+    const table = this.table();
+    const cards = table?.players.flatMap((player) => player.battlefield) ?? [];
+    const card = cards.find(({ id }) => id === shown.id);
+    if (!card) {
+      return '';
+    }
+    const name = (one: CardState | undefined): string => this.info(one)?.name ?? '?';
+    const lines: string[] = [];
+    if (card.on !== undefined) {
+      const host = cards.find(({ id }) => id === card.on);
+      lines.push(this.i18n.t('game.commander.tie.on', { card: name(host) }));
+    } else if (isEquipment(this.info(card))) {
+      lines.push(this.i18n.t('game.commander.tie.loose'));
+    }
+    const worn = cards.filter(({ on }) => on === card.id);
+    if (worn.length > 0) {
+      lines.push(this.i18n.t('game.commander.tie.wears', { cards: worn.map(name).join(', ') }));
+    }
+    return lines.join(' ');
   }
 
   protected nameOf(seat: number | undefined): string {

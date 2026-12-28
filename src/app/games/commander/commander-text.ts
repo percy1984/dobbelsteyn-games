@@ -17,6 +17,30 @@ const BUTTONS: Readonly<Record<string, string>> = {
   'Call Back': 'Roep terug',
   Play: 'Beginnen',
   Draw: 'Trekken',
+  Top: 'Bovenop',
+  Bottom: 'Onderop',
+  Library: 'Stapel',
+  Graveyard: 'Kerkhof',
+  Tap: 'Tappen',
+  Untap: 'Rechtzetten',
+  ALL: 'Alles',
+  White: 'Wit',
+  Blue: 'Blauw',
+  Black: 'Zwart',
+  Red: 'Rood',
+  Green: 'Groen',
+  Colorless: 'Kleurloos',
+};
+
+/** Vragen die van onze eigen brug komen en in geen enkele taal zo op het scherm horen. */
+const OWN: Readonly<Record<string, readonly [nl: string, en: string]>> = {
+  damage: ['Verdeel de schade', 'Divide the damage'],
+  counters: ['Verdeel de fiches', 'Divide the counters'],
+  scry: ['Wat hou je bovenop je stapel?', 'What do you keep on top of your library?'],
+  'scry-bottom': [
+    'In welke volgorde gaan deze kaarten onderop?',
+    'In what order do these cards go to the bottom?',
+  ],
 };
 
 const PHASES: Readonly<Record<string, readonly [nl: string, en: string]>> = {
@@ -65,21 +89,111 @@ export function buttonText(i18n: I18n, table: TableView, which: 'ok' | 'cancel')
 
 /** De titel van een vraagvenster of een losse zin van Forge. */
 export function askText(i18n: I18n, text: string): string {
-  if (i18n.lang() !== 'nl') {
-    return text === 'damage' ? 'Divide the damage' : text;
+  const nl = i18n.lang() === 'nl';
+  const own = OWN[text]?.[nl ? 0 : 1];
+  if (own || !nl) {
+    return own ?? text;
   }
   const found = SENTENCES.find(([pattern]) => pattern.test(text));
-  return found ? text.replace(found[0], found[1]) : text;
+  return found ? text.replace(found[0], found[1]) : (BUTTONS[text] ?? text);
+}
+
+/** Forge zet soms de hele kaarttekst boven een vraag. Hiervan blijven de kaartnaam en de vraag over. */
+function shortText(i18n: I18n, text: string): string {
+  const all = text
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line);
+  const end = all.findIndex((line) => /^(Parent )?Targeted:/.test(line));
+  const lines = end > 0 ? all.slice(0, end) : all;
+  const question = [...lines]
+    .reverse()
+    .find((line) => /^(Select|Choose|Target|Exile|Return|Discard|You may) /.test(line));
+  if (!question || lines.length < 2) {
+    return askText(i18n, text);
+  }
+  const card = lines[0].split(' - ')[0];
+  const more = /\((\d+) more can be targeted\)/.exec(text)?.[1];
+  const rest = more ? ` (${i18n.lang() === 'nl' ? 'nog' : 'left'}: ${more})` : '';
+  const asked = askText(i18n, question) + rest;
+  return card === question || card.length > 60
+    ? asked
+    : `${card}: ${asked[0].toLowerCase()}${asked.slice(1)}`;
 }
 
 const SENTENCES: readonly (readonly [RegExp, string])[] = [
-  [/^damage$/, 'Verdeel de schade'],
   [/^Choose X for (.+)$/s, 'Kies X voor $1'],
   [/^Looking at cards in (.+?)(?:'s?)? library$/s, 'Kaarten uit de stapel van $1'],
   [/^Looking at cards in (.+?)(?:'s?)? hand$/s, 'Kaarten uit de hand van $1'],
   [/^Select target spell$/, 'Kies een spreuk op de stapel als doel'],
   [/^Select target Card\.\S+$/, 'Kies een doel'],
-  [/^Select target (.+)$/s, 'Kies als doel: $1'],
+  [/^Select target creature you control$/, 'kies een van je eigen wezens'],
+  [/^Select target creature$/, 'kies een wezen'],
+  [/^(?:Select|Choose) another target creature$/, 'kies nog een ander wezen'],
+  [/^(?:Select|Choose) any target$/, 'kies een wezen, speler of planeswalker'],
+  [/^(?:Select|Choose) (?:up to \w+ )?target opponent$/, 'kies een tegenstander'],
+  [/^(?:Select|Choose) target player$/, 'kies een speler'],
+  [/^(?:Select|Choose)? ?target (.+)$/is, 'Kies als doel: $1'],
+  [/^Choose an opponent$/, 'kies een tegenstander'],
+  [/^Choose a player$/, 'kies een speler'],
+  [/^Choose a card$/, 'kies een kaart'],
+  [/^Choose a color$/, 'Kies een kleur'],
+  [/^Choose a creature type$/, 'Kies een soort wezen'],
+  [/^Choose a card type$/, 'Kies een kaartsoort'],
+  [/^Choose a library position$/, 'Waar in je stapel?'],
+  [/^Choose which defender to attack with (.+)$/s, 'Wie valt $1 aan?'],
+  [/^Choose Amount for Multikicker: (.+)$/s, 'Hoe vaak wil je $1 extra betalen?'],
+  [/^Choose card\(s\) to put into hand$/, 'kies wat je in je hand neemt'],
+  [/^Choose card\(s\) to put into battlefield$/, 'kies wat er in het spel komt'],
+  [/^Choose card\(s\) to put into exile$/, 'kies wat je verbant'],
+  [
+    /^You may choose a creature card to put on the battlefield$/,
+    'je mag een wezen kiezen dat in het spel komt',
+  ],
+  [
+    /^Choose any number of permanents and\/or players for proliferate$/,
+    'kies wie en wat er een extra fiche krijgt (proliferate)',
+  ],
+  [/^.+ activated (.+) - Choose a mode$/s, 'Kies wat $1 doet'],
+  [/^Do you want to choose modes\?$/, 'Wil je er iets van kiezen?'],
+  [/^Divide cards into two piles$/, 'Verdeel de kaarten in twee stapels'],
+  [/^Choose a pile$/, 'Kies een stapel'],
+  [/^Delve how many cards\?$/, 'Met hoeveel kaarten uit je kerkhof betaal je (delve)?'],
+  [/^Exile which card\((.+)\)\?$/, 'Welke kaart verban je? ($1)'],
+  [
+    /^Choose order of cards to put into the library \(Closest to top\)$/,
+    'Volgorde op je stapel, bovenste eerst',
+  ],
+  [/^Select order for simultaneous abilities \(Resolve first\)$/, 'Welk effect gaat eerst?'],
+  [/^Select Mana to Produce$/, 'Welke mana wil je?'],
+  [
+    /^Select a card from your (?:battlefield|side of the battlefield)$/,
+    'kies een van je kaarten op tafel',
+  ],
+  [/^Select a card from your hand$/, 'kies een kaart uit je hand'],
+  [/^Select a card from your graveyard$/, 'kies een kaart uit je kerkhof'],
+  [/^Select a card to play$/, 'kies een kaart om te spelen'],
+  [/^Select up to (\d+) cards from your (?:library)$/, 'kies tot $1 kaarten uit je deck'],
+  [/^Select up to (\d+) cards from your hand$/, 'kies tot $1 kaarten uit je hand'],
+  [/^Select (\d+) more cards? to discard\.$/, 'leg nog $1 kaart(en) af'],
+  [/^Discard (\d+) card\(s\)$/, 'leg $1 kaart(en) af'],
+  [/^Select a creature to tap\.$/, 'tik wezens aan om te tappen'],
+  [/^Select (?:an? |a\(n\) )?(.+?) to (?:tap|sacrifice) \(0 left\)$/, 'genoeg gekozen'],
+  [/^Select (?:an? )?(.+?) to sacrifice \((\d+) left\)$/, 'kies wat je opoffert: $1 (nog $2)'],
+  [/^Select (up to )?(\d+) (.+?)\(s\) to sacrifice\.$/, 'kies wat je opoffert: $2 $3'],
+  [/^Select a\(n\) (.+?) to tap \((\d+) left\)$/, 'kies wat je tapt: $1 (nog $2)'],
+  [/^Tap creature\?$/, 'Wil je een wezen tappen om te betalen?'],
+  [/^Tap or untap (.+)\?$/s, '$1 tappen of rechtzetten?'],
+  [/^Exile (.+)\?$/s, 'Wil je $1 verbannen?'],
+  [/^Do you want to play (.+)\?$/s, 'Wil je $1 spelen?'],
+  [/^Do you want to sacrifice\?$/, 'Wil je iets opofferen?'],
+  [/^Do you want to attach (.+) to (.+)\?$/s, 'Wil je $1 aan $2 geven?'],
+  [/^Search your (?:library)\?$/, 'Wil je in je stapel zoeken?'],
+  [/^Search your hand\?$/, 'Wil je in je hand zoeken?'],
+  [/^Reveal cards to other players\?$/, 'Wil je de kaarten aan de anderen laten zien?'],
+  [/^Looking at cards in your library$/, 'Kaarten uit je stapel'],
+  [/^(.+) - Revealing cards from (?:.+)$/s, '$1: deze kaarten worden getoond'],
+  [/^(.+) picked card\(s\) from .+$/s, '$1 koos deze kaarten'],
   [/^Choose optional costs$/, 'Wil je extra betalen?'],
   [/^Choose cards to activate from opening hand.*$/s, 'Kaarten die je nu al mag gebruiken'],
   [/^Do you want to pay (\d+) life\?$/, 'Wil je $1 leven betalen?'],
@@ -132,6 +246,10 @@ export function promptText(i18n: I18n, table: TableView): string {
       ? t('attack.many', { name: target })
       : t('attack', { name: target });
   }
+  const target = /^(.+?) - .*\n\n(Select target .+)$/s.exec(text);
+  if (target) {
+    return `${target[1]}: ${askText(i18n, target[2])}`;
+  }
   if (kind === 'InputBlock') {
     return t('block');
   }
@@ -145,7 +263,7 @@ export function promptText(i18n: I18n, table: TableView): string {
   if (discard) {
     return t('discard', { count: discard[1] });
   }
-  return askText(i18n, text);
+  return kind.startsWith('InputSelect') ? shortText(i18n, text) : askText(i18n, text);
 }
 
 /** `{2}{B}` wordt `2 B`. */

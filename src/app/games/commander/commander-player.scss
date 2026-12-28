@@ -116,6 +116,7 @@ header {
 }
 
 .row {
+  isolation: isolate;
   display: flex;
   flex-wrap: wrap;
   gap: 0.375rem;
@@ -126,6 +127,11 @@ header {
   --cmd-card: calc(var(--cmd-size, 3.6rem) * 0.8);
 }
 
+.row dg-commander-card {
+  position: relative;
+}
+
+/* Elke volgende ligt achter de vorige. Half achter het wezen, zodat je ziet dat ze bij elkaar horen en de kracht van het wezen leesbaar blijft. */
 .attached {
   margin-inline-start: calc(var(--cmd-card, 3.6rem) * -0.55);
 }

@@ -260,6 +260,12 @@
   }
 }
 
+.prompt .note {
+  flex-basis: 100%;
+  font-weight: 400;
+  white-space: pre-line;
+}
+
 .hand {
   --cmd-card: 4.6rem;
 

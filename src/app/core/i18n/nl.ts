@@ -1298,7 +1298,8 @@ export const NL = {
     'De spelcomputer staat uit. Commander kan alleen gespeeld worden als hij aan staat; zodra dat zo is gaat het vanzelf verder.',
   'game.commander.problem':
     'Dit potje is afgebroken door een storing bij de spelcomputer. Er is geen winnaar.',
-  'game.commander.problem.idle': 'Dit potje is gestopt omdat er een tijd niemand meer was. Er is geen winnaar.',
+  'game.commander.problem.idle':
+    'Dit potje is gestopt omdat er een tijd niemand meer was. Er is geen winnaar.',
   'game.commander.decks.title': 'Kies je deck',
   'game.commander.decks.search': 'Zoek op commander of deck',
   'game.commander.decks.colors': 'Met deze kleuren',
@@ -1331,6 +1332,13 @@ export const NL = {
   'game.commander.side.hint': 'Wijs een kaart aan om hem groot te zien.',
   'game.commander.log': 'Log',
   'game.commander.use': 'Gebruik deze kaart',
+  'game.commander.equip': 'Uitrusten',
+  'game.commander.card.loose': 'los',
+  'game.commander.card.attached': 'vast',
+  'game.commander.tie.on': 'Zit vast aan {card}.',
+  'game.commander.tie.loose':
+    'Ligt los en doet nog niets. Kies in je eigen hoofdfase Uitrusten, tik een van je wezens aan en betaal de kosten achter Equip.',
+  'game.commander.tie.wears': 'Heeft aan zich: {cards}.',
   'game.commander.try': 'Toch proberen',
   'game.commander.try.hint':
     'Volgens de schatting kun je deze kaart nu niet spelen. Klopt dat niet, probeer het dan: je betaalt zelf en kunt nog annuleren.',
@@ -1357,6 +1365,11 @@ export const NL = {
   'game.commander.zone.graveyard': 'Kerkhof {count}',
   'game.commander.zone.exile': 'Verbannen {count}',
   'game.commander.zone.seen': 'Zichtbaar in deck {count}',
+  'game.commander.zone.shown': 'Zichtbaar in hand {count}',
+  'game.commander.pool': 'Gebruik {color} ({count} over)',
+  'game.commander.paylife': 'Betaal 2 leven',
+  'game.commander.ask.scry':
+    'Tik aan wat je bovenop houdt, de eerste komt bovenop. Wat je niet aantikt gaat onderop.',
   'game.commander.card.hidden': 'Kaart met de rug naar boven',
   'game.commander.card.usable': 'Kun je nu gebruiken',
   'game.commander.card.count': '{count} stuks',
@@ -1389,6 +1402,10 @@ export const NL = {
   'game.commander.prompt.mulligan': 'Wil je deze hand houden?',
   'game.commander.prompt.toss': 'Je won de toss. Tik de speler aan die mag beginnen.',
   'game.commander.prompt.discard': 'Je hebt te veel kaarten. Leg er {count} af.',
+  'game.commander.ask.search': 'Zoek in de keuzes',
+  'game.commander.ask.name': 'Welke kaart? Typ de Engelse naam',
+  'game.commander.ask.nothing': 'Niets gevonden.',
+  'game.commander.ask.use': 'Neem deze naam',
   'game.commander.ask.table': 'Bekijk de tafel',
   'game.commander.ask.back': 'Terug naar de vraag',
   'game.commander.ask.about': 'Bekijk {card}',
