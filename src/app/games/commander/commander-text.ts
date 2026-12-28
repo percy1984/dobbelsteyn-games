@@ -149,7 +149,7 @@ const SENTENCES: readonly (readonly [RegExp, string])[] = [
   ],
   [
     /^(.+) cannot be blocked with (\d+) creatures you've assigned$/s,
-    '$1 mag je niet met $2 wezen(s) blokkeren.',
+    '$1 mag je niet met $2 wezen(s) blokkeren. Zet er een bij, of haal er een weg: tik eerst de aanvaller aan en dan je eigen wezen.',
   ],
   [
     /^Something went wrong with (.+)\. The game goes on\.$/s,

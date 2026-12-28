@@ -505,6 +505,9 @@ describe('teksten', () => {
         'Electrolyze - Deal 2.\n\nSelect any target\nTargeted:\nAnna\n(1 more can be targeted)',
       ),
     ).toBe('Electrolyze: kies een wezen, speler of planeswalker (nog: 1)');
+    expect(
+      askText(i18n, "Ornithopter cannot be blocked with 1 creatures you've assigned"),
+    ).toContain('Ornithopter mag je niet met 1 wezen(s) blokkeren. Zet er een bij');
     expect(askText(i18n, 'Clay Golem: Anna rolled 6')).toBe('Clay Golem: Anna gooide 6');
     expect(manaText('{2}{B}{G}')).toBe('2 B G');
   });
