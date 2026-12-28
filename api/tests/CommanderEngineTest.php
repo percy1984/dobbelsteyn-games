@@ -57,6 +57,9 @@ final class CommanderEngineTest extends DbTestCase
         $this->assertSame([187, 0], array_column($game['seats'], 'deck'));
         $this->assertSame([true, false], array_column($game['seats'], 'human'));
         $this->assertSame(8, $game['seats'][1]['level']);
+        $this->assertLessThan(5, $game['idle']);
+        $this->pdo->exec('UPDATE seats SET last_seen_at = NOW(3) - INTERVAL 10 MINUTE');
+        $this->assertGreaterThanOrEqual(600, $this->engine->sync([])['games'][0]['idle']);
 
         $report = ['key' => $game['key'], 'code' => $code];
         $this->engine->sync(['games' => [$report + ['views' => [0 => ['input' => ['mine' => true], 'turn' => 1]]]]]);

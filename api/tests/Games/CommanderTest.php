@@ -117,8 +117,8 @@ final class CommanderTest extends GameContractTestCase
         $this->assertSame([], $game->activeSeats($state));
         $this->assertSame($state, $game->report($state, ['winners' => [1]]));
 
-        $broken = $game->report($this->playing(), ['winners' => [], 'problem' => 'De spelcomputer is opnieuw gestart.']);
+        $broken = $game->report($this->playing(), ['winners' => [], 'problem' => 'restart']);
         $this->assertSame(['winners' => []], $game->outcome($broken));
-        $this->assertSame('De spelcomputer is opnieuw gestart.', $game->view($broken, 1)['problem']);
+        $this->assertSame('restart', $game->view($broken, 1)['problem']);
     }
 }

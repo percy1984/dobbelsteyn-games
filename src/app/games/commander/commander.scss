@@ -352,8 +352,45 @@
   }
 
   .others {
-    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-columns: minmax(11rem, 1fr);
     grid-auto-flow: column;
+    overflow-x: auto;
+
+    dg-commander-player:not(.shown) {
+      display: flex;
+    }
+  }
+}
+
+/* Telefoon rechtop: tekst boven de knoppen, zodat die op een rij passen en het veld groot blijft. */
+@media (max-width: 40rem) and (orientation: portrait) {
+  .prompt {
+    p {
+      flex-basis: 100%;
+      font-size: 0.875rem;
+    }
+
+    .button {
+      flex: 1 1 0;
+      min-block-size: 2.625rem;
+      padding: 0 0.5rem;
+      font-size: 0.875rem;
+      line-height: 1.15;
+    }
+  }
+
+  .spell__text {
+    -webkit-line-clamp: 1;
+  }
+}
+
+@media (max-height: 45rem) and (max-width: 40rem) {
+  .commander--table {
+    --cmd-size: 3.2rem;
+  }
+
+  .hand {
+    --cmd-card: 3.9rem;
   }
 }
 

@@ -1298,6 +1298,7 @@ export const NL = {
     'De spelcomputer staat uit. Commander kan alleen gespeeld worden als hij aan staat; zodra dat zo is gaat het vanzelf verder.',
   'game.commander.problem':
     'Dit potje is afgebroken door een storing bij de spelcomputer. Er is geen winnaar.',
+  'game.commander.problem.idle': 'Dit potje is gestopt omdat er een tijd niemand meer was. Er is geen winnaar.',
   'game.commander.decks.title': 'Kies je deck',
   'game.commander.decks.search': 'Zoek op commander of deck',
   'game.commander.decks.colors': 'Met deze kleuren',
@@ -1341,7 +1342,7 @@ export const NL = {
   'game.commander.concede.yes': 'Ja, ik geef op',
   'game.commander.help': 'Hoe werkt het?',
   'game.commander.help.text':
-    'Kaarten met een blauwe rand kun je nu gebruiken. Een gele rand betekent: hier kun je nu uit kiezen. Groen is gekozen.\nMet de knop onderaan ga je verder; ligt er iets op de stapel, dan laat je het daarmee doorgaan.\nAanvallen: tik je wezens aan. Tik eerst een andere speler aan om die aan te vallen. Blokkeren: tik de aanvaller aan en daarna je blokkeerder.\nWil je een kaart lezen, zet dan Bekijken aan.\nWie wegvalt wordt vervangen door een bot en kan later weer terugkomen. Kaartteksten zijn in het Engels.',
+    'Kaarten met een blauwe rand kun je nu gebruiken. Een gele rand betekent: hier kun je nu uit kiezen. Groen is gekozen.\nMet de knop onderaan ga je verder; ligt er iets op de stapel, dan laat je het daarmee doorgaan.\nBetalen: tik landen aan of laat het automatisch doen.\nAanvallen: tik je wezens aan. Tik eerst een andere speler aan om die aan te vallen. Blokkeren: tik de aanvaller aan en daarna je blokkeerder.\nWil je een kaart lezen, zet dan Bekijken aan.\nWie wegvalt wordt vervangen door een bot en kan later weer terugkomen. Kaartteksten zijn in het Engels.',
   'game.commander.fight': '{card} valt {target} aan.',
   'game.commander.fight.blocked': 'Geblokkeerd door {cards}.',
   'game.commander.player.facts': 'hand {hand} · deck {library}',
@@ -1375,7 +1376,7 @@ export const NL = {
   'game.commander.prompt.stack.own':
     'Jouw {card} ligt op de stapel. Laat doorgaan of doe er iets bovenop.',
   'game.commander.prompt.stack.other': '{name} gebruikt {card}. Reageer of laat doorgaan.',
-  'game.commander.prompt.pay': 'Betaal {cost} voor {card}. Tik landen aan of betaal automatisch.',
+  'game.commander.prompt.pay': 'Betaal {cost} voor {card}.',
   'game.commander.prompt.attack': 'Kies wie er aanvalt. Doel: {name}.',
   'game.commander.prompt.attack.many':
     'Kies wie {name} aanvalt. Tik een andere speler aan om die aan te vallen.',

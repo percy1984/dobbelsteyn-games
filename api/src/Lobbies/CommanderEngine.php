@@ -103,7 +103,9 @@ final class CommanderEngine
     private function games(): array
     {
         $found = $this->pdo->query(
-            "SELECT l.id, l.code, g.state FROM lobbies l JOIN game_states g ON g.lobby_id = l.id WHERE l.game = 'commander' AND l.status = 'playing' ORDER BY l.id"
+            "SELECT l.id, l.code, g.state,
+                    (SELECT TIMESTAMPDIFF(SECOND, MAX(s.last_seen_at), NOW(3)) FROM seats s WHERE s.lobby_id = l.id) AS idle
+             FROM lobbies l JOIN game_states g ON g.lobby_id = l.id WHERE l.game = 'commander' AND l.status = 'playing' ORDER BY l.id"
         )->fetchAll();
         $games = [];
         foreach ($found as $row) {
@@ -118,6 +120,8 @@ final class CommanderEngine
                 'code' => $row['code'],
                 'phase' => $state['phase'],
                 'pool' => $state['pool'],
+                // Zoveel seconden heeft geen van de spelers meer gekeken.
+                'idle' => (int) ($row['idle'] ?? 0),
                 'seats' => array_map(static fn (array $seat): array => [
                     'seat' => (int) $seat['seat_no'],
                     'name' => $seat['name'],

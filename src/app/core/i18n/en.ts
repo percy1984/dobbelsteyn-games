@@ -1288,6 +1288,7 @@ export const EN = {
     'The game computer is off. Commander can only be played while it is on; the game continues by itself once it is.',
   'game.commander.problem':
     'This game was stopped by a problem with the game computer. There is no winner.',
+  'game.commander.problem.idle': 'This game was stopped because nobody was here for a while. There is no winner.',
   'game.commander.decks.title': 'Choose your deck',
   'game.commander.decks.search': 'Search by commander or deck',
   'game.commander.decks.colors': 'With these colours',
@@ -1331,7 +1332,7 @@ export const EN = {
   'game.commander.concede.yes': 'Yes, I concede',
   'game.commander.help': 'How does it work?',
   'game.commander.help.text':
-    'Cards with a blue border can be used now. A yellow border means you can choose it now. Green means chosen.\nThe button at the bottom moves the game on; if something is on the stack, it lets it resolve.\nAttacking: tap your creatures. Tap another player first to attack them. Blocking: tap the attacker, then your blocker.\nTo read a card, turn on Inspect.\nA player who drops out is replaced by a bot and can come back later.',
+    'Cards with a blue border can be used now. A yellow border means you can choose it now. Green means chosen.\nThe button at the bottom moves the game on; if something is on the stack, it lets it resolve.\nPaying: tap lands or let it be done for you.\nAttacking: tap your creatures. Tap another player first to attack them. Blocking: tap the attacker, then your blocker.\nTo read a card, turn on Inspect.\nA player who drops out is replaced by a bot and can come back later.',
   'game.commander.fight': '{card} attacks {target}.',
   'game.commander.fight.blocked': 'Blocked by {cards}.',
   'game.commander.player.facts': 'hand {hand} · library {library}',
@@ -1364,7 +1365,7 @@ export const EN = {
   'game.commander.prompt.other': "{name}'s turn: you may act now.",
   'game.commander.prompt.stack.own': 'Your {card} is on the stack. Let it resolve or respond.',
   'game.commander.prompt.stack.other': '{name} uses {card}. Respond or let it resolve.',
-  'game.commander.prompt.pay': 'Pay {cost} for {card}. Tap lands or pay automatically.',
+  'game.commander.prompt.pay': 'Pay {cost} for {card}.',
   'game.commander.prompt.attack': 'Choose attackers. Target: {name}.',
   'game.commander.prompt.attack.many':
     'Choose who attacks {name}. Tap another player to attack them.',

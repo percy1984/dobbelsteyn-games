@@ -4,7 +4,11 @@
       <p class="offline" role="alert">{{ i18n.t('game.commander.offline') }}</p>
     }
     @if (view.problem) {
-      <p class="offline" role="alert">{{ i18n.t('game.commander.problem') }}</p>
+      <p class="offline" role="alert">
+        {{
+          i18n.t(view.problem === 'idle' ? 'game.commander.problem.idle' : 'game.commander.problem')
+        }}
+      </p>
     }
 
     @if (view.phase === 'decks' && view.myDeck === null) {

@@ -29,6 +29,17 @@
   }
 }
 
+/* De tafel van Commander heeft op een telefoon alle hoogte nodig. */
+@media (max-height: 50rem) and (max-width: 59.99rem) {
+  :root:has(.commander--table) {
+    --dg-bar-height: 0rem;
+
+    dg-shell > .bar {
+      display: none;
+    }
+  }
+}
+
 /* Drie op een rij met "Groot scherm": de bovenbalk maakt plaats voor het bord. */
 :root:has(.dor-groot) {
   --dg-bar-height: 0rem;
