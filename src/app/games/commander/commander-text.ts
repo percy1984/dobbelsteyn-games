@@ -141,7 +141,7 @@ const SENTENCES: readonly (readonly [RegExp, string])[] = [
   [/^Choose a card name$/, 'Kies een kaartnaam'],
   [
     /^Attack declaration invalid$/,
-    'Zo mag je niet aanvallen. Let op: sommige wezens moeten aanvallen, andere mogen deze speler niet aanvallen.',
+    'Zo mag je niet aanvallen. Misschien vallen er te veel wezens aan, moet een wezen verplicht aanvallen, of mag een wezen deze speler niet aanvallen.',
   ],
   [
     /^(.+) must block an attacker, but has not been assigned to block any\.$/s,
@@ -149,13 +149,68 @@ const SENTENCES: readonly (readonly [RegExp, string])[] = [
   ],
   [
     /^(.+) cannot be blocked with (\d+) creatures you've assigned$/s,
-    '$1 mag je niet met $2 wezen(s) blokkeren.',
+    '$1 mag je niet met $2 wezen(s) blokkeren. Zet er een bij, of haal er een weg: tik eerst de aanvaller aan en dan je eigen wezen.',
   ],
   [
     /^Something went wrong with (.+)\. The game goes on\.$/s,
     'Er ging iets mis met $1. Het potje gaat door.',
   ],
   [/^Something went wrong\. The game goes on\.$/, 'Er ging iets mis. Het potje gaat door.'],
+  [
+    /^(.+) - Cannot target this card \(Shroud\? Protection\? Restrictions\)\.?$/s,
+    '$1: deze kaart kan niet, hij is beschermd of voldoet niet aan de voorwaarde. Kies een andere.',
+  ],
+  [
+    /^(.+) - Cannot target this card \(should not share a creature type\)\.?$/s,
+    '$1: deze kaart kan niet, de wezens mogen geen type gemeen hebben. Kies een andere.',
+  ],
+  [
+    /^(.+) - Cannot target this card \(should share a creature type\)\.?$/s,
+    '$1: deze kaart kan niet, de wezens moeten een type gemeen hebben. Kies een andere.',
+  ],
+  [
+    /^(.+) - Cannot target this card \(should share a Card type\)\.?$/s,
+    '$1: deze kaart kan niet, de kaarten moeten een kaartsoort gemeen hebben. Kies een andere.',
+  ],
+  [
+    /^(.+) - Cannot target this card \(mana value limit exceeded\)\.?$/s,
+    '$1: deze kaart kan niet, samen kosten de kaarten dan te veel mana. Kies een andere.',
+  ],
+  [
+    /^(.+) - Cannot target this card \(power limit exceeded\)\.?$/s,
+    '$1: deze kaart kan niet, samen hebben de wezens dan te veel kracht. Kies een andere.',
+  ],
+  [
+    /^(.+) - Cannot target this card \(must have same controller\)\.?$/s,
+    '$1: deze kaart kan niet, de kaarten moeten van dezelfde speler zijn. Kies een andere.',
+  ],
+  [
+    /^(.+) - Cannot target this card \(must have different controllers\)\.?$/s,
+    '$1: deze kaart kan niet, kies van elke speler hooguit één kaart. Kies een andere.',
+  ],
+  [
+    /^(.+) - Cannot target this card \(must have equal toughness\)\.?$/s,
+    '$1: deze kaart kan niet, de wezens moeten evenveel weerstand hebben. Kies een andere.',
+  ],
+  [
+    /^(.+) - Cannot target this card \(must have different mana values\)\.?$/s,
+    '$1: deze kaart kan niet, de kaarten moeten verschillend veel mana kosten. Kies een andere.',
+  ],
+  [
+    /^(.+) - Cannot target this card \(must have different names\)\.?$/s,
+    '$1: deze kaart kan niet, de kaarten moeten verschillende namen hebben. Kies een andere.',
+  ],
+  [/^(.+) - The selected card is not .+\.$/s, '$1: deze kaart kan niet. Kies een andere.'],
+  [/^(.+) - Cannot target this player - already lost\.$/s, '$1: deze speler ligt al uit het spel.'],
+  [
+    /^(.+) - Cannot (?:target|enchant) this player \(.+\)\.$/s,
+    '$1: deze speler kun je niet kiezen, die is beschermd of voldoet niet aan de voorwaarde.',
+  ],
+  [
+    /^(.+) can't be played right now: .+$/s,
+    'Je kunt $1 nu niet spelen: er is geen geldig doel, of je voldoet niet aan een voorwaarde of gekozen kosten.',
+  ],
+  [/^There is nothing to undo right now\.$/, 'Er valt nu niets ongedaan te maken.'],
   [/^No card is called (.+)\.$/s, 'Er is geen kaart met de naam $1.'],
   [/^(.+): (.+) rolled (\d+)$/, '$1: $2 gooide $3'],
   [/^(.+): (.+) picked (.+)$/, '$1: $2 koos $3'],

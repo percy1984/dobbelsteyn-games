@@ -505,6 +505,24 @@ describe('teksten', () => {
         'Electrolyze - Deal 2.\n\nSelect any target\nTargeted:\nAnna\n(1 more can be targeted)',
       ),
     ).toBe('Electrolyze: kies een wezen, speler of planeswalker (nog: 1)');
+    expect(prompt('Turf War - Cannot target this card (must have different controllers)')).toBe(
+      'Turf War: deze kaart kan niet, kies van elke speler hooguit één kaart. Kies een andere.',
+    );
+    expect(prompt('Shock - Cannot target this card (Shroud? Protection? Restrictions).')).toBe(
+      'Shock: deze kaart kan niet, hij is beschermd of voldoet niet aan de voorwaarde. Kies een andere.',
+    );
+    expect(
+      prompt('Shock - Cannot target this player (Hexproof? Protection? Restrictions?).'),
+    ).toContain('Shock: deze speler kun je niet kiezen');
+    expect(
+      askText(i18n, "Ornithopter cannot be blocked with 1 creatures you've assigned"),
+    ).toContain('Ornithopter mag je niet met 1 wezen(s) blokkeren. Zet er een bij');
+    expect(
+      askText(i18n, "Rakdos, Lord of Riots can't be played right now: there is no valid target."),
+    ).toContain('Je kunt Rakdos, Lord of Riots nu niet spelen');
+    expect(askText(i18n, 'There is nothing to undo right now.')).toBe(
+      'Er valt nu niets ongedaan te maken.',
+    );
     expect(askText(i18n, 'Clay Golem: Anna rolled 6')).toBe('Clay Golem: Anna gooide 6');
     expect(manaText('{2}{B}{G}')).toBe('2 B G');
   });
