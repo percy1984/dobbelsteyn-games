@@ -32,18 +32,31 @@ if find "$SRC" -name config.php | grep -q .; then
   exit 1
 fi
 
+send() {
+  local target="$1" file="$2" size="$3"
+  curl -sS -o /dev/null -f --max-time 120 -X POST "$target" \
+    -H "X-Auth: $DG_AUTH" -H "X-Auth-Rest: $DG_AUTH_REST" \
+    -H "Tus-Resumable: 1.0.0" -H "Upload-Length: $size" -H "Upload-Offset: 0" &&
+    curl -sS -o /dev/null -f --max-time 120 -X PATCH "$target" \
+      -H "X-Auth: $DG_AUTH" -H "X-Auth-Rest: $DG_AUTH_REST" \
+      -H "Tus-Resumable: 1.0.0" -H "Content-Type: application/offset+octet-stream" \
+      -H "Upload-Offset: 0" --data-binary "@$file"
+}
+
+# Een weggevallen verbinding mag de deploy niet halverwege laten stranden: elk bestand krijgt vier kansen.
 upload() {
-  local rel="$1" file="$SRC/$1" size
+  local rel="$1" file="$SRC/$1" size try
   size=$(wc -c < "$file" | tr -d ' ')
-  local target="$DG_UPLOAD_URL/$REMOTE_DIR/$rel?override=true"
-  curl -sS -o /dev/null -f -X POST "$target" \
-    -H "X-Auth: $DG_AUTH" -H "X-Auth-Rest: $DG_AUTH_REST" \
-    -H "Tus-Resumable: 1.0.0" -H "Upload-Length: $size" -H "Upload-Offset: 0"
-  curl -sS -o /dev/null -f -X PATCH "$target" \
-    -H "X-Auth: $DG_AUTH" -H "X-Auth-Rest: $DG_AUTH_REST" \
-    -H "Tus-Resumable: 1.0.0" -H "Content-Type: application/offset+octet-stream" \
-    -H "Upload-Offset: 0" --data-binary "@$file"
-  echo "  $REMOTE_DIR/$rel ($size bytes)"
+  for try in 1 2 3 4; do
+    if send "$DG_UPLOAD_URL/$REMOTE_DIR/$rel?override=true" "$file" "$size"; then
+      echo "  $REMOTE_DIR/$rel ($size bytes)"
+      return 0
+    fi
+    echo "  $rel: poging $try mislukt" >&2
+    sleep $((try * 2))
+  done
+  echo "Uploaden van $rel is niet gelukt; stop." >&2
+  exit 1
 }
 
 mapfile -t ALL < <(cd "$SRC" && find . -type f | sed 's|^\./||' | sort)
