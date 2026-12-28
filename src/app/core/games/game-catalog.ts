@@ -36,4 +36,5 @@ export const GAMES: readonly GameInfo[] = [
     playable: true,
     image: 'images/games/schaken-zonder-beurten.svg',
   },
+  { slug: 'commander', playable: true, image: 'images/games/commander.svg' },
 ];

@@ -6,6 +6,7 @@ namespace Dg;
 
 use Dg\Games\GameRegistry;
 use Dg\Lobbies\Cleanup;
+use Dg\Lobbies\CommanderEngine;
 use Dg\Lobbies\LobbyService;
 use PDO;
 use Throwable;
@@ -36,6 +37,10 @@ final class Api
 
         $router->add('GET', '/health', $api->health(...));
         $router->add('POST', '/migrate', $api->migrate(...));
+
+        $router->add('GET', '/commander/decks', $api->commanderDecks(...));
+        $router->add('GET', '/commander/status', $api->commanderStatus(...));
+        $router->add('POST', '/commander/engine', $api->commanderEngine(...));
 
         $router->add('GET', '/lobbies', $api->listLobbies(...));
         $router->add('POST', '/lobbies', $api->createLobby(...));
@@ -84,6 +89,36 @@ final class Api
         );
 
         return $endpoint->handle($request->header('X-Migrate-Token'));
+    }
+
+    // --- Commander --------------------------------------------------------------------------
+
+    /** @param array<string, string> $params */
+    private function commanderDecks(array $params, Request $request): Response
+    {
+        return Response::json((new CommanderEngine($this->pdo(), $this->games))->decks());
+    }
+
+    /** @param array<string, string> $params */
+    private function commanderStatus(array $params, Request $request): Response
+    {
+        return Response::json(['online' => (new CommanderEngine($this->pdo(), $this->games))->online()]);
+    }
+
+    /** @param array<string, string> $params */
+    private function commanderEngine(array $params, Request $request): Response
+    {
+        $expected = $this->config->engineToken();
+        if ($expected === null) {
+            return Response::error(404, 'Niet gevonden.');
+        }
+        if (!hash_equals($expected, $request->header('X-Engine-Token') ?? '')) {
+            usleep(300_000);
+
+            return Response::error(403, 'Toegang geweigerd.');
+        }
+
+        return Response::json((new CommanderEngine($this->pdo(), $this->games))->sync($request->body));
     }
 
     // --- Lobby's ---------------------------------------------------------------------------

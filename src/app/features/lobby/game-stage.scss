@@ -113,6 +113,10 @@ h1 {
     animation: none;
   }
 
+  .stage--full {
+    max-inline-size: none;
+  }
+
   h1 {
     position: absolute;
     inline-size: 1px;

@@ -31,6 +31,7 @@ export const GAME_COMPONENTS: Readonly<Record<string, () => Promise<Type<unknown
   '31-en': () => import('./thirty-one/thirty-one').then((m) => m.ThirtyOne),
   'super-tic-tac-toe': () =>
     import('./super-tic-tac-toe/super-tic-tac-toe').then((m) => m.SuperTicTacToe),
+  commander: () => import('./commander/commander').then((m) => m.Commander),
   mancala: () => import('./mancala/mancala').then((m) => m.Mancala),
   'vuur-en-ijs': () => import('./vuur-en-ijs/vuur-en-ijs').then((m) => m.VuurEnIjs),
   'zesde-kaart': () => import('./zesde-kaart/zesde-kaart').then((m) => m.ZesdeKaart),
@@ -101,4 +102,8 @@ export const WIDE_GAMES: ReadonlySet<string> = new Set([
   'schaken-zonder-beurten',
   'stad-en-kroon',
   'pandatuin',
+  'commander',
 ]);
+
+/** Brede games die ook op een heel breed scherm alle ruimte willen, zonder maximum. */
+export const FULL_WIDTH_GAMES: ReadonlySet<string> = new Set(['commander']);

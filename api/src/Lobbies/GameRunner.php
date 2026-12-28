@@ -146,6 +146,22 @@ final class GameRunner
         $this->continueAfterChange($lobby, $seats, $game, $step->state, $turnNo + 1, [...$events, ...$step->events]);
     }
 
+    /**
+     * Past de staat van een lopend spel aan buiten een zet om (de spelcomputer van Commander). De lobby is
+     * vergrendeld door de aanroeper. Verandert er niets, dan hoeft niemand een nieuwe stand op te halen.
+     *
+     * @param array<string, mixed> $lobby
+     * @param callable(array<string, mixed>): array<string, mixed> $change
+     */
+    public function change(array $lobby, callable $change): void
+    {
+        [$state, $turnNo] = $this->loadState((int) $lobby['id']);
+        $new = $change($state);
+        if ($new !== $state) {
+            $this->continueAfterChange($lobby, [], $this->games->get($lobby['game']), $new, $turnNo + 1);
+        }
+    }
+
     public function isRealTime(string $slug): bool
     {
         return $this->games->get($slug) instanceof RealTimeGame;

@@ -61,6 +61,22 @@ final class Config
         return is_string($token) && strlen($token) >= 32 ? $token : null;
     }
 
+    /**
+     * Geheim token voor de spelcomputer van Commander. Staat er geen eigen `engine_token`, dan leiden we het
+     * af van het migratietoken, zodat config.php op de server niet hoeft te veranderen. Andersom is het
+     * migratietoken er niet uit te halen.
+     */
+    public function engineToken(): ?string
+    {
+        $token = $this->values['engine_token'] ?? null;
+        if (is_string($token) && strlen($token) >= 32) {
+            return $token;
+        }
+        $migrate = $this->migrateToken();
+
+        return $migrate === null ? null : hash_hmac('sha256', 'commander-engine', $migrate);
+    }
+
     public function debug(): bool
     {
         return ($this->values['debug'] ?? false) === true;
