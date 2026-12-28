@@ -1371,6 +1371,7 @@ export const NL = {
   'game.commander.button.done': 'Beurt klaar',
   'game.commander.button.continue': 'Verder',
   'game.commander.prompt.ask': 'Beantwoord eerst de vraag.',
+  'game.commander.prompt.wait': 'Wachten op {name}',
   'game.commander.prompt.own': 'Jouw beurt: speel een kaart of ga verder.',
   'game.commander.prompt.other': 'Beurt van {name}: je mag nu iets doen.',
   'game.commander.prompt.stack.own':

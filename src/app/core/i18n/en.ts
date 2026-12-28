@@ -1361,6 +1361,7 @@ export const EN = {
   'game.commander.button.done': 'End turn',
   'game.commander.button.continue': 'Continue',
   'game.commander.prompt.ask': 'Answer the question first.',
+  'game.commander.prompt.wait': 'Waiting for {name}',
   'game.commander.prompt.own': 'Your turn: play a card or move on.',
   'game.commander.prompt.other': "{name}'s turn: you may act now.",
   'game.commander.prompt.stack.own': 'Your {card} is on the stack. Let it resolve or respond.',

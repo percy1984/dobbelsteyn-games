@@ -103,6 +103,11 @@ export function promptText(i18n: I18n, table: TableView): string {
   const nameOf = (seat: number | undefined): string =>
     table.players.find((player) => player.seat === seat)?.name ?? '';
 
+  if (!table.input.mine) {
+    // De laatste zin van Forge kan nog over je vorige actie gaan.
+    const busy = table.players.find((player) => player.priority && player.seat !== table.me);
+    return t('wait', { name: busy?.name ?? nameOf(table.active) });
+  }
   if (isPriority(table)) {
     const [top] = table.stack;
     if (top) {

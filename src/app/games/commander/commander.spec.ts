@@ -228,6 +228,13 @@ describe('Commander', () => {
     expect(submit).toHaveBeenCalledWith({ type: 'act', do: 'player', step: 9, id: 1 });
   });
 
+  it('zegt op wie je wacht als er niets van je gevraagd wordt', async () => {
+    const input = { ...table().input, mine: false, ok: undefined, cancel: undefined };
+    const players = [player(0, 'Percy'), player(1, 'Anna', { priority: true })];
+    const { el } = await render(view({ table: table({ input, players }) }));
+    expect(el.querySelector('.prompt')?.textContent.trim()).toBe('Wachten op Anna');
+  });
+
   it('toont de stapel en het gevecht in woorden', async () => {
     const players = [
       player(0, 'Percy', { battlefield: [elf(3, { blocking: true })] }),
