@@ -84,6 +84,9 @@ const SENTENCES: readonly (readonly [RegExp, string])[] = [
   [/^Choose cards to activate from opening hand.*$/s, 'Kaarten die je nu al mag gebruiken'],
   [/^Do you want to pay (\d+) life\?$/, 'Wil je $1 leven betalen?'],
   [/^Sacrifice (.+)\?$/s, 'Wil je $1 opofferen?'],
+  [/^Use triggered ability of (.+?)\?.*$/s, 'Wil je het effect van $1 gebruiken?'],
+  [/^(.+?)\s+Select a card from your library$/s, '$1: kies een kaart uit je deck'],
+  [/^Select a card from your library$/, 'Kies een kaart uit je deck'],
   [
     /^Cancel Search\? Up to (\d+) more card\(s\) can be selected\.$/,
     'Stoppen met zoeken? Je mag nog $1 kaart(en) kiezen.',

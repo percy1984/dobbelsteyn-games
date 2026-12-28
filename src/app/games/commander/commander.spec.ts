@@ -235,6 +235,31 @@ describe('Commander', () => {
     expect(el.querySelector('.prompt')?.textContent.trim()).toBe('Wachten op Anna');
   });
 
+  it('laat je kiezen uit je deck als je erin mag zoeken', async () => {
+    const input = {
+      kind: 'InputSelectEntitiesFromList',
+      step: 12,
+      mine: true,
+      text: 'Baas\nSelect a card from your library',
+      cancel: 'Cancel',
+    };
+    const seen: CardState[] = [
+      { id: 50, def: 1 },
+      { id: 51, def: 0, sel: true },
+      { id: 52, def: 0, sel: true },
+    ];
+    const players = [player(0, 'Percy', { seen }), player(1, 'Anna')];
+    const { el, submit, stable } = await render(view({ table: table({ input, players }) }));
+    const ask = el.querySelector('dg-commander-ask')!;
+    expect(ask.querySelector('h2')?.textContent).toContain('Baas: kies een kaart uit je deck');
+    const cards = ask.querySelectorAll<HTMLElement>('dg-commander-card button');
+    expect(cards.length).toBe(1);
+    cards[0].click();
+    await stable();
+    ask.querySelector<HTMLElement>('footer .button')!.click();
+    expect(submit).toHaveBeenCalledWith({ type: 'act', do: 'card', id: 51, step: 12 });
+  });
+
   it('toont de stapel en het gevecht in woorden', async () => {
     const players = [
       player(0, 'Percy', { battlefield: [elf(3, { blocking: true })] }),
