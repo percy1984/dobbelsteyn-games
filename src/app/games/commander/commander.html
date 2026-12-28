@@ -178,7 +178,7 @@
         <section class="prompt" [attr.aria-label]="i18n.t('game.commander.prompt')">
           <p aria-live="polite">{{ prompt() }}</p>
           @for (note of table.notes; track note) {
-            <p class="note" role="status">{{ note }}</p>
+            <p class="note" role="status">{{ noteText(note) }}</p>
           }
           @if (!table.ask && !revealed()) {
             @for (mana of pool(); track mana.id) {
