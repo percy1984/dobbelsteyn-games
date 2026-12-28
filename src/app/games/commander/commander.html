@@ -149,6 +149,18 @@
             (inspect)="inspect($event)"
             (seen)="see($event)"
           />
+        } @else if (!result()) {
+          @if (search(); as ask) {
+            <dg-commander-ask
+              class="question"
+              [ask]="ask"
+              [defs]="defs()"
+              [disabled]="disabled()"
+              (answered)="found($event)"
+              (inspect)="inspect($event)"
+              (seen)="see($event)"
+            />
+          }
         }
       </div>
 

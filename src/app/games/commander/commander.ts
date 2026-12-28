@@ -18,6 +18,7 @@ import { CommanderCard } from './commander-card';
 import { CommanderPlayer, ZoneName } from './commander-player';
 import { buttonText, isPriority, phaseText, promptText } from './commander-text';
 import {
+  Ask,
   CardInfo,
   CardState,
   CommanderView,
@@ -130,6 +131,46 @@ export class Commander {
     }
     return table.ask ? this.i18n.t('game.commander.prompt.ask') : promptText(this.i18n, table);
   });
+  /**
+   * Kaarten die je mag aanwijzen op een plek die niet open op tafel ligt: je deck, een kerkhof of de verbannen
+   * kaarten. Die komen als vraag in beeld; anders moet je maar net weten waar je ze vindt.
+   */
+  protected readonly search = computed<Ask | null>(() => {
+    const table = this.table();
+    if (!table?.input.mine || table.ask || isPriority(table)) {
+      return null;
+    }
+    const open = [...table.hand, ...table.players.flatMap((p) => [...p.battlefield, ...p.command])];
+    if (open.some((card) => card.sel) || table.players.some((player) => player.sel)) {
+      return null;
+    }
+    const kinds = new Set<number | undefined>();
+    const cards = table.players.flatMap((player) => [
+      // Twintig dezelfde landen in je deck zijn samen een keuze.
+      ...(player.seen ?? []).filter((card) => {
+        const known = kinds.has(card.def);
+        if (card.sel && !card.chosen) {
+          kinds.add(card.def);
+        }
+        return !known;
+      }),
+      ...player.graveyard,
+      ...player.exile,
+    ]);
+    const options = cards
+      .filter((card) => card.sel && !card.chosen)
+      .map((card) => ({ card, text: infoOf(card, table.defs)?.name ?? '' }));
+    return options.length > 0
+      ? {
+          id: -table.input.step,
+          kind: 'one',
+          title: promptText(this.i18n, table),
+          min: 1,
+          max: 1,
+          options,
+        }
+      : null;
+  });
   protected readonly okText = computed(() => {
     const table = this.table();
     return table?.input.ok ? buttonText(this.i18n, table, 'ok') : '';
@@ -203,6 +244,13 @@ export class Commander {
 
   protected answer(answer: AskAnswer): void {
     this.send({ type: 'act', ...answer });
+  }
+
+  protected found(answer: AskAnswer): void {
+    const card = this.search()?.options?.[answer.pick?.[0] ?? -1]?.card;
+    if (card) {
+      this.use(card);
+    }
   }
 
   /** Een knop of een aangetikte kaart. Het stapnummer voorkomt dat een late klik voor iets anders geldt. */
