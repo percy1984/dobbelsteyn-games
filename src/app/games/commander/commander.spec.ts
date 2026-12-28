@@ -517,6 +517,9 @@ describe('teksten', () => {
     expect(
       askText(i18n, "Ornithopter cannot be blocked with 1 creatures you've assigned"),
     ).toContain('Ornithopter mag je niet met 1 wezen(s) blokkeren. Zet er een bij');
+    expect(
+      askText(i18n, "Rakdos, Lord of Riots can't be played right now: there is no valid target."),
+    ).toContain('Je kunt Rakdos, Lord of Riots nu niet spelen');
     expect(askText(i18n, 'There is nothing to undo right now.')).toBe(
       'Er valt nu niets ongedaan te maken.',
     );

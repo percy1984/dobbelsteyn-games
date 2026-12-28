@@ -141,7 +141,7 @@ const SENTENCES: readonly (readonly [RegExp, string])[] = [
   [/^Choose a card name$/, 'Kies een kaartnaam'],
   [
     /^Attack declaration invalid$/,
-    'Zo mag je niet aanvallen. Let op: sommige wezens moeten aanvallen, andere mogen deze speler niet aanvallen.',
+    'Zo mag je niet aanvallen. Misschien vallen er te veel wezens aan, moet een wezen verplicht aanvallen, of mag een wezen deze speler niet aanvallen.',
   ],
   [
     /^(.+) must block an attacker, but has not been assigned to block any\.$/s,
@@ -205,6 +205,10 @@ const SENTENCES: readonly (readonly [RegExp, string])[] = [
   [
     /^(.+) - Cannot (?:target|enchant) this player \(.+\)\.$/s,
     '$1: deze speler kun je niet kiezen, die is beschermd of voldoet niet aan de voorwaarde.',
+  ],
+  [
+    /^(.+) can't be played right now: .+$/s,
+    'Je kunt $1 nu niet spelen: er is geen geldig doel, of je voldoet niet aan een voorwaarde of gekozen kosten.',
   ],
   [/^There is nothing to undo right now\.$/, 'Er valt nu niets ongedaan te maken.'],
   [/^No card is called (.+)\.$/s, 'Er is geen kaart met de naam $1.'],
