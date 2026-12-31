@@ -49,6 +49,7 @@ export const GAME_COMPONENTS: Readonly<Record<string, () => Promise<Type<unknown
   'stad-en-kroon': () => import('./stad-en-kroon/stad-en-kroon').then((m) => m.StadEnKroon),
   pandatuin: () => import('./pandatuin/pandatuin').then((m) => m.Pandatuin),
   nim: () => import('./nim/nim').then((m) => m.Nim),
+  wolvenuur: () => import('./wolvenuur/wolvenuur').then((m) => m.Wolvenuur),
 };
 
 /**
@@ -104,6 +105,9 @@ export const WIDE_GAMES: ReadonlySet<string> = new Set([
   'pandatuin',
   'commander',
 ]);
+
+/** Games waarin chatten alleen in de lobby kan (op de server: `SecretGame`). */
+export const LOBBY_CHAT_GAMES: ReadonlySet<string> = new Set(['wolvenuur']);
 
 /** Brede games die ook op een heel breed scherm alle ruimte willen, zonder maximum. */
 export const FULL_WIDTH_GAMES: ReadonlySet<string> = new Set(['commander']);

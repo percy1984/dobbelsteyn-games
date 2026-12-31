@@ -1,0 +1,172 @@
+.village {
+  display: grid;
+  gap: 0.75rem;
+
+  p,
+  h2,
+  ul {
+    margin: 0;
+  }
+}
+
+.village__message {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.village__clock {
+  font-size: 2rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  text-align: center;
+}
+
+.village__hint {
+  color: var(--dg-muted);
+  text-align: center;
+}
+
+.players,
+.votes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+  gap: 0.375rem;
+  padding: 0;
+  list-style: none;
+}
+
+.votes {
+  font-size: 0.9375rem;
+}
+
+.player {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 0.5rem;
+  min-block-size: 3rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--dg-border);
+  border-radius: 0.75rem;
+}
+
+.player--out {
+  border-style: dashed;
+  color: var(--dg-muted);
+
+  .player__name {
+    text-decoration: line-through;
+  }
+}
+
+.player__emblem {
+  grid-row: span 2;
+  inline-size: 2rem;
+  block-size: 2rem;
+}
+
+.player__name {
+  grid-column: 2;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.player__note {
+  grid-column: 2;
+  color: var(--dg-muted);
+  font-size: 0.8125rem;
+}
+
+.ballot {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin-block-end: 0.375rem;
+    font-weight: 700;
+  }
+}
+
+.ballot__choice {
+  min-block-size: 3rem;
+  padding: 0.25rem 0.5rem;
+  border: 2px solid var(--dg-border);
+  border-radius: 0.75rem;
+  background: var(--dg-bg);
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+
+  &[aria-pressed='true'] {
+    border-color: var(--dg-accent);
+    background: var(--dg-accent);
+    color: var(--dg-on-accent);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--dg-focus);
+    outline-offset: 1px;
+  }
+}
+
+.role,
+.voice {
+  display: grid;
+  gap: 0.5rem;
+}
+
+// Een vaste hoogte: het vlak eronder mag niet onder je vinger vandaan schuiven.
+.role__card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-block-size: 9rem;
+  padding: 0.75rem;
+  border-radius: 1rem;
+  background: #0e1427;
+  color: #dfe6fb;
+
+  h2 {
+    font-size: 1.125rem;
+  }
+}
+
+.role__hidden {
+  inline-size: 100%;
+  text-align: center;
+}
+
+.role__emblem {
+  flex: none;
+  inline-size: 4rem;
+  block-size: 4rem;
+}
+
+.voice {
+  padding-block-start: 0.75rem;
+  border-block-start: 1px solid var(--dg-border);
+}
+
+.help {
+  summary {
+    min-block-size: 2.75rem;
+    align-content: center;
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  p,
+  li {
+    margin-block-end: 0.5rem;
+  }
+
+  ul {
+    padding-inline-start: 1.25rem;
+  }
+}

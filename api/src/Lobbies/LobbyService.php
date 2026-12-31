@@ -10,6 +10,7 @@ use Dg\Games\Game;
 use Dg\Games\GameRegistry;
 use Dg\Games\PlayerLimits;
 use Dg\Games\Rng;
+use Dg\Games\SecretGame;
 use Dg\Input;
 use Dg\Limits;
 use Dg\RateLimiter;
@@ -730,6 +731,10 @@ final class LobbyService
                 throw new ApiException(403, 'Je zit niet in deze lobby.', 'not_in_lobby');
             }
 
+            if (!$this->canChat($lobby)) {
+                throw new ApiException(409, 'Chatten kan bij dit spel alleen in de lobby.', 'chat_closed');
+            }
+
             $this->limiter->hit("chat:{$me['id']}", $this->limits->chatMessages, $this->limits->chatWindowSeconds);
 
             $this->pdo->prepare('INSERT INTO chat_messages (lobby_id, seat_id, name, body) VALUES (?, ?, ?, ?)')
@@ -738,6 +743,13 @@ final class LobbyService
         });
 
         return $this->viewFor($code, $token);
+    }
+
+    /** Bij een spel met geheimen kan chatten alleen in de lobby. @param array<string, mixed> $lobby */
+    private function canChat(array $lobby): bool
+    {
+        return in_array($lobby['status'], ['waiting', 'countdown'], true)
+            || !$this->games->get($lobby['game']) instanceof SecretGame;
     }
 
     /**
@@ -906,7 +918,7 @@ final class LobbyService
             $view['settingsSchema'] = $definition->settingsSchema();
             // Spelers in de lobby mogen de PIN zien: ze delen hem via de QR-code.
             $view['pin'] = (int) $lobby['is_private'] === 1 ? $lobby['pin'] : null;
-            $view['chat'] = $this->chatMessages((int) $lobby['id']);
+            $view['chat'] = $this->canChat($lobby) ? $this->chatMessages((int) $lobby['id']) : [];
             // Alleen de eigen kijk op het spel: verborgen informatie van anderen lekt nooit.
             $view += $this->runner->viewFor($lobby, (int) $me['seat_no']) ?? [];
         }
