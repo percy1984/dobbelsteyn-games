@@ -769,9 +769,22 @@ export const NL = {
   'cards.inHand.one': '1 kaart in de hand',
   'cards.inHand': '{count} kaarten in de hand',
   'game.canasta.total': '{total}',
-  'game.canasta.totalRed': '{total} (rood +{red})',
+  'game.canasta.totalRed': '(rood +{red})',
   'game.canasta.melds': 'Combinaties',
-  'game.canasta.noMelds': 'Nog niets neergelegd',
+  'game.canasta.need': 'Om op tafel te komen: {minimum} punten nodig',
+  'game.canasta.need.staged': 'Klaargelegd: {points} van {minimum} punten, nog {left} nodig',
+  'game.canasta.need.pile': 'Met de stapel: {points} van {minimum} punten, nog {left} nodig',
+  'game.canasta.need.pileEnough': 'Met de stapel: {points} van {minimum} punten, genoeg',
+  'game.canasta.field': 'Speelveld',
+  'game.canasta.field.you': 'Jouw speelveld',
+  'game.canasta.field.us': 'Ons speelveld',
+  'game.canasta.noMelds': 'Nog niets op tafel: {minimum} punten nodig',
+  'game.canasta.noMelds.you': 'Hier komen je combinaties te liggen',
+  'game.canasta.wildTo': 'Leg {card} bij',
+  'game.canasta.wildTo.meld': '{name} (ligt er al, kaarten: {count})',
+  'game.canasta.wildTo.new': '{name} (nieuw, met 2 uit je hand)',
+  'game.canasta.turn.takeWild':
+    'Jouw beurt. Pak 2 kaarten, of de stapel: {card} leg je dan meteen neer.',
   'game.canasta.players': 'Spelers en combinaties',
   'game.canasta.table': 'Stok en aflegstapel',
   'game.canasta.stock': 'stok: {count}',
@@ -797,7 +810,6 @@ export const NL = {
   'game.canasta.stage': 'Klaarleggen',
   'game.canasta.unstage': 'Terug in de hand',
   'game.canasta.meta': 'Tot {target}',
-  'game.canasta.minimum': 'eerste combinaties: {points} van {minimum} punten',
   'game.canasta.frozen': 'stapel vast: twee echte kaarten nodig',
   'game.canasta.shuffled': 'geschud: stapel dicht, drieën zijn gewone kaarten',
   'game.canasta.last': 'laatste beurt',
@@ -853,7 +865,7 @@ export const NL = {
   'game.canasta.help.meld':
     'Een combinatie is minstens drie kaarten van dezelfde rang, met minstens twee echte en hooguit drie wilde (tweeën en jokers). Zeven of meer is een canasta. Je eerste combinaties van een ronde moeten samen 60 punten zijn, 90 vanaf 1500, 120 vanaf 3000, of 15 als je onder nul staat.',
   'game.canasta.help.pile':
-    'De stapel pak je alleen als je de bovenste kaart meteen neerlegt: met twee echte kaarten van die rang uit je hand, of bij een combinatie die je al hebt liggen. Een joker of twee telt daarvoor niet mee. Zit er een wilde kaart in de stapel, dan kan het alleen met twee echte kaarten. Een drie, rood of zwart, zet zichzelf en alles eronder vast: je pakt alleen wat erboven ligt. Een wilde kaart bovenop houdt de stapel een beurt dicht.',
+    'De stapel pak je alleen als je de bovenste kaart meteen neerlegt: met twee echte kaarten van die rang uit je hand, of bij een combinatie die je al hebt liggen. Een joker of twee telt daarvoor niet mee. Zit er een wilde kaart in de stapel, dan kan het alleen met twee echte kaarten. Een drie, rood of zwart, zet zichzelf en alles eronder vast: je pakt alleen wat erboven ligt. Gooit iemand een joker of twee weg, dan mag je de stapel pakken als je die kaart meteen gebruikt: bij een combinatie die je al hebt liggen, of met twee echte kaarten van een rang uit je hand. Je hoeft zelf geen jokers of tweeën te hebben.',
   'game.canasta.help.red':
     'Een rode drie levert 100 punten en twee extra kaarten op; de vierde van je partij 500 punten. Je gooit die beurt niets meer weg. Alles wat eronder ligt zit vast.',
   'game.canasta.help.shuffled':

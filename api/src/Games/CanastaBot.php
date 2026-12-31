@@ -82,22 +82,27 @@ final class CanastaBot
      */
     private function drawPhase(array $state, int $level, bool $sloppy, Rng $rng): array
     {
-        $options = Canasta::takeOptions($state);
         $reach = Canasta::reachable($state);
-        if ($options === [] || count($reach) < $this->profile($level)['pile'] || ($level <= 2 && $rng->int(0, 1) === 1) || ($sloppy && $rng->int(0, 1) === 1)) {
+        $top = $reach === [] ? null : $reach[count($reach) - 1];
+        $wild = $top !== null && CanastaRules::isWild($top);
+        $options = $wild
+            ? Canasta::wildOptions($state)
+            : array_map(static fn (array $cards): array => ['rank' => $top[1], 'cards' => $cards], Canasta::takeOptions($state));
+        // Een joker of twee is zelf ook de moeite waard, dus dan mag de stapel kleiner zijn.
+        $worth = count($reach) + ($wild ? 2 : 0);
+        if ($options === [] || $worth < $this->profile($level)['pile'] || ($level <= 2 && $rng->int(0, 1) === 1) || ($sloppy && $rng->int(0, 1) === 1)) {
             return ['type' => 'draw'];
         }
         $player = $state['turn'];
         $side = $state['side'][$player];
-        $top = $reach[count($reach) - 1];
-        foreach ($options as $cards) {
+        foreach ($options as ['rank' => $rank, 'cards' => $cards]) {
             $hand = CanastaRules::without($state['hands'][$player], $cards) ?? [];
             $groups = [];
             if ($state['melds'][$side] === []) {
                 $missing = CanastaRules::minimum($state['totals'][$side]) - CanastaRules::valueOf([$top, ...$cards]);
                 if ($missing > 0) {
                     // De rest van de rang van de bovenste kaart kan er zo bij; daarna andere combinaties.
-                    $groups = $this->openingGroups($hand, $missing, $top[1]);
+                    $groups = $this->openingGroups($hand, $missing, $rank);
                     if ($groups === null) {
                         continue;
                     }
@@ -105,7 +110,7 @@ final class CanastaBot
             }
             $left = count($hand) - count(array_merge([], ...array_column($groups, 'cards'))) + count($reach) - 1;
             if ($left >= 2) {
-                return ['type' => 'takePile', 'cards' => $cards, 'groups' => $groups];
+                return ['type' => 'takePile', 'rank' => $rank, 'cards' => $cards, 'groups' => $groups];
             }
         }
 
@@ -436,7 +441,8 @@ final class CanastaBot
         foreach (array_unique($hand) as $card) {
             $rank = 'r' . $card[1];
             if (CanastaRules::isWild($card)) {
-                $cost = 90.0 + ($card === CanastaRules::JOKER ? 30 : 0);
+                // De ander kan hem meteen gebruiken en krijgt dan de hele stapel.
+                $cost = 90.0 + ($card === CanastaRules::JOKER ? 30 : 0) + 5 * $pile;
             } elseif ($card[1] === '3' && !$this->shuffled) {
                 // Onder een zwarte drie zit alles vast: bewaar hem voor een stapel die de moeite waard is.
                 $cost = $pile >= 4 ? 0.0 : 14.0;

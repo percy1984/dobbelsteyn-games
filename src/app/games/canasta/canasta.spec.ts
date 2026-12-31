@@ -50,6 +50,7 @@ function view(overrides: Partial<CanastaView> = {}): CanastaView {
     sides: [side(), side()],
     hand: ['H3', 'S5', 'SQ', 'HQ', 'DQ', 'H2', 'XX'],
     takeOptions: [],
+    wildOptions: [],
     redPlayed: false,
     canAsk: false,
     answer: null,
@@ -61,6 +62,8 @@ function view(overrides: Partial<CanastaView> = {}): CanastaView {
 
 /** De naam van een kaart- of combinatieknop voor schermlezers. */
 const name = (node: Element) => node.querySelector('.sr-only')?.textContent?.trim();
+
+const need = (el: HTMLElement) => el.querySelector('dg-canasta-need')?.textContent?.trim();
 
 const START = { seq: 1, time: 1000, type: 'dealt', round: 1, starter: 0, pile: ['C9'] };
 
@@ -173,7 +176,7 @@ describe('Canasta', () => {
     expect(pressed()).toEqual(['false', 'false', 'false', 'false']);
   });
 
-  it('zet de anderen om de tafel, met een waaier van hun kaarten', async () => {
+  it('zet de dichte hand van elke andere speler in de kop van het speelveld', async () => {
     const { el } = await render(
       view({
         variant: '2v2',
@@ -182,16 +185,21 @@ describe('Canasta', () => {
       }),
       [1],
     );
-    const seat = (place: string) => el.querySelector(`.seat--${place}`)!;
-    expect(['left', 'top', 'right'].map((place) => seat(place).textContent?.trim())).toEqual([
-      expect.stringContaining('Anna'),
-      expect.stringContaining('Bram'),
-      expect.stringContaining('Cas'),
+    const [theirs, ours] = [...el.querySelectorAll('.side')];
+    const hands = (field: Element) =>
+      [...field.querySelectorAll('dg-card-back-fan')].map((fan) => [
+        fan.getAttribute('data-spot'),
+        fan.querySelectorAll('.back').length,
+      ]);
+    expect(hands(theirs)).toEqual([
+      ['seat-1', 11],
+      ['seat-3', 13],
     ]);
-    expect(seat('top').querySelectorAll('.back')).toHaveLength(12);
-    expect(seat('top').textContent).toContain('12 kaarten in de hand');
-    expect(seat('top').classList).toContain('seat--partner');
-    expect(seat('left').getAttribute('aria-current')).toBe('true');
+    // Je eigen hand ligt al open onderaan.
+    expect(hands(ours)).toEqual([['seat-2', 12]]);
+    expect(ours.textContent).toContain('Ons speelveld');
+    expect(theirs.classList).toContain('side--turn');
+    expect(theirs.querySelector('.player--turn')?.textContent).toContain('Anna');
   });
 
   it('legt klaar tot het minimum gehaald is, en legt dan alles in een zet neer', async () => {
@@ -201,7 +209,7 @@ describe('Canasta', () => {
     expect(button('Klaarleggen')!.disabled).toBe(false);
     await press('Klaarleggen');
     expect(submit).not.toHaveBeenCalled();
-    expect(el.querySelector('.meta')?.textContent).toContain('30 van 60 punten');
+    expect(need(el)).toBe('Klaargelegd: 30 van 60 punten, nog 30 nodig');
     expect(labels()).not.toContain('schoppen heer');
 
     await tap('vrouw', 3);
@@ -570,6 +578,93 @@ describe('Canasta', () => {
       'Anna is uit. Ronde 1: Percy 120, Anna 540',
     ]);
     expect(log.entries()[1].time).toBe(5000);
+  });
+
+  it('legt de velden van de anderen boven en het jouwe onder, met hun kaarten andersom', async () => {
+    const { el } = await render(
+      view({
+        variant: '1v1v1',
+        players: [0, 1, 2].map((seat) => ({ seat, side: seat, cards: 9 })),
+        sides: [side(), side({ melds: [KINGS], total: 1500, minimum: 90 }), side()],
+      }),
+    );
+    const fields = [...el.querySelectorAll('.side')];
+    expect(fields.map((node) => node.getAttribute('aria-label'))).toEqual([
+      'Anna',
+      'Bram',
+      'Percy',
+    ]);
+    expect(fields[0].querySelector('dg-canasta-meld')?.classList).toContain('flipped');
+    expect(fields[1].textContent).toContain('Nog niets op tafel: 60 punten nodig');
+    expect(fields[2].textContent).toContain('Jouw speelveld');
+    expect(need(el)).toBe('Om op tafel te komen: 60 punten nodig');
+  });
+
+  it('toont het benodigde aantal punten niet meer als je op tafel ligt', async () => {
+    const { el } = await render(view({ sides: [side({ melds: [KINGS] }), side()] }));
+    expect(need(el)).toBeUndefined();
+  });
+
+  it('telt de stapel mee in de punten die je nog nodig hebt', async () => {
+    const { el, tap, press } = await render(
+      view({ phase: 'draw', hand: ['S5', 'S6', 'S9', 'H9', 'XX'], takeOptions: [['S9', 'H9']] }),
+    );
+    expect(need(el)).toBe('Met de stapel: 30 van 60 punten, nog 30 nodig');
+    await tap('joker');
+    await press('Klaarleggen');
+    expect(need(el)).toBe('Met de stapel: 80 van 60 punten, genoeg');
+  });
+
+  it('pakt de stapel met een weggegooide joker, bij de combinatie die je kiest', async () => {
+    const { el, message, press, submit, fixture } = await render(
+      view({
+        phase: 'draw',
+        hand: ['S5', 'S6', 'SA', 'HA'],
+        pile: { top: 'XX', reachable: 4, blocked: 0, barrier: null, frozen: false },
+        sides: [side({ melds: [KINGS] }), side()],
+        wildOptions: [
+          { rank: 'K', cards: [] },
+          { rank: 'A', cards: ['SA', 'HA'] },
+        ],
+      }),
+    );
+    expect(message()).toBe(
+      'Jouw beurt. Pak 2 kaarten, of de stapel: joker leg je dan meteen neer.',
+    );
+    await press('Pak de stapel (4)');
+    const move = { type: 'takePile', groups: [] };
+    expect(submit).toHaveBeenLastCalledWith({ ...move, rank: 'K', cards: [] });
+    const select = el.querySelector('select')!;
+    expect([...select.options].map((option) => option.textContent?.trim())).toEqual([
+      'heer (ligt er al, kaarten: 3)',
+      'aas (nieuw, met 2 uit je hand)',
+    ]);
+    select.value = 'A';
+    select.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    await press('Pak de stapel (4)');
+    expect(submit).toHaveBeenLastCalledWith({ ...move, rank: 'A', cards: ['SA', 'HA'] });
+  });
+
+  it('maakt van een canasta een stapeltje: rood voor zuiver, zwart voor gemengd', () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    const fixture = TestBed.createComponent(CanastaMeld);
+    const shown = (kind: string, cards: string[]) => {
+      fixture.componentRef.setInput('kind', kind);
+      fixture.componentRef.setInput('cards', cards);
+      fixture.detectChanges();
+      const el = fixture.nativeElement as HTMLElement;
+      expect(el.querySelector('.count')?.textContent).toBe(`${cards.length}`);
+      return fixture.debugElement
+        .queryAll(By.directive(PlayingCard))
+        .map((node) => (node.componentInstance as PlayingCard).card());
+    };
+    expect(shown('natural', ['SK', 'CK', 'SK', 'CK', 'DK', 'HK', 'DK'])).toEqual(['DK']);
+    expect(shown('mixed', ['HK', 'DK', 'XX', 'HK', 'CK', 'DK', 'S2', 'SK'])).toEqual(['CK']);
+    // Zonder zwarte kaart klopt de kleur toch.
+    expect(shown('mixed', ['HK', 'DK', 'XX', 'HK', 'DK', 'S2', 'S2'])).toEqual(['SK']);
   });
 
   it('legt wilde kaarten bovenaan en de echte kaarten eroverheen', () => {

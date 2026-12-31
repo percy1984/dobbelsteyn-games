@@ -9,7 +9,7 @@ Canasta met huisregels, in drie varianten met dezelfde regels: 1v1 (issue #26), 
 - Een beurt: pak twee kaarten of de aflegstapel, leg combinaties neer en gooi een kaart weg. Een stapel van een kaart levert ook een kaart van de stok op.
 - Een combinatie is minstens drie kaarten van een rang, met minstens twee echte en hooguit drie wilde. Vanaf zeven kaarten is het een canasta: 700 extra zonder wilde kaarten, 300 met.
 - De eerste combinaties van een ronde zijn samen minstens 60 punten, 90 vanaf 1500, 120 vanaf 3000, of 15 bij een negatieve stand. Dit telt per zet.
-- De stapel pakken mag als je de bovenste kaart meteen neerlegt: met twee echte kaarten van die rang uit je hand, of bij een combinatie van je partij die er al ligt. Een echte kaart met een wilde kaart is niet genoeg. Zit er een wilde kaart in wat je kunt pakken, dan kan het alleen met twee echte kaarten. Een wilde kaart bovenop sluit de stapel. Een drie, rood of zwart, zit vast met alles eronder: je pakt alleen wat erboven ligt.
+- De stapel pakken mag als je de bovenste kaart meteen neerlegt: met twee echte kaarten van die rang uit je hand, of bij een combinatie van je partij die er al ligt. Een echte kaart met een wilde kaart is niet genoeg. Zit er een wilde kaart in wat je kunt pakken, dan kan het alleen met twee echte kaarten. Ligt er een joker of twee bovenop, dan mag je de stapel pakken als je die kaart meteen gebruikt: bij een combinatie van je partij, of met twee echte kaarten van een rang uit je hand. Zelf jokers of tweeën hebben hoeft niet, en een wilde kaart in de stapel maakt dan niet uit. Een drie, rood of zwart, zit vast met alles eronder: je pakt alleen wat erboven ligt.
 - Uitgaan kan alleen door je laatste kaart weg te gooien, met minstens een canasta. Dat is altijd 100 punten, maar niets meer als de stapel deze ronde geschud is. Zwarte drieën leg je alleen neer in de beurt waarin je uitgaat.
 - Kaarten in de hand gaan van de score af. Een rode drie telt daar als 5.
 - Wie als eerste partij het doel haalt wint, anders volgt een nieuwe ronde.
@@ -37,9 +37,11 @@ Met `askPartner` mag je een keer per beurt vragen of je uit mag. Bij "nee" kun j
 
 ## Scherm
 
-De anderen zitten om de tafel met hun kaarten in een waaier: links, tegenover je en rechts, met vier spelers je partner tegenover je. Jouw combinaties liggen links van de stok, die van de tegenstander rechts. Op een telefoon staan de spelers op een rij bovenaan en liggen stok en stapel onder de combinaties.
+De speelvelden liggen boven elkaar: die van de tegenstanders boven (met drie spelers naast elkaar), het jouwe eronder over de hele breedte. In de kop van een veld staan de spelers met hun dichte hand en de score. Stok en stapel liggen ernaast, of op een staande tablet ertussen. De tafel gebruikt de hele breedte (`FULL_WIDTH_GAMES`), en alle kaarten schalen mee met het scherm en met wat er ligt; pas als er heel veel ligt, scrolt een veld.
 
-Een combinatie ligt als een kolom: jokers en tweeën bovenaan, de echte kaarten er telkens iets lager overheen, met het aantal eronder (goud: zuivere canasta, blauw: gemengde). De combinaties liggen op volgorde van rang. Je hand is een waaier van laag naar hoog, met de tweeën en jokers achteraan; elke kaart kies je apart.
+Een combinatie ligt als een kolom: jokers en tweeën bovenaan, de echte kaarten er telkens iets lager overheen, met het aantal eronder. Bij een tegenstander ligt alles andersom. Een canasta is een stapeltje met een kaart in zicht: een rode bij een zuivere (aantal in goud), een zwarte bij een gemengde (aantal in blauw). De combinaties liggen op volgorde van rang. Je hand is een waaier van laag naar hoog, met de tweeën en jokers achteraan; elke kaart kies je apart.
+
+Zolang je partij nog niets heeft liggen, staat in je speelveld hoeveel punten er nodig zijn, hoeveel er klaarligt en hoeveel er nog bij moet. Kun je de stapel pakken, dan telt die mee. Bij een tegenstander staat het aantal in het lege veld. Kan een joker of twee van de stapel naar meer combinaties, dan kies je naast de knop welke het wordt.
 
 Het kaartdeck heeft hier standaard twee kleuren (rood en zwart); wie liever vier kleuren heeft, kiest dat bij de kaartvoorkeuren. Die keuze staat los van de andere kaartspellen.
 
@@ -51,14 +53,14 @@ Bij 2v2 spelen de eerste en derde speler in de lobby tegen de tweede en vierde. 
 
 Een kaart is kleur en rang (`HT`), een joker `XX`. Gelijke kaarten zijn uitwisselbaar en hebben geen eigen nummer.
 
-| Zet                                  | Wanneer                                                                                                              |
-| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| `draw`                               | begin van je beurt                                                                                                   |
-| `takePile { cards, groups }`         | begin van je beurt; `cards` horen bij de bovenste kaart, `groups` zijn extra combinaties om aan het minimum te komen |
-| `meld { groups: [{ rank, cards }] }` | nieuwe combinaties en aanleggen                                                                                      |
-| `playRedThree { card }`, `endTurn`   | na een rode drie sluit je je beurt met `endTurn`                                                                     |
-| `discard { card }`                   | einde van je beurt                                                                                                   |
-| `askOut`, `answerOut { yes }`        | alleen 2v2                                                                                                           |
+| Zet                                  | Wanneer                                                                                                                                                                                |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `draw`                               | begin van je beurt                                                                                                                                                                     |
+| `takePile { cards, groups, rank }`   | begin van je beurt; `cards` horen bij de bovenste kaart, `rank` is bij een joker of twee de combinatie waar die heen gaat, `groups` zijn extra combinaties om aan het minimum te komen |
+| `meld { groups: [{ rank, cards }] }` | nieuwe combinaties en aanleggen                                                                                                                                                        |
+| `playRedThree { card }`, `endTurn`   | na een rode drie sluit je je beurt met `endTurn`                                                                                                                                       |
+| `discard { card }`                   | einde van je beurt                                                                                                                                                                     |
+| `askOut`, `answerOut { yes }`        | alleen 2v2                                                                                                                                                                             |
 
 Gebeurtenissen: `dealt`, `drew` (alleen het aantal), `reshuffled`, `tookPile`, `melded`, `redThree`, `discarded`, `turnEnded`, `asked`, `answered`, `roundEnded` (met de telling en de overgebleven handen).
 
