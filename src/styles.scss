@@ -29,9 +29,9 @@
   }
 }
 
-/* De tafel van Commander heeft op een telefoon alle hoogte nodig. */
+/* De tafels van Commander en Canasta hebben op een telefoon alle hoogte nodig. */
 @media (max-height: 50rem) and (max-width: 59.99rem) {
-  :root:has(.commander--table) {
+  :root:has(.commander--table, .canasta) {
     --dg-bar-height: 0rem;
 
     dg-shell > .bar {

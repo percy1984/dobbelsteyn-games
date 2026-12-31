@@ -22,6 +22,7 @@ import { CardPreferences } from '../cards/card-preferences';
 import { PlayingCard } from '../cards/playing-card';
 import { TablePlayback } from '../shared/table-playback';
 import { CanastaMeld } from './canasta-meld';
+import { CanastaNeed } from './canasta-need';
 import {
   MeldGroup,
   canastaKind,
@@ -72,6 +73,8 @@ export interface CanastaView {
   readonly hand: readonly string[];
   /** Waarmee je de bovenste kaart van de stapel kunt gebruiken, beste keuze eerst. */
   readonly takeOptions: readonly (readonly string[])[];
+  /** Ligt er een joker of twee bovenop: waar je die meteen kwijt kunt, beste keuze eerst. */
+  readonly wildOptions: readonly MeldGroup[];
   readonly redPlayed: boolean;
   readonly canAsk: boolean;
   readonly answer: boolean | null;
@@ -105,6 +108,8 @@ interface Summary {
 /** Waarom iets niet kan; de sleutel van de uitleg. */
 type Refusal = 'wildOnly' | 'oneRank' | 'invalid' | 'keepOne' | 'keepTwo' | 'blackThrees' | null;
 
+const PLACES = ['left', 'right', 'mine'];
+
 const EVENT_MS: Readonly<Record<string, number>> = {
   dealt: 700,
   reshuffled: 1200,
@@ -129,13 +134,15 @@ const AFTER_FLIGHT_MS: Readonly<Record<string, number>> = {
 };
 
 /**
- * De tafel van Canasta, voor alle drie de varianten: de anderen met hun waaier om de tafel, de combinaties
- * links en rechts van de stok, en je hand als waaier onderaan. Eerste combinaties van een ronde leg je klaar tot ze samen genoeg punten zijn.
+ * De tafel van Canasta, voor alle drie de varianten: de speelvelden van de anderen boven, met
+ * hun dichte hand erbij, het jouwe eronder, en je hand als waaier onderaan. Eerste combinaties van een ronde leg je klaar
+ * tot ze samen genoeg punten zijn.
  */
 @Component({
   selector: 'dg-canasta',
   imports: [
     CanastaMeld,
+    CanastaNeed,
     CanastaSummary,
     CardBackFan,
     CardFan,
@@ -166,84 +173,99 @@ const AFTER_FLIGHT_MS: Readonly<Record<string, number>> = {
             (proceed)="proceed()"
           />
         } @else {
-          <ul class="opponents" [attr.aria-label]="i18n.t('game.canasta.players')">
-            @for (player of opponents(); track player.seat) {
-              <li
-                class="seat seat--{{ player.place }}"
-                [class.seat--turn]="player.turn"
-                [class.seat--partner]="player.partner"
-                [attr.aria-current]="player.turn ? 'true' : null"
-              >
-                <span class="seat__name">{{ player.name }}</span>
-                <span class="seat__fan">
-                  <dg-card-back-fan
-                    [attr.data-spot]="'seat-' + player.seat"
-                    [count]="player.cards"
-                    [showCount]="false"
-                  />
-                </span>
-                <span class="seat__count" aria-hidden="true">{{ player.cards }}</span>
-              </li>
-            }
-          </ul>
-
           <div class="field field--{{ sides().length }}">
             @for (side of sides(); track side.index) {
               <section
                 class="side side--{{ side.place }}"
                 [class.side--mine]="side.mine"
+                [class.side--turn]="side.turn"
                 tabindex="0"
                 [attr.aria-label]="side.label"
               >
                 <p class="side__head">
+                  <span class="side__title">{{ side.title }}</span>
                   <span class="side__names">
-                    @for (player of side.players; track player.seat) {
+                    @for (player of side.others; track player.seat) {
                       <span
                         class="player"
                         [class.player--turn]="player.turn"
                         [attr.aria-current]="player.turn ? 'true' : null"
-                        >{{ player.name }}</span
                       >
+                        <span class="player__name">{{ player.name }}</span>
+                        <dg-card-back-fan
+                          [attr.data-spot]="'seat-' + player.seat"
+                          [count]="player.cards"
+                        />
+                      </span>
                     }
                   </span>
-                  <span class="side__total">{{
-                    i18n.t(side.redPoints ? 'game.canasta.totalRed' : 'game.canasta.total', {
-                      total: side.total,
-                      red: side.redPoints,
-                    })
-                  }}</span>
+                  <span class="side__total"
+                    >{{ i18n.t('game.canasta.total', { total: side.total }) }}
+                    @if (side.redPoints) {
+                      <span class="side__red">{{
+                        i18n.t('game.canasta.totalRed', { red: side.redPoints })
+                      }}</span>
+                    }
+                  </span>
                 </p>
-                <ul class="melds" [attr.aria-label]="i18n.t('game.canasta.melds')">
-                  @for (meld of side.melds; track meld.rank) {
-                    <li
-                      [attr.data-spot]="'meld-' + side.index + '-' + meld.rank"
-                      [style.visibility]="
-                        arriving().has(side.index + '-' + meld.rank) ? 'hidden' : null
-                      "
-                    >
-                      @if (side.mine) {
-                        <button
-                          type="button"
-                          class="meld"
-                          [class.meld--staged]="meld.staged"
-                          [class.meld--target]="meld.target"
-                          [disabled]="!meld.target"
-                          (click)="addTo(meld.rank)"
-                        >
-                          <span class="sr-only">{{ meld.label }}</span>
-                          <dg-canasta-meld [cards]="meld.cards" [kind]="meld.kind" />
-                        </button>
-                      } @else {
-                        <span class="meld">
-                          <span class="sr-only">{{ meld.label }}</span>
-                          <dg-canasta-meld [cards]="meld.cards" [kind]="meld.kind" />
-                        </span>
-                      }
-                    </li>
-                  } @empty {
-                    <li class="melds__empty">{{ i18n.t('game.canasta.noMelds') }}</li>
-                  }
-                </ul>
+                @if (side.mine && !side.opened) {
+                  <dg-canasta-need
+                    [points]="take()?.points ?? stagedPoints()"
+                    [minimum]="side.minimum"
+                    [withPile]="take() !== null"
+                  />
+                }
+                <div class="side__table">
+                  <ul
+                    class="melds"
+                    [class.melds--empty]="!side.opened"
+                    [attr.aria-label]="i18n.t('game.canasta.melds')"
+                    [style.--steps]="side.steps"
+                    [style.--one]="side.melds.length"
+                    [style.--two]="half(side.melds.length)"
+                  >
+                    @for (meld of side.melds; track meld.rank) {
+                      <li
+                        [attr.data-spot]="'meld-' + side.index + '-' + meld.rank"
+                        [style.visibility]="
+                          arriving().has(side.index + '-' + meld.rank) ? 'hidden' : null
+                        "
+                      >
+                        @if (side.mine) {
+                          <button
+                            type="button"
+                            class="meld"
+                            [class.meld--staged]="meld.staged"
+                            [class.meld--target]="meld.target"
+                            [class.meld--chosen]="meld.chosen"
+                            [disabled]="!meld.target"
+                            (click)="addTo(meld.rank)"
+                          >
+                            <span class="sr-only">{{ meld.label }}</span>
+                            <dg-canasta-meld [cards]="meld.cards" [kind]="meld.kind" />
+                          </button>
+                        } @else {
+                          <span class="meld">
+                            <span class="sr-only">{{ meld.label }}</span>
+                            <dg-canasta-meld
+                              [cards]="meld.cards"
+                              [kind]="meld.kind"
+                              [flipped]="true"
+                            />
+                          </span>
+                        }
+                      </li>
+                    } @empty {
+                      <li class="melds__empty">
+                        {{
+                          i18n.t(side.mine ? 'game.canasta.noMelds.you' : 'game.canasta.noMelds', {
+                            minimum: side.minimum,
+                          })
+                        }}
+                      </li>
+                    }
+                  </ul>
+                </div>
               </section>
             }
 
@@ -277,93 +299,107 @@ const AFTER_FLIGHT_MS: Readonly<Record<string, number>> = {
               </div>
             </div>
           </div>
-          <p class="message" aria-live="polite">{{ message() }}</p>
+          <div class="foot">
+            <p class="message" aria-live="polite">{{ message() }}</p>
 
-          <div class="actions">
-            @if (myTurn()) {
-              @switch (state.phase) {
-                @case ('answer') {
-                  <button type="button" class="button" (click)="answer(true)">
-                    {{ i18n.t('game.canasta.yes') }}
-                  </button>
-                  <button type="button" class="button button--secondary" (click)="answer(false)">
-                    {{ i18n.t('game.canasta.no') }}
-                  </button>
-                }
-                @case ('draw') {
-                  <button type="button" class="button" (click)="send({ type: 'draw' })">
-                    {{ i18n.t('game.canasta.draw') }}
-                  </button>
-                  @if (take(); as take) {
-                    <button
-                      type="button"
-                      class="button button--secondary"
-                      [disabled]="!take.allowed"
-                      (click)="takePile()"
-                    >
-                      {{ i18n.t('game.canasta.take', { count: state.pile.reachable }) }}
+            <div class="actions">
+              @if (myTurn()) {
+                @switch (state.phase) {
+                  @case ('answer') {
+                    <button type="button" class="button" (click)="answer(true)">
+                      {{ i18n.t('game.canasta.yes') }}
                     </button>
+                    <button type="button" class="button button--secondary" (click)="answer(false)">
+                      {{ i18n.t('game.canasta.no') }}
+                    </button>
+                  }
+                  @case ('draw') {
+                    <button type="button" class="button" (click)="send({ type: 'draw' })">
+                      {{ i18n.t('game.canasta.draw') }}
+                    </button>
+                    @if (take(); as take) {
+                      @if (take.choices.length > 1) {
+                        <label class="target">
+                          {{ i18n.t('game.canasta.wildTo', { card: take.label }) }}
+                          <select #target (change)="chooseTarget(target.value)">
+                            @for (choice of take.choices; track choice.rank) {
+                              <option [value]="choice.rank" [selected]="choice.rank === take.rank">
+                                {{ choice.label }}
+                              </option>
+                            }
+                          </select>
+                        </label>
+                      }
+                      <button
+                        type="button"
+                        class="button button--secondary"
+                        [disabled]="!take.allowed"
+                        (click)="takePile()"
+                      >
+                        {{ i18n.t('game.canasta.take', { count: state.pile.reachable }) }}
+                      </button>
+                    }
+                  }
+                  @case ('play') {
+                    @if (redThree(); as red) {
+                      <button
+                        type="button"
+                        class="button button--red"
+                        (click)="send({ type: 'playRedThree', card: red })"
+                      >
+                        {{ i18n.t('game.canasta.playRed') }}
+                      </button>
+                    }
+                    @if (state.redPlayed) {
+                      <button
+                        type="button"
+                        class="button button--secondary"
+                        (click)="send({ type: 'endTurn' })"
+                      >
+                        {{ i18n.t('game.canasta.endTurn') }}
+                      </button>
+                    } @else {
+                      <button
+                        type="button"
+                        class="button button--secondary"
+                        [disabled]="discardCard() === null"
+                        (click)="discard()"
+                      >
+                        {{
+                          i18n.t(
+                            state.hand.length === 1 ? 'game.canasta.goOut' : 'game.canasta.discard'
+                          )
+                        }}
+                      </button>
+                    }
+                    @if (state.canAsk) {
+                      <button
+                        type="button"
+                        class="button button--secondary"
+                        (click)="send({ type: 'askOut' })"
+                      >
+                        {{ i18n.t('game.canasta.ask') }}
+                      </button>
+                    }
                   }
                 }
-                @case ('play') {
-                  @if (redThree(); as red) {
-                    <button
-                      type="button"
-                      class="button button--red"
-                      (click)="send({ type: 'playRedThree', card: red })"
-                    >
-                      {{ i18n.t('game.canasta.playRed') }}
-                    </button>
-                  }
-                  @if (state.redPlayed) {
-                    <button
-                      type="button"
-                      class="button button--secondary"
-                      (click)="send({ type: 'endTurn' })"
-                    >
-                      {{ i18n.t('game.canasta.endTurn') }}
-                    </button>
-                  } @else {
-                    <button
-                      type="button"
-                      class="button button--secondary"
-                      [disabled]="discardCard() === null"
-                      (click)="discard()"
-                    >
-                      {{
-                        i18n.t(
-                          state.hand.length === 1 ? 'game.canasta.goOut' : 'game.canasta.discard'
-                        )
-                      }}
-                    </button>
-                  }
-                  @if (state.canAsk) {
-                    <button
-                      type="button"
-                      class="button button--secondary"
-                      (click)="send({ type: 'askOut' })"
-                    >
-                      {{ i18n.t('game.canasta.ask') }}
-                    </button>
-                  }
+                @if (canChoose()) {
+                  <button
+                    type="button"
+                    class="button"
+                    [disabled]="chosenGroups().length === 0"
+                    (click)="meld()"
+                  >
+                    {{ i18n.t(completes() ? 'game.canasta.meld' : 'game.canasta.stage') }}
+                  </button>
+                }
+                @if (staged().length) {
+                  <button type="button" class="button button--secondary" (click)="staged.set([])">
+                    {{ i18n.t('game.canasta.unstage') }}
+                  </button>
                 }
               }
-              @if (canChoose()) {
-                <button
-                  type="button"
-                  class="button"
-                  [disabled]="chosenGroups().length === 0"
-                  (click)="meld()"
-                >
-                  {{ i18n.t(completes() ? 'game.canasta.meld' : 'game.canasta.stage') }}
-                </button>
-              }
-              @if (staged().length) {
-                <button type="button" class="button button--secondary" (click)="staged.set([])">
-                  {{ i18n.t('game.canasta.unstage') }}
-                </button>
-              }
-            }
+            </div>
           </div>
 
           <div
@@ -502,6 +538,12 @@ export class Canasta {
   });
 
   private readonly stagedCards = computed(() => this.staged().flatMap((group) => group.cards));
+  protected readonly stagedPoints = computed(() => valueOf(this.stagedCards()));
+  /** De rang waar je een joker of twee van de stapel bij wilt leggen. */
+  private readonly targetRank = linkedSignal<string, string | null>({
+    source: this.position,
+    computation: () => null,
+  });
   private readonly handLeft = computed(() => without(this.table().hand, this.stagedCards()));
   protected readonly redThree = computed(() =>
     this.shuffled() ? null : (this.state()?.hand.find(isRedThree) ?? null),
@@ -519,25 +561,42 @@ export class Canasta {
   /** Wat er gebeurt als je de stapel pakt; null als dat niet kan. */
   protected readonly take = computed(() => {
     const state = this.state();
-    const cards = state?.takeOptions[0];
     const top = state?.pile.top;
-    if (!state || state.phase !== 'draw' || !cards || !top) {
+    if (!state || state.phase !== 'draw' || !top) {
       return null;
     }
+    const wild = isWild(top);
+    const options: readonly MeldGroup[] = wild
+      ? (state.wildOptions ?? [])
+      : state.takeOptions.slice(0, 1).map((cards) => ({ rank: top[1], cards }));
+    const option = options.find(({ rank }) => rank === this.targetRank()) ?? options[0];
+    if (!option) {
+      return null;
+    }
+    const { rank, cards } = option;
     const points = valueOf([top, ...cards, ...this.stagedCards()]);
     const base = [top, ...cards];
     // De rest van de stapel; bij een stapel van een kaart nog een van de stok, als die er is.
     const drawn = state.pile.reachable - 1 || Math.min(1, state.stock + state.pile.blocked);
     const left = state.hand.length - cards.length - this.stagedCards().length + drawn;
-    const melds = mergeGroups(this.side()?.melds ?? [], [
-      { rank: top[1], cards: base },
-      ...this.staged(),
-    ]);
+    const melds = mergeGroups(this.side()?.melds ?? [], [{ rank, cards: base }, ...this.staged()]);
     const enoughPoints = this.opened() || points >= (this.side()?.minimum ?? 0);
     const enoughCards = left >= 2 || (left === 1 && this.mayGoOut(melds));
     return {
       cards,
-      rank: top[1],
+      rank,
+      wild,
+      label: cardLabel(this.i18n, top),
+      choices: options.map((choice) => ({
+        rank: choice.rank,
+        label: this.i18n.t(
+          choice.cards.length ? 'game.canasta.wildTo.new' : 'game.canasta.wildTo.meld',
+          {
+            name: this.rankName(choice.rank, choice.cards),
+            count: this.side()?.melds.find((meld) => meld.rank === choice.rank)?.cards.length ?? 0,
+          },
+        ),
+      })),
       base,
       points,
       enoughPoints,
@@ -615,21 +674,11 @@ export class Canasta {
     return state.hand.length > 1 || this.mayGoOut(this.side()?.melds ?? []) ? card : null;
   });
 
-  /** De andere spelers in speelvolgorde: links van je begint, met vier zit je partner tegenover je. */
-  protected readonly opponents = computed(() => {
-    const table = this.table();
-    const me = table.players.findIndex((player) => player.seat === this.mySeatNo());
-    const count = table.players.length;
-    return Array.from({ length: Math.max(count - 1, 0) }, (_, index) => {
-      const player = table.players[(me + 1 + index) % count];
-      return {
-        ...player,
-        name: this.nameOf(player.seat),
-        turn: player.seat === table.seat,
-        partner: player.side === this.mySide(),
-        place: count === 2 ? 'top' : index === 0 ? 'left' : index === count - 2 ? 'right' : 'top',
-      };
-    });
+  /** De partij van de speler na jou; die ligt links als er drie zijn. */
+  private readonly nextSide = computed(() => {
+    const { players } = this.table();
+    const me = players.findIndex((player) => player.seat === this.mySeatNo());
+    return players[(me + 1) % players.length]?.side;
   });
 
   protected readonly sides = computed(() => {
@@ -658,6 +707,7 @@ export class Canasta {
               rank,
               cards,
               kind: kind ?? ('open' as const),
+              chosen: mine && take?.wild === true && take.rank === rank,
               staged: staged.some((group) => group.rank === rank),
               target:
                 mine &&
@@ -682,19 +732,35 @@ export class Canasta {
             mine,
             // Bij drie spelers ligt elke tegenstander aan zijn eigen kant.
             place: mine
-              ? 'mine'
-              : table.sides.length === 3 && this.opponents()[0]?.side === index
-                ? 'left'
-                : 'right',
-            players,
+              ? ('mine' as const)
+              : table.sides.length === 3 && this.nextSide() !== index
+                ? ('right' as const)
+                : ('left' as const),
+            // Je eigen hand ligt al open onderaan.
+            others: players.filter((player) => player.seat !== this.mySeatNo()),
+            turn: players.some((player) => player.turn),
+            title: this.i18n.t(
+              !mine
+                ? 'game.canasta.field'
+                : players.length > 1
+                  ? 'game.canasta.field.us'
+                  : 'game.canasta.field.you',
+            ),
             melds,
+            // Zoveel kaarten steken er in de langste kolom onder een andere uit; een canasta is een stapeltje.
+            steps: Math.max(
+              2,
+              ...melds.map((meld) => (meld.kind === 'open' ? meld.cards.length - 1 : 0)),
+            ),
+            opened: side.melds.length > 0,
+            minimum: side.minimum,
             total: side.total,
             redPoints: side.redPoints,
             label: players.map((player) => player.name).join(' + '),
           };
         })
-        // Jouw kant eerst.
-        .sort((a, b) => Number(b.mine) - Number(a.mine))
+        // Van links naar rechts, en jouw kant als laatste (onderaan).
+        .sort((a, b) => PLACES.indexOf(a.place) - PLACES.indexOf(b.place))
     );
   });
 
@@ -713,15 +779,10 @@ export class Canasta {
 
   protected readonly metaText = computed(() => {
     const state = this.state();
-    const side = this.side();
     if (!state) {
       return '';
     }
     const parts = [this.i18n.t('game.canasta.meta', { target: state.settings.target })];
-    if (side && !this.opened() && state.phase !== 'over') {
-      const points = this.take()?.points ?? valueOf(this.stagedCards());
-      parts.push(this.i18n.t('game.canasta.minimum', { points, minimum: side.minimum }));
-    }
     if (state.pile.frozen && this.opened()) {
       parts.push(this.i18n.t('game.canasta.frozen'));
     }
@@ -762,10 +823,13 @@ export class Canasta {
           : !take
             ? 'game.canasta.turn.draw'
             : take.allowed
-              ? 'game.canasta.turn.take'
+              ? take.wild
+                ? 'game.canasta.turn.takeWild'
+                : 'game.canasta.turn.take'
               : take.enoughPoints
                 ? 'game.canasta.refused.keepTwo'
                 : 'game.canasta.turn.takeMore',
+        { card: take?.label ?? '' },
       );
     }
     if (state.answer !== null) {
@@ -794,6 +858,18 @@ export class Canasta {
     });
   }
 
+  /** Een andere combinatie gebruikt andere kaarten uit je hand, dus wat klaarlag gaat terug. */
+  protected chooseTarget(rank: string): void {
+    this.targetRank.set(rank);
+    this.selection.set(new Set());
+    this.staged.set([]);
+  }
+
+  /** Zoveel combinaties liggen er naast elkaar bij twee rijen. */
+  protected half(count: number): number {
+    return Math.ceil(count / 2);
+  }
+
   /** Legt de gekozen kaarten neer, of klaar als ze samen nog niet genoeg zijn. */
   protected async meld(): Promise<void> {
     await this.lay(this.chosenGroups());
@@ -820,7 +896,12 @@ export class Canasta {
   protected async takePile(): Promise<void> {
     const take = this.take();
     if (take?.allowed) {
-      await this.send({ type: 'takePile', cards: take.cards, groups: this.staged() });
+      await this.send({
+        type: 'takePile',
+        ...(take.wild ? { rank: take.rank } : {}),
+        cards: take.cards,
+        groups: this.staged(),
+      });
     }
   }
 

@@ -277,6 +277,73 @@ final class CanastaTest extends GameContractTestCase
         }
     }
 
+    public function testADiscardedWildCardGivesThePileIfYouUseItAtOnce(): void
+    {
+        $state = $this->state([
+            'phase' => 'draw',
+            'pile' => ['S9', 'S3', 'S7', 'C8', 'XX'],
+            'hands' => [['S6', 'SA', 'HA', 'HJ'], ['S9']],
+            'melds' => [['4' => ['S4', 'H4', 'D4'], 'Q' => ['SQ', 'HQ', 'DQ', 'CQ'], 'K' => ['SK', 'HK', 'XX', 'S2', 'H2']], []],
+        ]);
+        // Bij de heren liggen al drie wilde kaarten; van de zes is er maar een.
+        $options = Canasta::wildOptions($state);
+        $this->assertSame([['rank' => 'Q', 'cards' => []], ['rank' => '4', 'cards' => []], ['rank' => 'A', 'cards' => ['SA', 'HA']]], $options);
+        $view = (new Canasta('1v1'))->view($state, 0);
+        $this->assertSame([$options, [], false], [$view['wildOptions'], $view['takeOptions'], $view['pile']['frozen']]);
+        $this->assertSame([], (new Canasta('1v1'))->view($state, 1)['wildOptions'], 'De opties verraden je hand niet.');
+
+        $step = $this->step($state, ['type' => 'takePile', 'rank' => '4', 'cards' => []]);
+        $this->assertSame(['tookPile', 'melded'], $this->types($step));
+        $this->assertSame(['S4', 'H4', 'D4', 'XX'], $step->state['melds'][0]['4']);
+        $this->assertSame(['S6', 'S7', 'C8', 'HJ', 'HA', 'SA'], $step->state['hands'][0]);
+        $this->assertSame(['S9', 'S3'], $step->state['pile'], 'Een drie houdt de rest nog steeds vast.');
+        $this->assertSame('play', $step->state['phase']);
+
+        $new = $this->step($state, ['type' => 'takePile', 'rank' => 'A', 'cards' => ['HA', 'SA']]);
+        $this->assertSame(['XX', 'HA', 'SA'], $new->state['melds'][0]['A']);
+
+        foreach ([['cards' => []], ['rank' => 'K', 'cards' => []], ['rank' => '6', 'cards' => ['S6']], ['rank' => 'A', 'cards' => []], ['rank' => ['Q'], 'cards' => []]] as $move) {
+            $this->assertRefused($state, ['type' => 'takePile', ...$move], 'stapel nu niet pakken');
+        }
+        $this->assertSame([], Canasta::wildOptions([...$state, 'shuffled' => true]));
+    }
+
+    public function testADiscardedWildCardCountsForTheMinimumAndGivesAStockCardWhenAlone(): void
+    {
+        $state = $this->state(['phase' => 'draw', 'pile' => ['H3', 'S2'], 'stock' => ['DT'], 'hands' => [['S6', 'S9', 'H9', 'SA', 'HA', 'DA'], ['S9']]]);
+        // 20 + 40 is genoeg; met de negens is het 40 en moet er iets bij.
+        $step = $this->step($state, ['type' => 'takePile', 'rank' => 'A', 'cards' => ['SA', 'HA']]);
+        $this->assertSame(['tookPile', 'melded', 'drew'], $this->types($step));
+        $this->assertContains('DT', $step->state['hands'][0]);
+        $nines = ['type' => 'takePile', 'rank' => '9', 'cards' => ['S9', 'H9']];
+        $this->assertRefused($state, $nines, 'minstens 60 punten');
+        $both = $this->step($state, [...$nines, 'groups' => [$this->group('A', 'SA', 'HA', 'DA')]]);
+        $this->assertSame(['S2', 'H9', 'S9'], $both->state['melds'][0]['9']);
+        // Een joker en een kaart is geen combinatie.
+        $this->assertSame([], Canasta::wildOptions([...$state, 'hands' => [['S6', 'S9', 'S3', 'C3', 'XX', 'D2'], ['S9']]]));
+    }
+
+    public function testBotsUseADiscardedWildCard(): void
+    {
+        foreach (['1v1' => 10, '2v2' => 7] as $variant => $level) {
+            $hands = array_fill(0, $variant === '1v1' ? 2 : 4, ['S9', 'S8', 'H7', 'H6']);
+            $state = $this->state([
+                'phase' => 'draw', 'pile' => ['S7', 'C8', 'DJ', 'CT', 'XX'],
+                'hands' => $hands, 'melds' => [['Q' => ['SQ', 'HQ', 'DQ', 'CQ']], []],
+            ], $variant);
+            $taken = 0;
+            for ($i = 0; $i < 20; $i++) {
+                $move = (new Canasta($variant))->botMove($state, 0, $level, $this->rng($i));
+                if ($move['type'] === 'takePile') {
+                    $taken++;
+                    $this->assertSame('Q', $move['rank']);
+                    $this->step($state, $move);
+                }
+            }
+            $this->assertGreaterThan(10, $taken);
+        }
+    }
+
     public function testABlackThreeLocksEverythingUnderneathJustLikeARedOne(): void
     {
         foreach (['S3', 'C3', 'H3', 'D3'] as $three) {

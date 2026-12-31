@@ -110,4 +110,9 @@ export const WIDE_GAMES: ReadonlySet<string> = new Set([
 export const LOBBY_CHAT_GAMES: ReadonlySet<string> = new Set(['wolvenuur']);
 
 /** Brede games die ook op een heel breed scherm alle ruimte willen, zonder maximum. */
-export const FULL_WIDTH_GAMES: ReadonlySet<string> = new Set(['commander']);
+export const FULL_WIDTH_GAMES: ReadonlySet<string> = new Set([
+  'canasta-1v1',
+  'canasta-2v2',
+  'canasta-1v1v1',
+  'commander',
+]);

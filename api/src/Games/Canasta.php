@@ -317,8 +317,52 @@ final class Canasta implements EventedGame
     }
 
     /**
+     * Waar de speler aan de beurt een joker of twee bovenop de stapel meteen kwijt kan, beste keuze eerst:
+     * bij een combinatie die er al ligt (geen kaarten uit de hand), of met twee echte kaarten van een rang.
+     * Een paar jokers of tweeën in de hand is niet nodig, en de stapel is er niet door bevroren.
+     *
      * @param array<string, mixed> $state
-     * @param array<string, mixed> $move
+     * @return list<array{rank: string, cards: list<string>}>
+     */
+    public static function wildOptions(array $state): array
+    {
+        $reach = self::reachable($state);
+        if ($reach === [] || self::isShuffled($state) || !CanastaRules::isWild($reach[count($reach) - 1])) {
+            return [];
+        }
+        // Eerst de combinatie die het dichtst bij een canasta is; een canasta die al af is als laatste.
+        $melds = array_filter(
+            $state['melds'][$state['side'][$state['turn']]],
+            static fn (array $cards, int|string $rank): bool => (string) $rank !== CanastaRules::BLACK_THREE
+                && count(array_filter($cards, CanastaRules::isWild(...))) < CanastaRules::MAX_WILD,
+            ARRAY_FILTER_USE_BOTH
+        );
+        $progress = static fn (array $cards): int => count($cards) < CanastaRules::CANASTA ? count($cards) : 0;
+        uasort($melds, static fn (array $a, array $b): int => $progress($b) <=> $progress($a));
+
+        $pairs = [];
+        foreach ($state['hands'][$state['turn']] as $card) {
+            if (!CanastaRules::isWild($card) && $card[1] !== '3' && !isset($state['melds'][$state['side'][$state['turn']]][$card[1]])) {
+                $pairs[$card[1]][] = $card;
+            }
+        }
+        $pairs = array_filter($pairs, static fn (array $cards): bool => count($cards) >= 2);
+        uasort($pairs, static fn (array $a, array $b): int => CanastaRules::value($b[0]) <=> CanastaRules::value($a[0]));
+
+        $options = [];
+        foreach (array_keys($melds) as $rank) {
+            $options[] = ['rank' => (string) $rank, 'cards' => []];
+        }
+        foreach ($pairs as $rank => $cards) {
+            $options[] = ['rank' => (string) $rank, 'cards' => array_slice($cards, 0, 2)];
+        }
+
+        return $options;
+    }
+
+    /**
+     * @param array<string, mixed> $state
+     * @param array<string, mixed> $move `rank` is alleen nodig bij een joker of twee: daar gaat hij heen
      * @param list<array<string, mixed>> $events
      * @return array<string, mixed>
      */
@@ -329,8 +373,14 @@ final class Canasta implements EventedGame
         $reach = self::reachable($state);
         $cards = $this->cardList($move['cards'] ?? null);
         sort($cards);
+        $top = $reach === [] ? null : $reach[count($reach) - 1];
+        $wild = $top !== null && CanastaRules::isWild($top);
+        $rank = $wild ? ($move['rank'] ?? null) : ($top[1] ?? null);
+        $options = $wild
+            ? array_column(array_filter(self::wildOptions($state), static fn (array $option): bool => $option['rank'] === $rank), 'cards')
+            : self::takeOptions($state);
         $allowed = false;
-        foreach (self::takeOptions($state) as $option) {
+        foreach ($options as $option) {
             // Welke kleur maakt niet uit.
             $allowed = $allowed || $this->shape($option) === $this->shape($cards);
         }
@@ -338,13 +388,12 @@ final class Canasta implements EventedGame
             throw new InvalidMove('Je kunt de stapel nu niet pakken met deze kaarten.');
         }
 
-        $top = $reach[count($reach) - 1];
-        $groups = [['rank' => $top[1], 'cards' => [$top, ...$cards]]];
+        $groups = [['rank' => $rank, 'cards' => [$top, ...$cards]]];
         foreach ($this->groupList($move['groups'] ?? []) as $group) {
             if ($group['rank'] === CanastaRules::BLACK_THREE) {
                 throw new InvalidMove('Zwarte drieën mag je alleen neerleggen als je daarna uitgaat.');
             }
-            if ($group['rank'] === $top[1]) {
+            if ($group['rank'] === $rank) {
                 $groups[0]['cards'] = [...$groups[0]['cards'], ...$group['cards']];
             } else {
                 $groups[] = $group;
@@ -729,7 +778,7 @@ final class Canasta implements EventedGame
                 'reachable' => count($reach),
                 'blocked' => $blocked,
                 'barrier' => $blocked === 0 ? null : $state['pile'][$blocked - 1],
-                'frozen' => $side !== null && !self::isShuffled($state) && $reach !== [] && self::isFrozen($state, $side),
+                'frozen' => $side !== null && !self::isShuffled($state) && $reach !== [] && !CanastaRules::isWild($reach[count($reach) - 1]) && self::isFrozen($state, $side),
             ],
             'players' => array_map(static fn (int $seat, int $side, array $hand): array => [
                 'seat' => $seat,
@@ -745,6 +794,7 @@ final class Canasta implements EventedGame
             ], $state['totals'], $state['melds'], $state['redThrees'], $state['redPoints']),
             'hand' => $me === false ? [] : $state['hands'][$me],
             'takeOptions' => $mine && $state['phase'] === 'draw' ? self::takeOptions($state) : [],
+            'wildOptions' => $mine && $state['phase'] === 'draw' ? self::wildOptions($state) : [],
             'redPlayed' => $mine && $state['redPlayed'] > 0,
             'canAsk' => $mine && $this->canAsk($state),
             'answer' => $mine ? $state['answer'] : null,
