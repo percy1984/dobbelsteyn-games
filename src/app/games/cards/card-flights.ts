@@ -10,7 +10,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { prefersReducedMotion } from '../shared/reduced-motion';
+import { CardPreferences } from './card-preferences';
 import { PlayingCard } from './playing-card';
 
 /** Zo lang is een kaart onderweg. */
@@ -110,6 +110,7 @@ interface Flying {
 export class CardFlights {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
+  private readonly prefs = inject(CardPreferences);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly face = contentChild(TemplateRef);
   protected readonly flying = signal<readonly Flying[]>([]);
@@ -120,7 +121,7 @@ export class CardFlights {
     return (
       !this.destroyRef.destroyed &&
       typeof this.host.animate === 'function' &&
-      !prefersReducedMotion() &&
+      this.prefs.moves() &&
       document.visibilityState !== 'hidden'
     );
   }

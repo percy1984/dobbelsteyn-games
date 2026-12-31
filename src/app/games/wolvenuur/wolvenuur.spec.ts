@@ -31,6 +31,7 @@ function view(overrides: Partial<WolvenuurView> = {}): WolvenuurView {
     voted: [],
     myVote: null,
     last: null,
+    rounds: [],
     winner: null,
     remaining: null,
     paused: false,
@@ -140,6 +141,29 @@ describe('Wolvenuur', () => {
     expect(choices).toEqual(['Anna', 'Cleo', 'Daan', 'Blanco']);
     button('Blanco')!.click();
     expect(submit).toHaveBeenCalledWith({ type: 'vote', target: -1 });
+  });
+
+  it('laat bij het stemmen alle vorige stemrondes zien, per speler en de nieuwste eerst', async () => {
+    const players = view().players.map((p) =>
+      p.seat === 2 ? { ...p, alive: false, role: 'stargazer' as const } : p,
+    );
+    const rounds = [
+      { day: 1, seat: null, votes: [{ seat: 2, target: 3 }] },
+      { day: 2, seat: 3, votes: [{ seat: 2, target: null }] },
+    ];
+    const { el, fixture } = await render(view({ phase: 'vote', players, rounds }));
+    const text = (selector: string) =>
+      [...el.querySelectorAll(selector)].map((n) => n.textContent?.replace(/\s+/g, ' ').trim());
+    expect(text('dg-vote-history thead th')).toEqual(['Dag 2 Cleo eruit', 'Dag 1 Niemand eruit']);
+    expect(text('dg-vote-history tbody tr:nth-child(3) > *')).toEqual([
+      'Bram Sterrenlezer',
+      'Blanco',
+      'Cleo',
+    ]);
+    expect(text('dg-vote-history tbody tr:nth-child(1) td')).toEqual(['–', '–']);
+    fixture.componentRef.setInput('view', view());
+    await fixture.whenStable();
+    expect(el.querySelector('dg-vote-history')).toBeNull();
   });
 
   it('laat een uitgeschakelde speler niet stemmen', async () => {

@@ -159,6 +159,7 @@ final class Wolvenuur implements SecretGame
             'suspicion' => [],
             'dead' => [],
             'last' => null,
+            'rounds' => [],
             'voice' => null,
             'cues' => [],
             'cueId' => 0,
@@ -498,6 +499,7 @@ final class Wolvenuur implements SecretGame
         $state['phase'] = 'verdict';
         $state['until'] = $nowMs + self::VERDICT_MS;
         $state['last'] = ['type' => 'vote', 'seat' => $out, 'votes' => $votes];
+        $state['rounds'][] = ['day' => $state['night'], 'seat' => $out, 'votes' => $votes];
         $state['votes'] = [];
         if ($out === null) {
             return $this->cue($state, $nowMs, 'verdict.none');
@@ -637,6 +639,8 @@ final class Wolvenuur implements SecretGame
             'voted' => $state['phase'] === 'vote' ? array_keys($state['votes']) : [],
             'myVote' => $state['phase'] === 'vote' ? ($state['votes'][$seatNo] ?? null) : null,
             'last' => $secret ? null : $state['last'],
+            // Alle uitgetelde stemmingen, voor iedereen gelijk. Een spel van voor dit veld kent het nog niet.
+            'rounds' => $state['rounds'] ?? [],
             'winner' => $state['winner'],
             'remaining' => $timed ? ($state['paused'] ?? max(0, $state['until'] - $nowMs)) : null,
             'paused' => $state['paused'] !== null,

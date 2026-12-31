@@ -15,6 +15,7 @@ import { logEvents } from '../../core/games/game-log';
 import { I18n } from '../../core/i18n/i18n';
 import { TranslationKey } from '../../core/i18n/nl';
 import { GameEvent, GameResult, SeatView } from '../../core/lobby/lobby.models';
+import { CardPreferences } from '../cards/card-preferences';
 import { CardPreferencesPanel } from '../cards/card-preferences-panel';
 import { PlayingCard } from '../cards/playing-card';
 import { FlightVariant, fly, nextVariant } from './card-flight';
@@ -251,6 +252,7 @@ interface SwapMark {
 })
 export class ThirtyOne {
   protected readonly i18n = inject(I18n);
+  private readonly cardPrefs = inject(CardPreferences);
 
   // De inputs van het spelcontract (zie `GameComponentInputs`).
   readonly view = input<unknown>();
@@ -800,7 +802,11 @@ export class ThirtyOne {
         const dx = to.left + to.width / 2 - (from.left + from.width / 2);
         const dy = to.top + to.height / 2 - (from.top + from.height / 2);
         const duration = short ? 350 : 1000;
-        return [fly(a, variant, dx, dy, duration), fly(b, variant, -dx, -dy, duration)];
+        const moves = this.cardPrefs.moves();
+        return [
+          fly(a, variant, dx, dy, duration, moves),
+          fly(b, variant, -dx, -dy, duration, moves),
+        ];
       }),
     );
   }

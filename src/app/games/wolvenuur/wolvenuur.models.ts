@@ -40,6 +40,12 @@ export interface WolvenuurView {
     readonly seat: number | null;
     readonly votes: readonly { readonly seat: number; readonly target: number | null }[];
   } | null;
+  /** De vorige stemrondes, oudste eerst; `seat` is wie eruit ging. */
+  readonly rounds: readonly {
+    readonly day: number;
+    readonly seat: number | null;
+    readonly votes: readonly { readonly seat: number; readonly target: number | null }[];
+  }[];
   readonly winner: 'village' | 'wolves' | 'wisp' | null;
   readonly remaining: number | null;
   readonly paused: boolean;

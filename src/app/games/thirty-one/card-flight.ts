@@ -73,19 +73,19 @@ export function fly(
   dx: number,
   dy: number,
   duration = 1000,
+  moves = !prefersReducedMotion(),
 ): Promise<void> {
   if (typeof element.animate !== 'function') {
     return Promise.resolve();
   }
-  const reduced = prefersReducedMotion();
   // Tijdens de vlucht boven de andere kaarten.
   const previous = { position: element.style.position, zIndex: element.style.zIndex };
   element.style.position = 'relative';
   element.style.zIndex = '10';
 
   const animation = element.animate(
-    reduced ? [{ opacity: 1 }, { opacity: 0.4 }, { opacity: 1 }] : flightKeyframes(variant, dx, dy),
-    { duration: reduced ? 200 : duration, easing: 'ease-in-out' },
+    !moves ? [{ opacity: 1 }, { opacity: 0.4 }, { opacity: 1 }] : flightKeyframes(variant, dx, dy),
+    { duration: !moves ? 200 : duration, easing: 'ease-in-out' },
   );
   const restore = (): void => {
     element.style.position = previous.position;
