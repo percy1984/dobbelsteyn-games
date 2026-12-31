@@ -15,7 +15,7 @@ export interface GameInfo {
 export const GAMES: readonly GameInfo[] = [
   { slug: 'mancala', playable: true, image: 'images/games/mancala.svg' },
   { slug: 'nim', playable: true, image: 'images/games/nim.svg' },
-  { slug: 'tic-tac-toe', playable: true },
+  { slug: 'tic-tac-toe', playable: true, image: 'images/games/tic-tac-toe.svg' },
   { slug: 'super-tic-tac-toe', playable: true, image: 'images/games/super-tic-tac-toe.svg' },
   { slug: 'zesde-kaart', playable: true, image: 'images/games/zesde-kaart.svg' },
   { slug: '31-en', playable: true, image: 'images/games/31-en.webp' },
@@ -24,7 +24,7 @@ export const GAMES: readonly GameInfo[] = [
   { slug: 'canasta-1v1', playable: true, image: 'images/games/canasta-1v1.svg' },
   { slug: 'canasta-2v2', playable: true, image: 'images/games/canasta-2v2.svg' },
   { slug: 'canasta-1v1v1', playable: true, image: 'images/games/canasta-1v1v1.svg' },
-  { slug: 'drie-op-een-rij', playable: true },
+  { slug: 'drie-op-een-rij', playable: true, image: 'images/games/drie-op-een-rij.svg' },
   { slug: 'hofpost', playable: true, image: 'images/games/hofpost.svg' },
   { slug: 'stad-en-kroon', playable: true, image: 'images/games/stad-en-kroon.svg' },
   { slug: 'pandatuin', playable: true, image: 'images/games/pandatuin.svg' },
