@@ -91,6 +91,7 @@ describe('CardPreferencesPanel', () => {
       letters: 'dutch',
       colours: 'two',
       twoColourDeck: 'two',
+      movement: 'auto',
     });
   });
 

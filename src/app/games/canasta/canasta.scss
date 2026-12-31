@@ -61,6 +61,7 @@
 
 // De speelvelden: die van de anderen boven, het jouwe onder, met stok en stapel ernaast.
 .field {
+  position: relative;
   display: grid;
   flex: 1 1 0;
   grid-template: minmax(0, 1fr) minmax(0, 1.15fr) / repeat(2, minmax(0, 1fr)) auto;
@@ -71,6 +72,7 @@
 .side {
   --tint: var(--dg-danger);
 
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
@@ -95,10 +97,31 @@
     border-color: var(--dg-accent);
   }
 
+  &--acting {
+    box-shadow: 0 0 0 3px var(--dg-accent);
+  }
+
   &:focus-visible {
     outline: 3px solid var(--dg-focus);
     outline-offset: -3px;
   }
+}
+
+// Wat een ander nu doet, in het eigen veld. De combinaties daar liggen onderaan.
+.side__act {
+  position: absolute;
+  z-index: 2;
+  inset: 2.5rem 0.5rem auto;
+  inline-size: fit-content;
+  margin: 0 auto;
+  padding: 0.25rem 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--dg-text);
+  color: var(--dg-surface);
+  font-size: clamp(0.875rem, 2.4vh, 1.25rem);
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
 }
 
 // Het veld zelf; de kaarten meten zich hieraan af.
@@ -245,43 +268,6 @@
   }
 }
 
-.stack {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.25rem;
-}
-
-.stack__card {
-  position: relative;
-  display: grid;
-  flex: none;
-  width: clamp(2rem, min(11vw, 8vh), 6rem);
-  aspect-ratio: 5 / 7;
-  border: 1px dashed var(--dg-border);
-  border-radius: 0.25rem;
-
-  > * {
-    grid-area: 1 / 1;
-  }
-}
-
-// De rode drie ligt dwars: alles eronder zit vast.
-.stack__barrier {
-  transform: rotate(90deg);
-}
-
-.stack__barrier + .stack__top {
-  transform: translateY(0.375rem) scale(0.85);
-}
-
-.stack__count {
-  max-inline-size: clamp(3.25rem, 14vw, 7rem);
-  font-size: clamp(0.75rem, 1.8vh, 1rem);
-  line-height: 1.25;
-  text-align: center;
-}
-
 .message {
   min-height: 2.6em;
   margin: 0;
@@ -289,12 +275,61 @@
   text-align: center;
 }
 
+// Groot in beeld op het moment dat de stok draait.
+.turned {
+  position: absolute;
+  z-index: 3;
+  inset: 50% auto auto 50%;
+  display: grid;
+  gap: 0.25rem;
+  box-sizing: border-box;
+  inline-size: min(32rem, 92%);
+  padding: 1rem;
+  border: 3px solid #1b1b1b;
+  border-radius: 0.75rem;
+  background: #ffcf5a;
+  color: #1b1b1b;
+  text-align: center;
+  transform: translate(-50%, -50%);
+
+  strong {
+    font-size: 1.5rem;
+  }
+}
+
 .meta {
-  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.125rem 0.75rem;
   color: var(--dg-muted);
   font-size: 0.8125rem;
   line-height: 1.25;
   text-align: center;
+
+  p {
+    margin: 0;
+  }
+}
+
+.meta .meta__turned {
+  padding: 0.125rem 0.5rem;
+  border-radius: 0.375rem;
+  background: #ffcf5a;
+  color: #1b1b1b;
+  font-weight: 700;
+}
+
+.meta__move {
+  min-block-size: 1.75rem;
+  border: 2px solid var(--dg-border);
+  border-radius: 0.5rem;
+  background: var(--dg-surface);
+  color: var(--dg-text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 .actions {
@@ -400,11 +435,6 @@
     grid-row: 2;
     grid-column: 1 / -1;
     gap: 2rem;
-  }
-
-  .stack {
-    flex-direction: row;
-    gap: 0.75rem;
   }
 }
 

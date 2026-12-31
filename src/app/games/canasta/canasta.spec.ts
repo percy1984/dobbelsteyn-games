@@ -404,12 +404,14 @@ describe('Canasta', () => {
     expect(message()).toBe('Anna pakt 2 kaarten.');
     // De nieuwe hand is nog niet te zien; de oude blijft tot er gedeeld is.
     expect(labels()).toEqual(['schoppen 5', 'schoppen 6']);
-    await advance(600);
+    expect(el.querySelector('.side--acting .side__act')?.textContent).toBe('Anna pakt 2 kaarten.');
+    expect(el.querySelector('.stack__card--active')?.getAttribute('data-spot')).toBe('stock');
+    await advance(1500);
     expect(message()).toBe('Anna legt neer: 3 × heer.');
     expect(el.querySelector('.side:not(.side--mine) .meld')?.textContent).toContain('heer');
-    await advance(1100);
+    await advance(2200);
     expect(message()).toBe('Anna gooit weg: schoppen 7.');
-    await advance(900);
+    await advance(1700);
     expect(message()).toBe('Anna is uit.');
     expect(el.querySelector('dg-canasta-summary')?.textContent).toContain('830');
     await advance(60000);
@@ -417,8 +419,9 @@ describe('Canasta', () => {
     await advance(0);
     fixture.detectChanges();
     expect(message()).toBe('Anna begint.');
-    await advance(700);
+    await advance(1200);
     expect(labels()).toEqual(['schoppen heer', 'harten heer']);
+    expect(el.querySelector('.side__act, .stack__card--active')).toBeNull();
   });
 
   it('zet bij een zwarte drie alles eronder vast, behalve na het schudden', async () => {
@@ -432,7 +435,7 @@ describe('Canasta', () => {
     normal.play(view({ phase: 'draw', turnSeat: 1, pile }), ...events);
     expect(counts(normal.el)).toBe('stapel: 0, 3 vast');
     expect(normal.el.querySelector('.stack__barrier')).not.toBeNull();
-    await normal.advance(900);
+    await normal.advance(1700);
     expect(counts(normal.el)).toBe('stapel: 1, 3 vast');
 
     vi.useRealTimers();
@@ -545,8 +548,40 @@ describe('Canasta', () => {
 
   it('laat na het schudden alleen van de stok pakken', async () => {
     const { button, message } = await render(view({ shuffled: true, phase: 'draw' }));
-    expect(message()).toBe('Jouw beurt. Pak 2 kaarten van de stok.');
+    expect(message()).toBe('Jouw beurt. Pak 2 kaarten van de stok; de stapel is dicht.');
     expect(button('Pak de stapel')).toBeUndefined();
+  });
+
+  it('laat zien dat de stok gedraaid is, vanaf het moment dat het gebeurt', async () => {
+    const before = view({ phase: 'draw', turnSeat: 1, stock: 0 });
+    const { el, play, advance } = await render(before, [1]);
+    const notes = () => [...el.querySelectorAll('.stack__note')].map((n) => n.textContent?.trim());
+    expect(notes()).toEqual([]);
+    expect(el.querySelector('.meta__turned')).toBeNull();
+    const pile = { top: null, reachable: 0, blocked: 0, barrier: null, frozen: false };
+    play(
+      view({ turnSeat: 1, stock: 38, pile, shuffled: true }),
+      { type: 'reshuffled', count: 40 },
+      { type: 'drew', seat: 1, count: 2 },
+    );
+    expect(el.querySelector('.turned')?.textContent).toContain('rode 3');
+    await advance(4500);
+    expect(el.querySelector('.turned')).toBeNull();
+    await advance(1500);
+    expect(notes()).toEqual(['gedraaid', 'dicht']);
+    expect(el.querySelector('.meta__turned')?.textContent).toContain('stapel dicht');
+  });
+
+  it('biedt aan de kaarten te laten bewegen als het apparaat dat uit heeft staan', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    try {
+      const { button, press } = await render(view());
+      await press('Kaarten bewegen niet');
+      expect(TestBed.inject(CardPreferences).moves()).toBe(true);
+      expect(button('Kaarten bewegen niet')).toBeUndefined();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('houdt alle meldingen bij in het log, ook van voor je binnenkwam', async () => {
@@ -569,7 +604,7 @@ describe('Canasta', () => {
         time: 7000,
       },
     );
-    await advance(5000);
+    await advance(8000);
     vi.useRealTimers();
     expect(log.entries().map((entry) => entry.text)).toEqual([
       'Jij begint.',

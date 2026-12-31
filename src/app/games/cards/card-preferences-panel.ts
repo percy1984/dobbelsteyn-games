@@ -2,7 +2,7 @@ import { Component, computed, inject, input } from '@angular/core';
 import { I18n } from '../../core/i18n/i18n';
 import { TranslationKey } from '../../core/i18n/nl';
 import { CardBacks } from './card-backs';
-import { CardPreferences } from './card-preferences';
+import { CARD_MOVEMENTS, CardPreferences } from './card-preferences';
 import { CardSets } from './card-sets';
 import { CARD_COLOURS, LETTER_SET_IDS, LetterSetId } from './card.models';
 import { PlayingCard } from './playing-card';
@@ -85,6 +85,21 @@ import { PlayingCard } from './playing-card';
         </div>
       }
 
+      <div class="field">
+        <label for="card-movement">{{ i18n.t('cards.prefs.movement') }}</label>
+        <select
+          id="card-movement"
+          class="select"
+          (change)="prefs.movement.set($any($event.target).value)"
+        >
+          @for (choice of movements; track choice) {
+            <option [value]="choice" [selected]="choice === prefs.movement()">
+              {{ i18n.text('cards.movement.' + choice) }}
+            </option>
+          }
+        </select>
+      </div>
+
       <div class="preview" role="group" [attr.aria-label]="i18n.t('cards.prefs.preview')">
         @for (card of previewCards(); track $index) {
           <dg-card class="preview__card" [card]="card" />
@@ -103,6 +118,7 @@ export class CardPreferencesPanel {
   protected readonly backs = inject(CardBacks);
 
   protected readonly letterSets = LETTER_SET_IDS;
+  protected readonly movements = CARD_MOVEMENTS;
   protected readonly colourChoices = CARD_COLOURS;
   /** De achterkant en van elke kleur een kaart met een letter, zodat de keuze meteen zichtbaar is. */
   protected readonly previewCards = computed<readonly (string | null)[]>(() =>

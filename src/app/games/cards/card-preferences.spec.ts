@@ -101,6 +101,7 @@ describe('CardPreferences', () => {
       letters: 'german',
       colours: 'four',
       twoColourDeck: 'two',
+      movement: 'auto',
     });
     http.verify();
   });

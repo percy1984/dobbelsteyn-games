@@ -43,6 +43,10 @@ Een combinatie ligt als een kolom: jokers en tweeën bovenaan, de echte kaarten 
 
 Zolang je partij nog niets heeft liggen, staat in je speelveld hoeveel punten er nodig zijn, hoeveel er klaarligt en hoeveel er nog bij moet. Kun je de stapel pakken, dan telt die mee. Bij een tegenstander staat het aantal in het lege veld. Kan een joker of twee van de stapel naar meer combinaties, dan kies je naast de knop welke het wordt.
 
+Zetten van anderen worden rustig nagespeeld: de kaarten vliegen, de melding staat in het veld van die speler en de stok of stapel waar het om gaat licht op. Staat bewegen uit op het apparaat (`prefers-reduced-motion`), dan blijft elke zet langer staan en biedt een knop bovenaan aan het bewegen aan te zetten (ook bij de kaartvoorkeuren).
+
+Is de stok gedraaid, dan verschijnt dat groot in beeld. Tot het eind van de ronde staat er bovenaan een gele melding, heeft de stok een draaiteken en de stapel een slot.
+
 Het kaartdeck heeft hier standaard twee kleuren (rood en zwart); wie liever vier kleuren heeft, kiest dat bij de kaartvoorkeuren. Die keuze staat los van de andere kaartspellen.
 
 ## Teams

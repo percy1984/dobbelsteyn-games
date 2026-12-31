@@ -1,4 +1,5 @@
 import { DestroyRef, Service, computed, effect, inject, signal } from '@angular/core';
+import { prefersReducedMotion } from '../shared/reduced-motion';
 import { CardBacks } from './card-backs';
 import { CardSets } from './card-sets';
 import {
@@ -14,6 +15,10 @@ import {
   parseCard,
 } from './card.models';
 
+/** Kaarten zichtbaar laten bewegen: zoals het apparaat aangeeft, altijd of nooit. */
+export const CARD_MOVEMENTS = ['auto', 'on', 'off'] as const;
+export type CardMovement = (typeof CARD_MOVEMENTS)[number];
+
 const STORAGE_KEY = 'dg.cards';
 
 interface StoredPreferences {
@@ -23,6 +28,7 @@ interface StoredPreferences {
   readonly colours: CardColours;
   /** De keuze bij spellen met standaard twee kleuren (Canasta). */
   readonly twoColourDeck: CardColours;
+  readonly movement: CardMovement;
 }
 
 /**
@@ -45,6 +51,7 @@ export class CardPreferences {
   readonly letters = signal<LetterSetId>(this.stored.letters);
   private readonly standardColours = signal<CardColours>(this.stored.colours);
   private readonly twoColourDeckColours = signal<CardColours>(this.stored.twoColourDeck);
+  readonly movement = signal<CardMovement>(this.stored.movement);
   /** Hoeveel onderdelen in beeld bij een spel met standaard twee kleuren horen. */
   private readonly twoColourUsers = signal(0);
   /** Vier of twee kleuren, voor het spel dat nu in beeld is. */
@@ -71,6 +78,7 @@ export class CardPreferences {
         letters: this.letters(),
         colours: this.standardColours(),
         twoColourDeck: this.twoColourDeckColours(),
+        movement: this.movement(),
       };
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(value));
@@ -92,6 +100,12 @@ export class CardPreferences {
   /** Kiest vier of twee kleuren voor het spel dat nu in beeld is. */
   setColours(colours: CardColours): void {
     (this.twoColourUsers() > 0 ? this.twoColourDeckColours : this.standardColours).set(colours);
+  }
+
+  /** Mogen kaarten bewegen? Een eigen keuze gaat voor die van het apparaat. */
+  moves(): boolean {
+    const movement = this.movement();
+    return movement === 'auto' ? !prefersReducedMotion() : movement === 'on';
   }
 
   /** Leest de sets en achterkanten in (één keer, ook bij meerdere aanroepen). */
@@ -135,6 +149,7 @@ export class CardPreferences {
       letters: DEFAULT_LETTER_SET,
       colours: DEFAULT_CARD_COLOURS,
       twoColourDeck: 'two',
+      movement: 'auto',
     };
     try {
       const value = JSON.parse(
@@ -153,6 +168,9 @@ export class CardPreferences {
           ? (value.colours as CardColours)
           : DEFAULT_CARD_COLOURS,
         twoColourDeck: value.twoColourDeck === 'four' ? 'four' : 'two',
+        movement: CARD_MOVEMENTS.includes(value.movement as CardMovement)
+          ? (value.movement as CardMovement)
+          : 'auto',
       };
     } catch {
       return fallback;

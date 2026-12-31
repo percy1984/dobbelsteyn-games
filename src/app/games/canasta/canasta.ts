@@ -17,7 +17,7 @@ import { Modal } from '../../shared/modal/modal';
 import { cardLabel } from '../cards/card-label';
 import { CardBackFan } from '../cards/card-back-fan';
 import { CardFan, FanCard } from '../cards/card-fan';
-import { CardFlights, FLIGHT_MS, Flight, STAGGER_MS } from '../cards/card-flights';
+import { Box, CardFlights, FLIGHT_MS, Flight, STAGGER_MS } from '../cards/card-flights';
 import { CardPreferences } from '../cards/card-preferences';
 import { PlayingCard } from '../cards/playing-card';
 import { TablePlayback } from '../shared/table-playback';
@@ -35,6 +35,7 @@ import {
   wildCount,
   without,
 } from './canasta-rules';
+import { CanastaStack } from './canasta-stack';
 import { CanastaSummary, SideScore } from './canasta-summary';
 
 interface PlayerView {
@@ -110,28 +111,34 @@ type Refusal = 'wildOnly' | 'oneRank' | 'invalid' | 'keepOne' | 'keepTwo' | 'bla
 
 const PLACES = ['left', 'right', 'mine'];
 
+/** Zo lang is een zet te volgen als er geen kaart beweegt. */
 const EVENT_MS: Readonly<Record<string, number>> = {
-  dealt: 700,
-  reshuffled: 1200,
-  drew: 600,
-  tookPile: 1100,
-  melded: 1100,
-  redThree: 1300,
-  discarded: 900,
-  turnEnded: 500,
-  asked: 1200,
-  answered: 1400,
+  dealt: 1200,
+  reshuffled: 4500,
+  drew: 1500,
+  tookPile: 2000,
+  melded: 2200,
+  redThree: 2000,
+  discarded: 1700,
+  turnEnded: 800,
+  asked: 1800,
+  answered: 1800,
 };
 
 /** Is een kaart al zichtbaar gevlogen, dan is er minder tijd nodig om de zet te volgen. */
 const AFTER_FLIGHT_MS: Readonly<Record<string, number>> = {
-  reshuffled: 500,
-  drew: 150,
-  tookPile: 300,
-  melded: 600,
-  redThree: 700,
-  discarded: 250,
+  reshuffled: 2500,
+  drew: 450,
+  tookPile: 700,
+  melded: 1000,
+  redThree: 1000,
+  discarded: 650,
 };
+
+/** Je eigen zet ken je al; die hoeft minder lang te blijven staan. */
+const OWN_PACE = 0.4;
+/** Kaarten vliegen hier iets rustiger dan bij de andere spellen. */
+const SLOWER = 1.2;
 
 /**
  * De tafel van Canasta, voor alle drie de varianten: de speelvelden van de anderen boven, met
@@ -143,6 +150,7 @@ const AFTER_FLIGHT_MS: Readonly<Record<string, number>> = {
   imports: [
     CanastaMeld,
     CanastaNeed,
+    CanastaStack,
     CanastaSummary,
     CardBackFan,
     CardFan,
@@ -161,7 +169,19 @@ const AFTER_FLIGHT_MS: Readonly<Record<string, number>> = {
             <span aria-hidden="true">?</span>
             <span class="sr-only">{{ i18n.t('game.canasta.help') }}</span>
           </button>
-          <p class="meta">{{ metaText() }}</p>
+          <div class="meta">
+            @if (table().shuffled && !summary()) {
+              <p class="meta__turned">{{ i18n.t('game.canasta.shuffled') }}</p>
+            }
+            @if (metaText()) {
+              <p>{{ metaText() }}</p>
+            }
+            @if (!prefs.moves()) {
+              <button type="button" class="meta__move" (click)="prefs.movement.set('on')">
+                {{ i18n.t('game.canasta.moveOn') }}
+              </button>
+            }
+          </div>
         </div>
         @if (summary(); as summary) {
           <p class="message" aria-live="polite">{{ summaryText() }}</p>
@@ -179,6 +199,7 @@ const AFTER_FLIGHT_MS: Readonly<Record<string, number>> = {
                 class="side side--{{ side.place }}"
                 [class.side--mine]="side.mine"
                 [class.side--turn]="side.turn"
+                [class.side--acting]="side.index === actingSide()"
                 tabindex="0"
                 [attr.aria-label]="side.label"
               >
@@ -214,6 +235,9 @@ const AFTER_FLIGHT_MS: Readonly<Record<string, number>> = {
                     [minimum]="side.minimum"
                     [withPile]="take() !== null"
                   />
+                }
+                @if (!side.mine && side.index === actingSide()) {
+                  <p class="side__act" aria-hidden="true">{{ announcement() }}</p>
                 }
                 <div class="side__table">
                   <ul
@@ -276,28 +300,29 @@ const AFTER_FLIGHT_MS: Readonly<Record<string, number>> = {
               tabindex="-1"
               [attr.aria-label]="i18n.t('game.canasta.table')"
             >
-              <div class="stack">
-                <div class="stack__card" data-spot="stock">
-                  @if (table().stock > 0) {
-                    <dg-card />
-                  }
-                </div>
-                <span class="stack__count">{{
-                  i18n.t('game.canasta.stock', { count: table().stock })
-                }}</span>
-              </div>
-              <div class="stack">
-                <div class="stack__card" data-spot="pile">
-                  @if (table().barrier; as barrier) {
-                    <dg-card class="stack__barrier" [card]="barrier" />
-                  }
-                  @if (topCard(); as top) {
-                    <dg-card class="stack__top" [card]="top" />
-                  }
-                </div>
-                <span class="stack__count">{{ pileText() }}</span>
-              </div>
+              <dg-canasta-stack
+                kind="stock"
+                [filled]="table().stock > 0"
+                [label]="i18n.t('game.canasta.stock', { count: table().stock })"
+                [note]="table().shuffled ? i18n.t('game.canasta.stockTurned') : ''"
+                [active]="activeStack() === 'stock'"
+              />
+              <dg-canasta-stack
+                kind="pile"
+                [top]="topCard()"
+                [barrier]="table().barrier"
+                [label]="pileText()"
+                [note]="table().shuffled ? i18n.t('game.canasta.pileClosed') : ''"
+                [active]="activeStack() === 'pile'"
+              />
             </div>
+            @if (acting()?.type === 'reshuffled') {
+              <div class="turned" aria-hidden="true">
+                <strong>{{ i18n.t('game.canasta.turned.title') }}</strong>
+                <span>{{ i18n.t('game.canasta.turned.pile') }}</span>
+                <span>{{ i18n.t('game.canasta.turned.threes') }}</span>
+              </div>
+            }
           </div>
           <div class="foot">
             <p class="message" aria-live="polite">{{ message() }}</p>
@@ -446,7 +471,7 @@ const AFTER_FLIGHT_MS: Readonly<Record<string, number>> = {
 })
 export class Canasta {
   protected readonly i18n = inject(I18n);
-  private readonly prefs = inject(CardPreferences);
+  protected readonly prefs = inject(CardPreferences);
 
   // De inputs van het spelcontract (zie `GameComponentInputs`).
   readonly view = input<unknown>();
@@ -466,7 +491,9 @@ export class Canasta {
 
   protected readonly state = computed(() => this.view() as CanastaView | undefined);
   private readonly shuffled = computed(() => this.state()?.shuffled ?? false);
-  private readonly announcement = signal('');
+  protected readonly announcement = signal('');
+  /** De gebeurtenis die nu wordt nagespeeld. */
+  protected readonly acting = signal<GameEvent | null>(null);
   private readonly current = computed<Table>(() => {
     const state = this.state();
     return {
@@ -487,11 +514,29 @@ export class Canasta {
     this.events,
     this.current,
     (event) => this.playEvent(event),
-    () => this.announcement.set(''),
+    () => {
+      this.announcement.set('');
+      this.acting.set(null);
+    },
     (event) => this.textOf(event),
   );
   protected readonly table = this.playback.table;
   protected readonly helpOpen = signal(false);
+
+  /** In het veld van deze partij gebeurt nu iets. */
+  protected readonly actingSide = computed(() => {
+    const seat = this.acting()?.['seat'];
+    return this.table().players.find((player) => player.seat === seat)?.side ?? -1;
+  });
+  /** Waar nu kaarten vandaan komen of heen gaan. */
+  protected readonly activeStack = computed(() => {
+    const type = this.acting()?.type ?? '';
+    return ['drew', 'reshuffled'].includes(type)
+      ? 'stock'
+      : ['tookPile', 'discarded', 'redThree'].includes(type)
+        ? 'pile'
+        : null;
+  });
 
   constructor() {
     this.prefs.useTwoColourDeck();
@@ -785,9 +830,6 @@ export class Canasta {
     const parts = [this.i18n.t('game.canasta.meta', { target: state.settings.target })];
     if (state.pile.frozen && this.opened()) {
       parts.push(this.i18n.t('game.canasta.frozen'));
-    }
-    if (state.shuffled) {
-      parts.push(this.i18n.t('game.canasta.shuffled'));
     }
     if (state.last) {
       parts.push(this.i18n.t('game.canasta.last'));
@@ -1092,6 +1134,7 @@ export class Canasta {
     if (event.type !== 'roundEnded') {
       this.announcement.set(this.textOf(event));
     }
+    this.acting.set(event);
     const flew = this.flights()?.ready() === true && (await this.flyEvent(event, arrived));
     if (you) {
       const gone = playedCards(event);
@@ -1193,7 +1236,7 @@ export class Canasta {
       }
     }
     return this.playback.pause(
-      flew ? (AFTER_FLIGHT_MS[event.type] ?? 0) : (EVENT_MS[event.type] ?? 0) * (you ? 0.6 : 1),
+      ((flew ? AFTER_FLIGHT_MS : EVENT_MS)[event.type] ?? 0) * (you ? OWN_PACE : 1),
     );
   }
 
@@ -1230,6 +1273,12 @@ export class Canasta {
     const player = you ? 'hand' : `seat-${seat}`;
     const pile = flights.box('pile');
     const stock = flights.box('stock');
+    // De dichte hand van een ander is klein; de kaart zelf moet onderweg te zien blijven.
+    const near = (): Box | null => {
+      const box = flights.box(player);
+      const scale = you || !box || !stock ? 1 : Math.max(1, (stock.width * 0.6) / box.width);
+      return box && { ...box, width: box.width * scale, height: box.height * scale };
+    };
     const gone = playedCards(event);
     const leave = (change: Partial<Table> = {}): void =>
       this.playback.update((table) => ({
@@ -1242,7 +1291,7 @@ export class Canasta {
         ),
       }));
     // Eerst meten: na de volgende weergave kan de hand smaller zijn.
-    const sources = gone.map((card) => (you ? flights.own(card) : flights.box(player)));
+    const sources = gone.map((card) => (you ? flights.own(card) : near()));
     let list: Flight[];
 
     switch (event.type) {
@@ -1259,7 +1308,7 @@ export class Canasta {
         list = Array.from({ length: count }, (_, index) => ({
           card: arrived[index] ?? null,
           from: stock,
-          to: flights.box(player),
+          to: near(),
         }));
         break;
       case 'tookPile':
@@ -1268,7 +1317,7 @@ export class Canasta {
         list = Array.from({ length: count }, (_, index) => ({
           card: index === 0 ? before.top : (arrived[index - 1] ?? null),
           from: pile,
-          to: flights.box(player),
+          to: near(),
         }));
         break;
       case 'melded': {
@@ -1299,8 +1348,8 @@ export class Canasta {
     }
     const pace = this.playback.pace();
     const flew = await flights.fly(list, {
-      duration: FLIGHT_MS * pace,
-      stagger: STAGGER_MS * pace,
+      duration: FLIGHT_MS * SLOWER * pace,
+      stagger: STAGGER_MS * SLOWER * pace,
     });
     this.arriving.set(new Set());
     this.playback.update(() => before);
