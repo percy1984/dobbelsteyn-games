@@ -1437,13 +1437,13 @@ export const NL = {
   'game.wolvenuur.say.over.village': 'Alle wolven zijn weg. Het dorp wint!',
   'game.wolvenuur.say.over.wolves': 'De wolven nemen het dorp over. De wolven winnen!',
   'game.wolvenuur.say.over.wisp': 'Jullie zijn erin gelopen. Het Dwaallicht wint!',
-  'game.commander.name': 'Commander',
+  'game.commander.name': 'MtG Commander',
   'game.commander.setting.decks': 'Decks om uit te kiezen',
   'game.commander.setting.decks.toernooi': 'Toernooiwinnaars',
   'game.commander.setting.decks.kant-en-klaar': 'Kant-en-klare decks',
   'game.commander.setting.decks.alles': 'Alle decks',
   'game.commander.offline':
-    'De spelcomputer staat uit. Commander kan alleen gespeeld worden als hij aan staat; zodra dat zo is gaat het vanzelf verder.',
+    'De spelcomputer staat uit. MtG Commander kan alleen gespeeld worden als hij aan staat; zodra dat zo is gaat het vanzelf verder.',
   'game.commander.problem':
     'Dit potje is afgebroken door een storing bij de spelcomputer. Er is geen winnaar.',
   'game.commander.problem.idle':

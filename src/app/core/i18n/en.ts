@@ -1427,13 +1427,13 @@ export const EN = {
   'game.wolvenuur.say.over.village': 'All wolves are gone. The village wins!',
   'game.wolvenuur.say.over.wolves': 'The wolves take over the village. The wolves win!',
   'game.wolvenuur.say.over.wisp': 'You fell for it. The Will-o’-the-wisp wins!',
-  'game.commander.name': 'Commander',
+  'game.commander.name': 'MtG Commander',
   'game.commander.setting.decks': 'Decks to choose from',
   'game.commander.setting.decks.toernooi': 'Tournament winners',
   'game.commander.setting.decks.kant-en-klaar': 'Preconstructed decks',
   'game.commander.setting.decks.alles': 'All decks',
   'game.commander.offline':
-    'The game computer is off. Commander can only be played while it is on; the game continues by itself once it is.',
+    'The game computer is off. MtG Commander can only be played while it is on; the game continues by itself once it is.',
   'game.commander.problem':
     'This game was stopped by a problem with the game computer. There is no winner.',
   'game.commander.problem.idle':
