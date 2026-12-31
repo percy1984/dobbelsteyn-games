@@ -1312,24 +1312,23 @@ export const EN = {
   'game.wolvenuur.setting.curses': 'Old Curses expansion',
   'game.wolvenuur.setting.curses.off': 'Off',
   'game.wolvenuur.setting.curses.on': 'On: Shadow Wolf and Will-o’-the-wisp',
-  'game.wolvenuur.hold': 'Hold to look',
   'game.wolvenuur.hold.role': 'Hold to see your role',
   'game.wolvenuur.night.title': 'It is night',
-  'game.wolvenuur.asleep': 'You are asleep',
   'game.wolvenuur.asleep.hint': 'Keep your eyes closed and listen for your call.',
   'game.wolvenuur.awake.wolves': 'The wolves are awake',
   'game.wolvenuur.awake.stargazer': 'You read the stars',
   'game.wolvenuur.awake.herbalist': 'You gather herbs',
   'game.wolvenuur.awake.tracker': 'You follow tracks',
   'game.wolvenuur.mates': 'Your pack:',
-  'game.wolvenuur.task.wolves': 'Choose a victim together: slide to a name and let go.',
-  'game.wolvenuur.task.stargazer': 'Slide to a name and let go. Then look again for the answer.',
+  'game.wolvenuur.task.wolves': 'Choose a victim together: tap a name.',
+  'game.wolvenuur.task.stargazer': 'Tap a name and see at once whether it is a wolf.',
   'game.wolvenuur.task.herbalist':
-    'Slide to the player you protect tonight and let go. Not the same one two nights in a row.',
+    'Tap the player you protect tonight. Not the same one two nights in a row.',
   'game.wolvenuur.task.tracker':
-    'Slide to the player you follow and let go. Then look again for the answer.',
+    'Tap a name and see at once whether that player was awake tonight.',
   'game.wolvenuur.task.meet': 'Remember who is with you. You do not attack tonight.',
   'game.wolvenuur.task.alone': 'You are the only wolf. You do not attack tonight.',
+  'game.wolvenuur.task.picked': 'Chosen: {name}. You can still change until you go back to sleep.',
   'game.wolvenuur.task.done': 'You are done for tonight.',
   'game.wolvenuur.learned.stargazer.true': 'wolf',
   'game.wolvenuur.learned.stargazer.false': 'does not seem to be a wolf',
@@ -1386,7 +1385,7 @@ export const EN = {
   'game.wolvenuur.sound.test': 'Test the sound',
   'game.wolvenuur.help': 'How does it work?',
   'game.wolvenuur.help.night':
-    'At night everyone closes their eyes. The voice calls who may wake up. Then hold your screen to look and choose.',
+    'At night everyone closes their eyes. The voice calls who may wake up. When you are called, your screen shows what you can do: tap a name. No peeking at others!',
   'game.wolvenuur.help.day':
     'By day you talk and vote someone out. With a tie, or if blank has at least as many votes, everyone stays.',
   'game.wolvenuur.help.win':
