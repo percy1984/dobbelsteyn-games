@@ -7,7 +7,7 @@ Een eigen verborgen-rollenspel voor 5 tot 18 spelers in een ruimte. De telefoon 
 1. **Rollen.** Iedereen bekijkt stiekem de eigen rol en meldt zich klaar.
 2. **Nacht.** Iedereen doet de ogen dicht. De stem roept een voor een wie wakker mag worden. De eerste nacht leren de wolven elkaar alleen kennen; Kruidenvrouw en Spoorzoeker doen mee vanaf de tweede nacht.
 3. **Dag.** De stem vertelt wie er uit ligt. Daarna praten, tot de tijd om is of alle levende mensen willen stemmen.
-4. **Stemming.** Hooguit een minuut, tegelijk en geheim; daarna is te zien wie op wie stemde. Bij gelijke stemmen, of als blanco minstens zo veel stemmen heeft, blijft iedereen.
+4. **Stemming.** Hooguit een minuut, tegelijk en geheim; daarna is te zien wie op wie stemde. Alle vorige stemrondes blijven na te kijken (`rounds`), per speler naast elkaar. Bij gelijke stemmen, of als blanco minstens zo veel stemmen heeft, blijft iedereen.
 
 Het dorp wint als alle wolven weg zijn, de wolven als ze minstens de helft van de levenden zijn.
 

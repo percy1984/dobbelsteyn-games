@@ -14,6 +14,7 @@ import { HoldPad } from './hold-pad';
 import { NightScreen } from './night-screen';
 import { RoleEmblem } from './role-emblem';
 import { Storyteller } from './storyteller';
+import { VoteHistory } from './vote-history';
 import { Role, WolvenuurView } from './wolvenuur.models';
 
 const ABSTAIN = -1;
@@ -21,7 +22,7 @@ const ABSTAIN = -1;
 /** Het dorp van Wolvenuur: je rol, de dag, de stemming en de uitslag. De nacht staat in `NightScreen`. */
 @Component({
   selector: 'dg-wolvenuur',
-  imports: [HoldPad, NightScreen, RoleEmblem],
+  imports: [HoldPad, NightScreen, RoleEmblem, VoteHistory],
   providers: [Storyteller],
   styleUrl: './wolvenuur.scss',
   template: `
@@ -52,6 +53,10 @@ const ABSTAIN = -1;
               </li>
             }
           </ul>
+        }
+
+        @if (view.rounds.length) {
+          <dg-vote-history [history]="view.rounds" [players]="view.players" [names]="names()" />
         }
 
         <ul class="players" [attr.aria-label]="i18n.t('game.wolvenuur.players')">

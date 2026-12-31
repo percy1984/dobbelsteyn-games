@@ -304,6 +304,30 @@ final class WolvenuurTest extends TestCase
         return $state;
     }
 
+    public function testEarlierVotesStayAvailableToEveryone(): void
+    {
+        $state = $this->until($this->newGame(self::FIVE), 'vote');
+        $this->assertSame([], $this->game->viewAt($state, 3, self::NOW)['rounds']);
+        $state = $this->tick($this->votes($state, [1 => 3, 3 => 1, 5 => 1, 7 => 3, 9 => -1]));
+        $votes = static fn (array $list): array => array_map(static fn (int $seat, ?int $target): array => ['seat' => $seat, 'target' => $target], array_keys($list), $list);
+        $first = ['day' => 1, 'seat' => null, 'votes' => $votes([1 => 3, 3 => 1, 5 => 1, 7 => 3, 9 => null])];
+        $this->assertSame([$first], $this->game->viewAt($state, 3, self::NOW)['rounds']);
+
+        // Vannacht valt speler 3; bij de volgende stemming is nog te zien op wie die stemde.
+        $state = $this->move($this->until($state, 'night', 'wolves'), 1, 'pick', 3);
+        $state = $this->until($state, 'vote');
+        $this->assertSame([3], array_column($state['dead'], 'seat'));
+        foreach ([1, 3, 9] as $seat) {
+            $this->assertSame([$first], $this->game->viewAt($state, $seat, self::NOW)['rounds']);
+        }
+        $state = $this->tick($this->votes($state, [1 => 9, 5 => 9, 7 => 9, 9 => 1]));
+        $this->assertSame([$first, ['day' => 2, 'seat' => 9, 'votes' => $votes([1 => 9, 5 => 9, 7 => 9, 9 => 1])]], $this->game->viewAt($state, 5, self::NOW)['rounds']);
+
+        // Een spel dat al liep voor de rondes bewaard werden.
+        unset($state['rounds']);
+        $this->assertSame([], $this->game->viewAt($state, 5, self::NOW)['rounds']);
+    }
+
     public function testBellringerCountsTwice(): void
     {
         $roles = ['wolf', 'bellringer', 'villager', 'villager', 'villager', 'villager'];
