@@ -1322,25 +1322,22 @@ export const NL = {
   'game.wolvenuur.setting.curses': 'Uitbreiding Oude Vloeken',
   'game.wolvenuur.setting.curses.off': 'Uit',
   'game.wolvenuur.setting.curses.on': 'Aan: Schaduwwolf en Dwaallicht',
-  'game.wolvenuur.hold': 'Houd ingedrukt om te kijken',
   'game.wolvenuur.hold.role': 'Houd ingedrukt om je rol te zien',
   'game.wolvenuur.night.title': 'Het is nacht',
-  'game.wolvenuur.asleep': 'Je slaapt',
   'game.wolvenuur.asleep.hint': 'Houd je ogen dicht en luister of je geroepen wordt.',
   'game.wolvenuur.awake.wolves': 'De wolven zijn wakker',
   'game.wolvenuur.awake.stargazer': 'Je leest de sterren',
   'game.wolvenuur.awake.herbalist': 'Je zoekt kruiden',
   'game.wolvenuur.awake.tracker': 'Je volgt sporen',
   'game.wolvenuur.mates': 'Je roedel:',
-  'game.wolvenuur.task.wolves': 'Kies samen een slachtoffer: schuif naar een naam en laat los.',
-  'game.wolvenuur.task.stargazer':
-    'Schuif naar een naam en laat los. Kijk daarna nog eens voor het antwoord.',
+  'game.wolvenuur.task.wolves': 'Kies samen een slachtoffer: tik op een naam.',
+  'game.wolvenuur.task.stargazer': 'Tik op een naam en zie meteen of het een wolf is.',
   'game.wolvenuur.task.herbalist':
-    'Schuif naar wie je vannacht beschermt en laat los. Niet twee nachten achter elkaar dezelfde.',
-  'game.wolvenuur.task.tracker':
-    'Schuif naar wie je volgt en laat los. Kijk daarna nog eens voor het antwoord.',
+    'Tik op wie je vannacht beschermt. Niet twee nachten achter elkaar dezelfde.',
+  'game.wolvenuur.task.tracker': 'Tik op een naam en zie meteen of die vannacht wakker was.',
   'game.wolvenuur.task.meet': 'Kijk goed wie er bij je hoort. Vannacht vallen jullie nog niet aan.',
   'game.wolvenuur.task.alone': 'Je bent de enige wolf. Vannacht val je nog niet aan.',
+  'game.wolvenuur.task.picked': 'Gekozen: {name}. Je kunt nog wisselen tot je weer gaat slapen.',
   'game.wolvenuur.task.done': 'Je bent klaar voor vannacht.',
   'game.wolvenuur.learned.stargazer.true': 'wolf',
   'game.wolvenuur.learned.stargazer.false': 'lijkt geen wolf',
@@ -1398,7 +1395,7 @@ export const NL = {
   'game.wolvenuur.sound.test': 'Test het geluid',
   'game.wolvenuur.help': 'Hoe werkt het?',
   'game.wolvenuur.help.night':
-    "'s Nachts doet iedereen de ogen dicht. De stem roept wie wakker mag worden. Houd dan je scherm ingedrukt om te kijken en te kiezen.",
+    "'s Nachts doet iedereen de ogen dicht. De stem roept wie wakker mag worden. Word je geroepen, dan staat op je scherm vanzelf wat je kunt doen: tik op een naam. Niet spieken bij een ander!",
   'game.wolvenuur.help.day':
     'Overdag praat je met elkaar en stem je iemand weg. Bij gelijke stemmen, of als blanco minstens zo veel stemmen heeft, blijft iedereen.',
   'game.wolvenuur.help.win':

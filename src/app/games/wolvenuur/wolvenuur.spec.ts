@@ -77,50 +77,49 @@ async function render(state: WolvenuurView) {
 }
 
 describe('Wolvenuur', () => {
-  it('toont wakker en slapend precies hetzelfde zolang je het scherm niet vasthoudt', async () => {
-    const asleep = await render(view({ phase: 'night' }));
-    const before = asleep.el.querySelector('.night')!.innerHTML;
-    asleep.fixture.componentRef.setInput('view', view({ phase: 'night', awake: AWAKE }));
-    await asleep.fixture.whenStable();
-    expect(asleep.el.querySelector('.night')!.innerHTML).toBe(before);
-  });
-
-  it('laat alleen tijdens het vasthouden zien wat je weet', async () => {
-    const { el, fire, pad } = await render(view({ phase: 'night', awake: AWAKE }));
-    await fire(pad('.night'), 'pointerdown');
-    expect(el.querySelector('.night__learned')?.textContent).toContain('Cleo');
-    await fire(document, 'pointerup');
-    expect(el.querySelector('.night__learned')).toBeNull();
-  });
-
-  it('kiest door naar een naam te schuiven en los te laten', async () => {
-    const { el, fire, pad, submit } = await render(view({ phase: 'night', awake: AWAKE }));
-    await fire(pad('.night'), 'pointerdown');
-    const target = el.querySelector('[data-target="2"]');
-    const original = document.elementFromPoint;
-    document.elementFromPoint = () => target;
-    try {
-      await fire(document, 'pointerup');
-    } finally {
-      document.elementFromPoint = original;
-    }
-    expect(submit).toHaveBeenCalledWith({ type: 'pick', target: 2 });
-    expect(el.querySelector('.night__targets')).toBeNull();
-  });
-
-  it('verbergt alles als het venster de aandacht verliest', async () => {
-    const { el, fire, pad } = await render(view({ phase: 'night', awake: AWAKE }));
-    await fire(pad('.night'), 'pointerdown');
-    await fire(window, 'blur');
-    expect(el.querySelector('.night__targets')).toBeNull();
-  });
-
-  it('werkt met het toetsenbord: Enter opent, en een naam kiezen kan met een klik', async () => {
-    const { el, fixture, pad, submit } = await render(view({ phase: 'night', awake: AWAKE }));
-    pad('.night').click();
+  it('toont een slaper niets, wat zijn rol ook is', async () => {
+    const { el, fixture } = await render(view({ phase: 'night' }));
+    const before = el.querySelector('.night')!.innerHTML;
+    expect(el.querySelectorAll('.night button')).toHaveLength(0);
+    fixture.componentRef.setInput('view', view({ phase: 'night', myRole: 'wolf' }));
     await fixture.whenStable();
-    el.querySelector<HTMLButtonElement>('[data-target="1"]')!.click();
-    expect(submit).toHaveBeenCalledWith({ type: 'pick', target: 1 });
+    expect(el.querySelector('.night')!.innerHTML).toBe(before);
+  });
+
+  it('laat zien wat je kunt doen zodra je geroepen wordt, en kiest met een tik', async () => {
+    const { el, fixture, submit } = await render(view({ phase: 'night' }));
+    const show = async (awake: AwakeView | null) => {
+      fixture.componentRef.setInput('view', view({ phase: 'night', awake }));
+      await fixture.whenStable();
+    };
+    const herbalist: AwakeView = { ...AWAKE, step: 'herbalist', learned: [] };
+    await show(herbalist);
+    const targets = [...el.querySelectorAll<HTMLButtonElement>('.target')];
+    expect(targets.map((item) => item.textContent?.trim())).toEqual(['Anna', 'Bram']);
+    targets[1].click();
+    expect(submit).toHaveBeenCalledWith({ type: 'pick', target: 2 });
+
+    await show({ ...herbalist, pick: 2 });
+    expect(el.querySelector('.night')?.textContent).toContain('Gekozen: Bram');
+    expect(el.querySelector('.target--picked')?.textContent).toContain('Bram');
+
+    await show(null);
+    expect(el.querySelector('.target')).toBeNull();
+    expect(el.querySelector('.night')?.textContent).not.toContain('Bram');
+  });
+
+  it('toont het antwoord van vannacht meteen', async () => {
+    const awake: AwakeView = { ...AWAKE, targets: [], pick: 3 };
+    const { el } = await render(view({ phase: 'night', awake }));
+    expect(el.querySelector('.night__answer')?.textContent).toMatch(/Cleo:\s*wolf/);
+  });
+
+  it('verbergt je rol als het venster de aandacht verliest', async () => {
+    const { el, fire, pad } = await render(view());
+    await fire(pad('.role'), 'pointerdown');
+    expect(el.querySelector('.role__card')?.textContent).toContain('Sterrenlezer');
+    await fire(window, 'blur');
+    expect(el.querySelector('.role__card')?.textContent).not.toContain('Sterrenlezer');
   });
 
   it('vraagt je eerst je rol te bekijken', async () => {

@@ -22,7 +22,7 @@
   }
 
   h2,
-  p,
+  p:not(.night__hint),
   ul {
     margin: 0;
   }
@@ -46,7 +46,14 @@
 
 .night__moon {
   inline-size: 6rem;
-  margin: auto;
+  margin: auto auto 0;
+}
+
+// De maan en de tekst samen in het midden.
+.night__hint {
+  margin-block: 0 auto;
+  color: #aab4d4;
+  text-align: center;
 }
 
 .night__mate {
@@ -61,17 +68,23 @@
   list-style: none;
 }
 
-// Onderaan, dicht bij de duim die het vlak vasthoudt.
+// Het antwoord van vannacht.
+.night__answer {
+  flex-basis: 100%;
+  font-size: 1.375rem;
+}
+
+// Onderaan, dicht bij je duim.
 .night__targets {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(6.25rem, 1fr));
-  gap: 0.375rem;
+  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+  gap: 0.5rem;
   margin-block-start: auto;
 }
 
 .target,
 .night__sound {
-  min-block-size: 2.75rem;
+  min-block-size: 3.25rem;
   padding: 0.25rem 0.5rem;
   border: 2px solid #56648f;
   border-radius: 0.75rem;
@@ -79,6 +92,7 @@
   color: inherit;
   font: inherit;
   font-weight: 600;
+  cursor: pointer;
   overflow-wrap: anywhere;
 
   &:focus-visible {
@@ -90,9 +104,4 @@
 .target--picked {
   border-color: #ffcf5a;
   background: #3a3218;
-}
-
-.target--hover {
-  border-color: #ffffff;
-  background: #3b4b80;
 }
