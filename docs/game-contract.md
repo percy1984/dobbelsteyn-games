@@ -46,6 +46,10 @@ Een game die spelers elkaars zetten laat zien (bijvoorbeeld welke kaart er gewis
 
 `api/tests/Games/CounterGame.php` is een minimale voorbeeldgame, en `api/tests/EventLogTest.php` laat zien hoe je dit test.
 
+## Geheime momenten (optioneel: `SecretGame`)
+
+Mag niemand merken dat een ander iets doet, implementeer dan `Dg\Games\SecretGame` (een `RealTimeGame`). Zolang `isSecret()` waar is, hoogt een zet de versie niet op; alleen `tick()` doet dat, en dus moet `isDue()` dan met een vast ritme waar zijn. Chatten kan bij zo'n spel alleen in de lobby: de server weigert berichten tijdens en na het spel, en de frontend verbergt de knop (`LOBBY_CHAT_GAMES`). Voorbeeld: `Wolvenuur`.
+
 ## Spelersmaximum per instelling (optioneel: `PlayerLimits`)
 
 Hangt het maximum aantal spelers van een instelling af, implementeer dan `Dg\Games\PlayerLimits`. `maxPlayersFor($settings)` bepaalt het maximum van de lobby, bij het aanmaken en bij elke wijziging. Zitten er al meer spelers, dan weigert het platform de wijziging (`too_many_players`). `maxPlayers()` blijft het hoogste maximum. Voorbeeld: `CourtMail`.

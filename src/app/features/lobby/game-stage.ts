@@ -12,6 +12,7 @@ import {
   GAME_COMPONENTS,
   GAME_PREFERENCES,
   GameComponentInputs,
+  LOBBY_CHAT_GAMES,
   OWN_PREFERENCES_BUTTON,
   WIDE_GAMES,
 } from '../../games/game-components';
@@ -78,13 +79,15 @@ import { PreferencesButton } from './preferences-button';
         <dg-preferences-button class="stage__preferences" [game]="lobby().game" />
       }
 
-      <div class="stage__chat">
-        <dg-chat-launcher
-          [lobby]="lobby()"
-          [compact]="fill()"
-          (lobbyChange)="lobbyChange.emit($event)"
-        />
-      </div>
+      @if (hasChat()) {
+        <div class="stage__chat">
+          <dg-chat-launcher
+            [lobby]="lobby()"
+            [compact]="fill()"
+            (lobbyChange)="lobbyChange.emit($event)"
+          />
+        </div>
+      }
 
       @if ((lobby().result && !playback.busy()) || lobby().status === 'ended') {
         <div class="stage__actions">
@@ -131,6 +134,7 @@ export class GameStage {
     () => WIDE_GAMES.has(this.lobby().game) && this.lobby().status !== 'ended',
   );
   protected readonly fullWidth = computed(() => FULL_WIDTH_GAMES.has(this.lobby().game));
+  protected readonly hasChat = computed(() => !LOBBY_CHAT_GAMES.has(this.lobby().game));
   protected readonly hasLog = computed(() => CARD_GAMES.has(this.lobby().game));
   /** Een tandwiel voor je eigen weergave, tenzij de game er zelf een heeft. */
   protected readonly hasPreferences = computed(() => {

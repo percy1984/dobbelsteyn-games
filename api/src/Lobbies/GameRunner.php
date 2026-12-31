@@ -13,6 +13,7 @@ use Dg\Games\GameRegistry;
 use Dg\Games\InvalidMove;
 use Dg\Games\RealTimeGame;
 use Dg\Games\Rng;
+use Dg\Games\SecretGame;
 use PDO;
 
 /**
@@ -125,7 +126,10 @@ final class GameRunner
         $game = $this->games->get($lobby['game']);
         [$state, $turnNo] = $this->loadState((int) $lobby['id']);
         $events = [];
-        if ($game instanceof RealTimeGame) {
+        // Bij een spel met geheimen alleen naspelen als een poll dat nu ook zou doen: zo verschuift een zet
+        // het ritme niet en valt hij niet op.
+        $quiet = $game instanceof SecretGame && $game->isSecret($state) && !$this->isDue($lobby, $seats);
+        if ($game instanceof RealTimeGame && !$quiet) {
             // Eerst naspelen: de klok kan stilstaan omdat er iemand weg is, of het spel kan al beslist zijn.
             $step = $game->tick($state, $this->bots($seats), $this->silentMs($seats), $this->rng, ($this->clock)());
             [$state, $events] = [$step->state, $step->events];
@@ -141,6 +145,13 @@ final class GameRunner
             $step = $this->applyStep($game, $state, $seatNo, $move);
         } catch (InvalidMove $e) {
             throw new ApiException(422, $e->getMessage(), 'invalid_move');
+        }
+
+        if ($quiet) {
+            // Een zet in het geheim: alleen wie hem doet, krijgt meteen de nieuwe stand (als antwoord).
+            $this->saveQuietly((int) $lobby['id'], $step->state);
+
+            return;
         }
 
         $this->continueAfterChange($lobby, $seats, $game, $step->state, $turnNo + 1, [...$events, ...$step->events]);
@@ -203,15 +214,22 @@ final class GameRunner
         $now = ($this->clock)();
         $step = $game->tick($state, $this->bots($seats), $this->silentMs($seats), $this->rng, $now);
         $seat = (int) $seats[0]['seat_no'];
-        if ($step->events === [] && $game->viewAt($step->state, $seat, $now) == $game->viewAt($state, $seat, $now)) {
+        // Een spel met geheimen meldt altijd iets nieuws, anders verraadt juist de stilte dat er niets gebeurt.
+        if (!$game instanceof SecretGame && $step->events === [] && $game->viewAt($step->state, $seat, $now) == $game->viewAt($state, $seat, $now)) {
             // Er is niets te zien (een bot keek en deed niets): dan hoeft niemand een nieuwe stand op te halen.
-            $this->pdo->prepare('UPDATE game_states SET state = ? WHERE lobby_id = ?')
-                ->execute([json_encode($step->state, JSON_THROW_ON_ERROR), $lobby['id']]);
+            $this->saveQuietly((int) $lobby['id'], $step->state);
 
             return;
         }
 
         $this->continueAfterChange($lobby, $seats, $game, $step->state, $turnNo + 1, $step->events);
+    }
+
+    /** Bewaart de staat zonder dat iemand een nieuwe stand hoeft op te halen. @param array<string, mixed> $state */
+    private function saveQuietly(int $lobbyId, array $state): void
+    {
+        $this->pdo->prepare('UPDATE game_states SET state = ? WHERE lobby_id = ?')
+            ->execute([json_encode($state, JSON_THROW_ON_ERROR), $lobbyId]);
     }
 
     /**

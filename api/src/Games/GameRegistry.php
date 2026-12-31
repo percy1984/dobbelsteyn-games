@@ -43,6 +43,7 @@ final class GameRegistry
             new CityCrown(),
             new PandaGarden(),
             new Commander(),
+            new Wolvenuur(),
         ]);
     }
 
