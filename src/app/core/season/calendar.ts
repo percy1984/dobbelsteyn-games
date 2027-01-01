@@ -5,15 +5,23 @@ export const EVENTS = [
   'nieuwjaar',
   'carnaval',
   'valentijn',
+  'st-patrick',
   'pasen',
   'koningsdag',
+  'dag-van-de-arbeid',
   'bevrijdingsdag',
+  'hemelvaart',
   'moederdag',
+  'pinksteren',
   'vaderdag',
+  'belgie',
+  'maria-hemelvaart',
   'school',
   'dierendag',
   'halloween',
+  'allerheiligen',
   'sint-maarten',
+  'wapenstilstand',
   'sinterklaas',
   'kerst',
   'oud-en-nieuw',
@@ -29,11 +37,14 @@ export type Look = Theme | 'geen';
 /** Een dag als heel getal (dagen sinds 1970), zonder gedoe met tijdzones en zomertijd. */
 export type Day = number;
 
-/** Van en tot en met; `main` is de feestdag zelf, die gaat voor als twee periodes overlappen. */
+/**
+ * Van en tot en met; `main` is de feestdag zelf, die gaat voor als twee periodes overlappen. Zonder
+ * `main` wijkt het thema voor een ander feest op dezelfde dag.
+ */
 export interface Period {
   readonly from: Day;
   readonly to: Day;
-  readonly main: readonly [Day, Day];
+  readonly main?: readonly [Day, Day];
 }
 
 const DAY_MS = 86_400_000;
@@ -77,6 +88,8 @@ const EVENT_PERIODS: Readonly<Record<EventName, (year: number) => Period>> = {
   // Zondag tot en met dinsdag, zeven weken voor Pasen.
   carnaval: (y) => around(easter(y) - 49, easter(y) - 47, 14, 7),
   valentijn: (y) => around(day(y, 2, 14), day(y, 2, 14), 3),
+  // De viering is altijd op 17 maart, ook als de kerk haar eigen feest om de Goede Week heen schuift.
+  'st-patrick': (y) => around(day(y, 3, 17), day(y, 3, 17), 3),
   pasen: (y) => around(easter(y), easter(y) + 1, 14),
   koningsdag: (y) => {
     // Valt 27 april op zondag, dan is het feest op zaterdag.
@@ -84,14 +97,25 @@ const EVENT_PERIODS: Readonly<Record<EventName, (year: number) => Period>> = {
     const party = weekday(date) === 0 ? date - 1 : date;
     return around(party, party, 6);
   },
+  'dag-van-de-arbeid': (y) => around(day(y, 5, 1), day(y, 5, 1), 0),
   bevrijdingsdag: (y) => around(day(y, 5, 5), day(y, 5, 5), 0),
-  // De tweede zondag van mei en de derde zondag van juni.
+  // De veertigste paasdag, altijd een donderdag.
+  hemelvaart: (y) => around(easter(y) + 39, easter(y) + 39, 1),
+  // De tweede zondag van mei en de derde zondag van juni. In België is Vaderdag een week eerder: de
+  // eerste dag van deze periode.
   moederdag: (y) => around(onOrAfter(day(y, 5, 8), 0), onOrAfter(day(y, 5, 8), 0), 7),
   vaderdag: (y) => around(onOrAfter(day(y, 6, 15), 0), onOrAfter(day(y, 6, 15), 0), 7),
+  pinksteren: (y) => around(easter(y) + 49, easter(y) + 50, 2),
+  belgie: (y) => around(day(y, 7, 21), day(y, 7, 21), 3),
+  'maria-hemelvaart': (y) => around(day(y, 8, 15), day(y, 8, 15), 3),
   school: (y) => around(day(y, 8, 31), day(y, 8, 31), 13),
   dierendag: (y) => around(day(y, 10, 4), day(y, 10, 4), 0),
   halloween: (y) => around(day(y, 10, 31), day(y, 10, 31), 6),
   'sint-maarten': (y) => around(day(y, 11, 11), day(y, 11, 11), 3),
+  // Met Allerzielen erbij.
+  allerheiligen: (y) => around(day(y, 11, 1), day(y, 11, 1), 0, 1),
+  // Zelfde dag als Sint-Maarten; dat gaat voor, tenzij de speler het uitzet.
+  wapenstilstand: (y) => ({ from: day(y, 11, 11), to: day(y, 11, 11) }),
   // Vanaf de zaterdag halverwege november, rond de intocht.
   sinterklaas: (y) => {
     const eve = day(y, 12, 5);
@@ -119,7 +143,8 @@ function seasonOf(value: Day): SeasonName {
 
 /**
  * Het thema dat bij deze dag hoort. Een bijzondere dag gaat voor het jaargetijde. Overlappen er twee,
- * dan wint de feestdag zelf en anders de kortste periode: Valentijn valt zo niet weg in carnaval.
+ * dan wint de feestdag zelf (bij twee tegelijk die met de minste dagen: Moederdag op eerste pinksterdag)
+ * en anders de kortste periode: Valentijn valt zo niet weg in carnaval.
  * Thema's in `off` doen niet mee.
  */
 export function themeOn(value: Day, off: readonly Theme[] = []): Look {
@@ -127,12 +152,13 @@ export function themeOn(value: Day, off: readonly Theme[] = []): Look {
   const now = EVENTS.filter((name) => !off.includes(name))
     .map((name) => ({ name, ...EVENT_PERIODS[name](year) }))
     .filter(({ from, to }) => from <= value && value <= to)
-    .map((period) => ({
-      name: period.name,
-      main: period.main[0] <= value && value <= period.main[1],
-      length: period.to - period.from,
+    .map(({ name, from, to, main }) => ({
+      name,
+      // Hoeveel dagen het feest zelf duurt; buiten het feest meer dan elk feest.
+      main: main && main[0] <= value && value <= main[1] ? main[1] - main[0] : 99,
+      length: to - from,
     }))
-    .sort((a, b) => Number(b.main) - Number(a.main) || a.length - b.length);
+    .sort((a, b) => a.main - b.main || a.length - b.length);
   if (now.length > 0) {
     return now[0].name;
   }

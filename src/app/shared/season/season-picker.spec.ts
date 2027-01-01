@@ -56,6 +56,12 @@ describe('SeasonPicker', () => {
     expect(season.look()).toBe('herfst');
   });
 
+  it('vertelt dat Wapenstilstand alleen komt als Sint-Maarten uit staat', () => {
+    expect(el.querySelector('details')?.textContent).toContain(
+      '11 november, als Sint-Maarten uit staat',
+    );
+  });
+
   it('heeft voor elk thema teksten en bestaande tekeningen', () => {
     for (const theme of THEMES) {
       for (const key of [`season.${theme}.name`, `season.${theme}.greeting`]) {

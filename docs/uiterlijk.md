@@ -29,7 +29,7 @@ Letters: Lilita One voor titels en knoppen, Nunito voor de rest. Beide komen mee
 
 Het uiterlijk beweegt mee met het jaar. Elk thema geeft kleuren aan het overzicht, een slinger en zwevende versiering, een banner, iets op het hoofd van de avatars, een medaillon op de achterkant van de speelkaarten, een gloed onderin de speeltafel en eigen confetti. Een spel houdt wel zijn eigen kleuren.
 
-- `core/season/calendar.ts` bepaalt uit de datum welk thema aan de beurt is. Pasen, carnaval, Moederdag, Vaderdag, Koningsdag en de intocht worden per jaar berekend. Een bijzondere dag gaat voor het jaargetijde; bij overlap wint de feestdag zelf, en anders de kortste periode.
+- `core/season/calendar.ts` bepaalt uit de datum welk thema aan de beurt is. Pasen, carnaval, Hemelvaart, Pinksteren, Moederdag, Vaderdag, Koningsdag en de intocht worden per jaar berekend. Alle wettelijke feestdagen van België doen mee. Wapenstilstand valt samen met Sint-Maarten en komt alleen als dat uit staat. Een bijzondere dag gaat voor het jaargetijde; bij overlap wint de feestdag zelf, en anders de kortste periode.
 - `core/season/season.ts` bewaart de keuze van de speler in de browser (`dg.season`): een zelf gekozen thema geldt tot er een nieuwe periode ingaat, tenzij "Wissel mee met het jaar" uit staat. Thema's zijn ook los uit te zetten.
 - `shared/season/` heeft de tekeningen (`season-art.data.ts`) en de aankleding per thema (`season-looks.ts`); de kleuren staan in `styles/_seasons.scss`.
 

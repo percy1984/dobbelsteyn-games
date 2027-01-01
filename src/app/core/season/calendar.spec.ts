@@ -30,22 +30,40 @@ describe('kalender van de thema’s', () => {
     ['2027-2-16', 'carnaval'],
     ['2027-2-17', 'winter'],
     ['2027-3-13', 'winter'],
-    ['2027-3-14', 'pasen'],
+    ['2027-3-14', 'st-patrick'],
+    ['2027-3-17', 'st-patrick'],
+    ['2027-3-18', 'pasen'],
     ['2027-3-29', 'pasen'],
     ['2027-3-30', 'lente'],
     ['2027-4-27', 'koningsdag'],
+    ['2027-5-1', 'dag-van-de-arbeid'],
     ['2027-5-4', 'moederdag'],
     ['2027-5-5', 'bevrijdingsdag'],
+    ['2027-5-6', 'hemelvaart'],
+    ['2027-5-7', 'moederdag'],
     ['2027-5-9', 'moederdag'],
     ['2027-5-10', 'lente'],
+    ['2027-5-14', 'pinksteren'],
+    ['2027-5-17', 'pinksteren'],
+    ['2027-5-18', 'lente'],
+    // Vaderdag in België, een week eerder dan in Nederland.
+    ['2027-6-13', 'vaderdag'],
     ['2027-6-20', 'vaderdag'],
     ['2027-6-21', 'zomer'],
+    ['2027-7-17', 'zomer'],
+    ['2027-7-21', 'belgie'],
+    ['2027-7-22', 'zomer'],
+    ['2027-8-12', 'maria-hemelvaart'],
+    ['2027-8-15', 'maria-hemelvaart'],
     ['2027-8-17', 'zomer'],
     ['2027-8-18', 'school'],
     ['2027-9-1', 'zomer'],
     ['2027-9-23', 'herfst'],
     ['2027-10-4', 'dierendag'],
     ['2027-10-31', 'halloween'],
+    ['2027-11-1', 'allerheiligen'],
+    ['2027-11-2', 'allerheiligen'],
+    ['2027-11-3', 'herfst'],
     ['2027-11-11', 'sint-maarten'],
     ['2027-11-12', 'herfst'],
     ['2027-11-13', 'sinterklaas'],
@@ -58,6 +76,11 @@ describe('kalender van de thema’s', () => {
     ['2024-2-14', 'valentijn'],
     ['2026-2-15', 'carnaval'],
     ['2026-4-6', 'pasen'],
+    // Hemelvaart op Bevrijdingsdag, en Moederdag op eerste pinksterdag.
+    ['2016-5-4', 'hemelvaart'],
+    ['2016-5-5', 'bevrijdingsdag'],
+    ['2008-5-11', 'moederdag'],
+    ['2008-5-12', 'pinksteren'],
     // 27 april 2031 is een zondag; dan is het feest op zaterdag.
     ['2031-4-26', 'koningsdag'],
     ['2031-4-27', 'lente'],
@@ -70,6 +93,11 @@ describe('kalender van de thema’s', () => {
     expect(themeOn(on('2027-12-25'), ['kerst'])).toBe('winter');
     expect(themeOn(on('2027-12-10'), ['kerst'])).toBe('herfst');
     expect(themeOn(on('2027-12-25'), ['kerst', 'winter'])).toBe('geen');
+  });
+
+  it('toont op 11 november Wapenstilstand als Sint-Maarten uit staat', () => {
+    expect(themeOn(on('2027-11-11'), ['sint-maarten'])).toBe('wapenstilstand');
+    expect(themeOn(on('2027-11-10'), ['sint-maarten'])).toBe('herfst');
   });
 
   it('ziet of er een nieuwe periode is ingegaan', () => {
