@@ -95,12 +95,15 @@ export class SeasonPicker {
     const text = (day: Day): string => format.format(dateOf(day));
     return [...EVENTS, ...SEASONS].map((theme: Theme) => {
       const [from, to] = nextPeriod(theme, this.season.today());
+      const range =
+        from === to ? text(from) : this.i18n.t('season.range', { from: text(from), to: text(to) });
       return {
         theme,
+        // Deze twee vallen op dezelfde dag, zie de kalender.
         range:
-          from === to
-            ? text(from)
-            : this.i18n.t('season.range', { from: text(from), to: text(to) }),
+          theme === 'wapenstilstand'
+            ? this.i18n.t('season.instead', { date: range, theme: this.name('sint-maarten') })
+            : range,
       };
     });
   });
