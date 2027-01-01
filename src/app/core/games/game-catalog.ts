@@ -120,6 +120,14 @@ export const GAMES: readonly GameInfo[] = [
     bots: 2,
   },
   {
+    slug: 'jokeren',
+    playable: true,
+    image: 'images/games/jokeren.svg',
+    players: [2, 6],
+    kind: 'cards',
+    bots: 3,
+  },
+  {
     slug: 'klein-hartenjagen',
     playable: true,
     image: 'images/games/klein-hartenjagen.svg',

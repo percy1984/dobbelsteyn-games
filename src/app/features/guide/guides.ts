@@ -11,6 +11,7 @@ export const GUIDES: Readonly<Record<string, () => Promise<GameGuide>>> = {
   'canasta-2v2': canasta,
   commander: () => import('./content/commander').then((m) => m.GUIDE),
   hofpost: () => import('./content/hofpost').then((m) => m.GUIDE),
+  jokeren: () => import('./content/jokeren').then((m) => m.GUIDE),
   'klein-hartenjagen': () => import('./content/klein-hartenjagen').then((m) => m.GUIDE),
   mancala: () => import('./content/mancala').then((m) => m.GUIDE),
   maxxen: () => import('./content/maxxen').then((m) => m.GUIDE),
