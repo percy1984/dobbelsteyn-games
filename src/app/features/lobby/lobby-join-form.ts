@@ -3,13 +3,15 @@ import { FormField, form, maxLength, pattern, required, submit } from '@angular/
 import { I18n } from '../../core/i18n/i18n';
 import { LobbyApi } from '../../core/lobby/lobby-api';
 import { LobbyView } from '../../core/lobby/lobby.models';
+import { PlayerPrefs } from '../../core/player/player-prefs';
 
-/** Joinscherm van een lobby: naam (en PIN bij een privélobby). Je typt je naam elke keer opnieuw. */
+/** Joinscherm van een lobby: naam (en PIN bij een privélobby). Je naam van de vorige keer staat er al. */
 @Component({
   imports: [FormField],
   selector: 'dg-lobby-join-form',
   template: `
     <section class="card" aria-labelledby="join-title">
+      <p class="game">{{ i18n.gameName(lobby().game) }}</p>
       <h1 id="join-title">{{ i18n.t('join.title', { code: lobby().code }) }}</h1>
 
       @if (closedReason(); as reason) {
@@ -43,7 +45,9 @@ import { LobbyView } from '../../core/lobby/lobby.models';
           @if (error()) {
             <p class="alert" role="alert">{{ error() }}</p>
           }
-          <button class="button" type="submit">{{ i18n.t('join.submit') }}</button>
+          <button class="button button--big button--wide" type="submit">
+            {{ i18n.t('join.submit') }}
+          </button>
         </form>
       }
     </section>
@@ -51,13 +55,19 @@ import { LobbyView } from '../../core/lobby/lobby.models';
   styles: `
     h1 {
       margin: 0 0 1rem;
-      font-size: 1.5rem;
+      font-size: 1.75rem;
+    }
+    .game {
+      margin: 0;
+      color: var(--dg-accent);
+      font-weight: 800;
     }
   `,
 })
 export class LobbyJoinForm {
   protected readonly i18n = inject(I18n);
   private readonly lobbyApi = inject(LobbyApi);
+  private readonly prefs = inject(PlayerPrefs);
 
   readonly lobby = input.required<LobbyView>();
   /** PIN uit de gescande link; dan hoeft de speler hem niet te typen. */
@@ -76,7 +86,7 @@ export class LobbyJoinForm {
     return lobby.seats.length >= lobby.maxPlayers ? ('error.lobby_full' as const) : null;
   });
 
-  protected readonly joinModel = signal({ name: '', pin: '' });
+  protected readonly joinModel = signal({ name: this.prefs.name(), pin: '' });
   protected readonly joinForm = form(this.joinModel, (path) => {
     required(path.name);
     maxLength(path.name, 20);
@@ -89,6 +99,7 @@ export class LobbyJoinForm {
     submit(this.joinForm, async () => {
       const { name, pin } = this.joinModel();
       try {
+        this.prefs.setName(name);
         this.joined.emit(
           await this.lobbyApi.join(this.lobby().code, name, this.pinFromLink() || pin),
         );

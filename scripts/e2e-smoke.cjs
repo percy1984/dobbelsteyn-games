@@ -58,7 +58,7 @@ const text = (page, selector) => page.$eval(selector, (el) => el.textContent.tri
 
 async function clickButton(page, label) {
   const handle = await page.evaluateHandle(
-    (l) => [...document.querySelectorAll('button, a')].find((b) => b.textContent.trim().includes(l)),
+    (l) => [...document.querySelectorAll('button, a')].find((b) => (b.textContent + ' ' + (b.ariaLabel ?? '')).includes(l)),
     label,
   );
   if (!handle.asElement()) throw new Error('Knop niet gevonden: ' + label);
@@ -66,6 +66,8 @@ async function clickButton(page, label) {
 }
 
 async function type(page, selector, value) {
+  // Tijdens de schermovergang vangt de browser nog geen tikken op.
+  await sleep(500);
   await page.click(selector);
   await page.type(selector, value);
 }

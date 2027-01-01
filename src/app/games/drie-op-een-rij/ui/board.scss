@@ -1,5 +1,6 @@
 :host {
-  display: block;
+  display: grid;
+  place-content: center;
   width: 100%;
   height: 100%;
   container-type: size;
@@ -8,14 +9,49 @@
 .board {
   position: relative;
   aspect-ratio: var(--cols) / var(--rows);
-  width: min(100cqw, 100cqh * var(--cols) / var(--rows));
+  // De lijst om het bord is een schaduw: daar is rondom ruimte voor nodig.
+  width: min(100cqw - 0.75rem, (100cqh - 1rem) * var(--cols) / var(--rows));
   margin: 0 auto;
-  border-radius: 0.75rem;
-  background: var(--dor-board);
+  border-radius: 1rem;
+  background: linear-gradient(
+    color-mix(in oklab, var(--dor-board), var(--dor-frame) 22%),
+    var(--dor-board)
+  );
+  box-shadow:
+    inset 0 0 1.25rem rgb(0 0 0 / 0.5),
+    0 0 0 0.125rem color-mix(in oklab, var(--dor-frame), black 55%),
+    0 0 0 0.375rem var(--dor-frame),
+    0 -0.0625rem 0 0.375rem color-mix(in oklab, var(--dor-frame), white 45%),
+    0 0.3125rem 0 0.375rem color-mix(in oklab, var(--dor-frame), black 45%),
+    0 1rem 2rem 0.375rem rgb(0 0 0 / 0.5),
+    0 0 3rem color-mix(in oklab, var(--dor-frame), transparent 60%);
   // Nieuwe stenen komen van boven het bord binnen: buiten het bord zie je ze niet.
   overflow: hidden;
   touch-action: none;
   user-select: none;
+}
+
+// Af en toe glijdt er een lichtstreep over het bord.
+.board::after {
+  position: absolute;
+  inset: -20% auto -20% 0;
+  inline-size: 28%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.16), transparent);
+  pointer-events: none;
+  content: '';
+  transform: translateX(-160%) rotate(14deg);
+  animation: sheen 9s ease-in-out 2s infinite;
+}
+
+@keyframes sheen {
+  from {
+    transform: translateX(-160%) rotate(14deg);
+  }
+
+  14%,
+  to {
+    transform: translateX(460%) rotate(14deg);
+  }
 }
 
 .layer {
@@ -33,31 +69,41 @@
 
 .floor {
   position: relative;
-  margin: 2px;
-  border-radius: 0.6rem;
+  margin: 1.5px;
+  border-radius: 22%;
   background: var(--dor-cell);
+  box-shadow:
+    inset 0 0.1875rem 0.3125rem rgb(0 0 0 / 0.35),
+    0 1px 0 rgb(255 255 255 / 0.1);
 }
 
 .floor--hole {
   background: transparent;
+  box-shadow: none;
 }
 
 // Goud en zilver: elk een eigen kleur én patroon, zodat kleur niet de enige aanwijzing is.
 .floor--gold {
-  background: repeating-linear-gradient(
-    45deg,
-    var(--dor-gold) 0 0.4rem,
-    color-mix(in srgb, var(--dor-gold) 70%, #fff) 0.4rem 0.8rem
-  );
-  box-shadow: inset 0 0 0 3px var(--dor-gold-edge);
+  background:
+    linear-gradient(160deg, rgb(255 255 255 / 0.45), transparent 45%, rgb(110 60 0 / 0.35)),
+    repeating-linear-gradient(
+      45deg,
+      var(--dor-gold) 0 0.3rem,
+      color-mix(in srgb, var(--dor-gold) 72%, #fff) 0.3rem 0.6rem
+    );
+  box-shadow:
+    inset 0 0 0 3px var(--dor-gold-edge),
+    inset 0 0 0 4px rgb(255 245 200 / 0.6);
 }
 
 .floor--silver {
-  background: repeating-linear-gradient(
-    0deg,
-    var(--dor-silver) 0 0.3rem,
-    color-mix(in srgb, var(--dor-silver) 70%, #fff) 0.3rem 0.6rem
-  );
+  background:
+    linear-gradient(160deg, rgb(255 255 255 / 0.55), transparent 45%, rgb(20 30 60 / 0.3)),
+    repeating-linear-gradient(
+      0deg,
+      var(--dor-silver) 0 0.25rem,
+      color-mix(in srgb, var(--dor-silver) 70%, #fff) 0.25rem 0.5rem
+    );
   box-shadow:
     inset 0 0 0 3px var(--dor-silver-edge),
     inset 0 0 0 7px var(--dor-silver),
@@ -179,8 +225,27 @@
 
 .piece__body {
   position: absolute;
-  inset: 8%;
-  transition: transform 120ms ease-out;
+  inset: 7%;
+  transition: transform 160ms var(--dg-spring);
+}
+
+// Geland of op zijn plek: de steen veert even door.
+.piece--stabiel .piece__body {
+  animation: land 280ms ease-out;
+}
+
+@keyframes land {
+  from {
+    transform: scale(1, 1);
+  }
+
+  30% {
+    transform: translateY(5%) scale(1.1, 0.88);
+  }
+
+  65% {
+    transform: translateY(-3%) scale(0.96, 1.05);
+  }
 }
 
 .piece__img,
@@ -219,13 +284,81 @@
   text-align: center;
 }
 
+.piece--selected {
+  z-index: 1;
+}
+
 .piece--selected .piece__body {
-  transform: scale(1.12);
+  transform: scale(1.14);
+  filter: brightness(1.12) drop-shadow(0 0 0.375rem #fff);
+  animation: pick 700ms ease-in-out infinite alternate;
+}
+
+@keyframes pick {
+  from {
+    transform: scale(1.06) rotate(-3deg);
+  }
+
+  to {
+    transform: scale(1.18) rotate(3deg);
+  }
+}
+
+.piece--hinted .piece__body {
+  animation: nudge 1.6s ease-in-out infinite;
+}
+
+@keyframes nudge {
+  0%,
+  40%,
+  to {
+    transform: none;
+  }
+
+  10%,
+  30% {
+    transform: rotate(-9deg) scale(1.1);
+  }
+
+  20% {
+    transform: rotate(9deg) scale(1.1);
+  }
+}
+
+// Bom en kruis: de laag erover ademt, zodat je ze meteen ziet liggen.
+.piece--special .piece__overlay {
+  animation: breathe 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes breathe {
+  to {
+    transform: scale(1.08);
+    filter: drop-shadow(0 0 0.3125rem #fff);
+  }
 }
 
 // Cosmetisch: gematchte stenen lichten even op.
 .piece--gemarkeerd .piece__body {
-  filter: brightness(1.35) drop-shadow(0 0 0.4rem #fff);
+  transform: scale(1.16);
+  filter: brightness(1.4) drop-shadow(0 0 0.4rem #fff);
+}
+
+// Weg: de steen knapt in elkaar (de engine laat hem vervagen).
+.piece--verdwijnend .piece__body {
+  transform: scale(0.35) rotate(35deg);
+  filter: brightness(1.8);
+  transition-duration: 220ms;
+}
+
+// Een bom, kruis of ster verschijnt met een zwaai.
+.piece--verschijnend .piece__body {
+  animation: appear 360ms var(--dg-spring);
+}
+
+@keyframes appear {
+  from {
+    transform: scale(0.2) rotate(-120deg);
+  }
 }
 
 // Geraakte speciale steen: licht fel op en wordt iets groter, en gaat daarna af.
@@ -242,7 +375,7 @@
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: 0.6rem;
+  border-radius: 22%;
   background: transparent;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -261,8 +394,9 @@
 // Gekozen steen: dikke rand (en de steen wordt iets groter), niet alleen een kleurverschil.
 .cell--selected {
   box-shadow:
-    inset 0 0 0 5px var(--dor-accent),
-    inset 0 0 0 8px #000;
+    inset 0 0 0 4px var(--dor-accent),
+    inset 0 0 0 6px rgb(0 0 0 / 0.85),
+    0 0 1rem var(--dor-accent);
 }
 
 .cell--hint {
@@ -283,10 +417,27 @@
 
 // Bewegingsduren in de engine blijven gelijk; alleen gloed en pop gaan uit.
 @media (prefers-reduced-motion: reduce) {
-  .piece__body {
+  .piece__body,
+  .piece[class] .piece__body {
     transition: none;
+    animation: none;
   }
 
+  .board::after,
+  .piece--special .piece__overlay {
+    animation: none;
+  }
+
+  .piece--selected .piece__body {
+    transform: scale(1.12);
+  }
+
+  .piece--verdwijnend .piece__body,
+  .piece--gemarkeerd .piece__body {
+    transform: none;
+  }
+
+  .piece--verdwijnend .piece__body,
   .piece--gemarkeerd .piece__body,
   .piece--lit .piece__body {
     filter: none;
@@ -313,8 +464,7 @@
 
 // Hamer actief: duidelijke rand en een eigen cursor; geen knipperen.
 .board--hammer {
-  outline: 6px solid var(--dor-accent);
-  outline-offset: -6px;
+  outline: 0.375rem solid var(--dor-accent);
 
   .cell {
     cursor: crosshair;

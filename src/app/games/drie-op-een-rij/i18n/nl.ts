@@ -11,58 +11,82 @@ export const NL = {
   'cat.verlies': 'Verliesmechanieken',
 
   'mech.goud.naam': 'Goud',
-  'mech.goud.uitleg': 'Goud ligt onder de stenen. Maak een match bovenop het goud of laat het ontploffen. Haal al het goud weg.',
+  'mech.goud.uitleg':
+    'Goud ligt onder de stenen. Maak een match bovenop het goud of laat het ontploffen. Haal al het goud weg.',
   'mech.zilver.naam': 'Zilver',
   'mech.zilver.uitleg': 'Zilver moet je twee keer raken. Eerst wordt het goud, daarna is het weg.',
   'mech.amulet.naam': 'Amulet',
-  'mech.amulet.uitleg': 'Een amulet valt mee met de stenen. Breng hem naar de onderste rij, dan heb je hem.',
+  'mech.amulet.uitleg':
+    'Een amulet valt mee met de stenen. Breng hem naar de onderste rij, dan heb je hem.',
   'mech.verborgenSchat.naam': 'Verborgen schat',
-  'mech.verborgenSchat.uitleg': 'Onder een groepje goud ligt een schat. Haal al het goud erboven weg, dan komt de schat tevoorschijn.',
+  'mech.verborgenSchat.uitleg':
+    'Onder een groepje goud ligt een schat. Haal al het goud erboven weg, dan komt de schat tevoorschijn.',
   'mech.reiziger.naam': 'Reiziger',
-  'mech.reiziger.uitleg': 'Een figuurtje met een pad naar de uitgang. Maak een match op het volgende vakje van zijn pad, dan zet hij een stap.',
+  'mech.reiziger.uitleg':
+    'Een figuurtje met een pad naar de uitgang. Maak een match op het volgende vakje van zijn pad, dan zet hij een stap.',
   'mech.grootBlok.naam': 'Groot blok',
-  'mech.grootBlok.uitleg': 'Een groot blok over meerdere vakjes. Maak er matches naast tot het blok verdwijnt.',
+  'mech.grootBlok.uitleg':
+    'Een groot blok over meerdere vakjes. Maak er matches naast tot het blok verdwijnt.',
   'mech.ketting.naam': 'Ketting',
-  'mech.ketting.uitleg': 'Een steen met een ketting kan niet wisselen en valt niet. Maak een match met de steen erin om een schakel weg te halen.',
+  'mech.ketting.uitleg':
+    'Een steen met een ketting kan niet wisselen en valt niet. Maak een match met de steen erin om een schakel weg te halen.',
   'mech.rotsblok.naam': 'Rotsblok',
-  'mech.rotsblok.uitleg': 'Een rotsblok neemt een vakje in. Maak een match ernaast of laat iets ontploffen. Het getal zegt hoe vaak nog.',
+  'mech.rotsblok.uitleg':
+    'Een rotsblok neemt een vakje in. Maak een match ernaast of laat iets ontploffen. Het getal zegt hoe vaak nog.',
   'mech.muntblok.naam': 'Muntblok',
-  'mech.muntblok.uitleg': 'Werkt als een rotsblok. Breek je het, dan krijg je extra punten en vult de hamer sneller.',
+  'mech.muntblok.uitleg':
+    'Werkt als een rotsblok. Breek je het, dan krijg je extra punten en vult de hamer sneller.',
   'mech.kleurblok.naam': 'Kleurblok',
-  'mech.kleurblok.uitleg': 'Een blok met een kleur. Alleen een match ernaast in die kleur, of de hamer, raakt het.',
+  'mech.kleurblok.uitleg':
+    'Een blok met een kleur. Alleen een match ernaast in die kleur, of de hamer, raakt het.',
   'mech.hars.naam': 'Hars',
-  'mech.hars.uitleg': 'Hars plakt op een steen. Maak een match met de steen erin: eerst gaat de hars weg, de steen blijft liggen.',
+  'mech.hars.uitleg':
+    'Hars plakt op een steen. Maak een match met de steen erin: eerst gaat de hars weg, de steen blijft liggen.',
   'mech.veer.naam': 'Veer',
-  'mech.veer.uitleg': 'Een veer valt mee met de stenen. Eén match ernaast of een explosie blaast hem weg.',
+  'mech.veer.uitleg':
+    'Een veer valt mee met de stenen. Eén match ernaast of een explosie blaast hem weg.',
   'mech.schild.naam': 'Schild',
-  'mech.schild.uitleg': 'Een schild houdt alles tegen, behalve een bom, een kruis of de sterke hamer. Daarna wordt het een rotsblok.',
+  'mech.schild.uitleg':
+    'Een schild houdt alles tegen, behalve een bom, een kruis of de sterke hamer. Daarna wordt het een rotsblok.',
   'mech.muur.naam': 'Muur',
-  'mech.muur.uitleg': 'Een muur staat tussen twee vakjes. Je kunt er niet overheen wisselen en stenen vallen er niet doorheen.',
+  'mech.muur.uitleg':
+    'Een muur staat tussen twee vakjes. Je kunt er niet overheen wisselen en stenen vallen er niet doorheen.',
   'mech.olie.naam': 'Olie',
-  'mech.olie.uitleg': 'Olie neemt een vakje in. Haal je in een zet geen olie weg, dan kruipt de olie naar een vakje ernaast.',
+  'mech.olie.uitleg':
+    'Olie neemt een vakje in. Haal je in een zet geen olie weg, dan kruipt de olie naar een vakje ernaast.',
   'mech.oliebron.naam': 'Oliebron',
   'mech.oliebron.uitleg': 'Uit een oliebron komt steeds nieuwe olie. De bron zelf gaat nooit weg.',
   'mech.goudzakje.naam': 'Goudzakje',
-  'mech.goudzakje.uitleg': 'Soms valt er een goudzakje. Maak drie goudzakjes op een rij: daar komt dan goud onder. Meer werk, meer punten.',
+  'mech.goudzakje.uitleg':
+    'Soms valt er een goudzakje. Maak drie goudzakjes op een rij: daar komt dan goud onder. Meer werk, meer punten.',
   'mech.portaal.naam': 'Portaal',
-  'mech.portaal.uitleg': 'Stenen die in een portaal vallen, komen eruit bij het portaal met dezelfde kleur en hetzelfde cijfer.',
+  'mech.portaal.uitleg':
+    'Stenen die in een portaal vallen, komen eruit bij het portaal met dezelfde kleur en hetzelfde cijfer.',
   'mech.lopendeBand.naam': 'Lopende band',
-  'mech.lopendeBand.uitleg': 'Na elke zet schuift alles op de band één vakje op, in de richting van de pijlen.',
+  'mech.lopendeBand.uitleg':
+    'Na elke zet schuift alles op de band één vakje op, in de richting van de pijlen.',
   'mech.altaar.naam': 'Altaar',
-  'mech.altaar.uitleg': 'Maak een match naast het altaar in zijn kleur. Na je zet ontploffen de acht vakjes eromheen.',
+  'mech.altaar.uitleg':
+    'Maak een match naast het altaar in zijn kleur. Na je zet ontploffen de acht vakjes eromheen.',
   'mech.stekelbol.naam': 'Stekelbol',
-  'mech.stekelbol.uitleg': 'Maak een match ernaast in zijn kleur, dan ontploft de hele rij of kolom. Na elke zet draait hij om.',
+  'mech.stekelbol.uitleg':
+    'Maak een match ernaast in zijn kleur, dan ontploft de hele rij of kolom. Na elke zet draait hij om.',
   'mech.pers.naam': 'Pers',
-  'mech.pers.uitleg': 'Matches ernaast in zijn kleur vullen de pers. Is hij vol, dan verdwijnen alle stenen van die kleur.',
+  'mech.pers.uitleg':
+    'Matches ernaast in zijn kleur vullen de pers. Is hij vol, dan verdwijnen alle stenen van die kleur.',
   'mech.waterklok.naam': 'Waterklok',
-  'mech.waterklok.uitleg': 'Matches ernaast in zijn kleur vullen de klok. Is hij vol, dan krijgen drie stenen zijn kleur.',
+  'mech.waterklok.uitleg':
+    'Matches ernaast in zijn kleur vullen de klok. Is hij vol, dan krijgen drie stenen zijn kleur.',
   'mech.tijdbom.naam': 'Tijdbom',
-  'mech.tijdbom.uitleg': 'Na elke zet telt de tijdbom één af. Haal hem weg voordat hij op nul staat, anders is het level verloren.',
+  'mech.tijdbom.uitleg':
+    'Na elke zet telt de tijdbom één af. Haal hem weg voordat hij op nul staat, anders is het level verloren.',
   'mech.klimmer.naam': 'Klimmer',
-  'mech.klimmer.uitleg': 'Na elke zet klimt de klimmer één vakje omhoog. Vang hem met een match voordat hij de bovenste rij haalt.',
+  'mech.klimmer.uitleg':
+    'Na elke zet klimt de klimmer één vakje omhoog. Vang hem met een match voordat hij de bovenste rij haalt.',
 
-  'titel': 'Drie op een rij',
-  'start.intro': 'Wissel twee stenen die naast elkaar liggen. Drie of meer gelijke stenen op een rij verdwijnen. Haal al het goud weg om het level te halen.',
+  titel: 'Drie op een rij',
+  'start.intro':
+    'Wissel twee stenen die naast elkaar liggen. Drie of meer gelijke stenen op een rij verdwijnen. Haal al het goud weg om het level te halen.',
   'start.nieuw': 'Nieuw spel',
   'start.vandaag': 'Bord van de dag',
   'start.uitleg': 'Hoe werkt het?',
@@ -71,6 +95,9 @@ export const NL = {
   'hud.beurten': 'Beurten over: {n}',
   'hud.tijd': 'Tijd: {t}',
   'hud.bord': 'Bordnummer: {nummer}',
+  'hud.puntenKort': 'Punten',
+  'hud.beurtenKort': 'Beurten',
+  'hud.tijdKort': 'Tijd',
   'hud.kopieer': 'Kopieer',
   'hud.gekopieerd': 'Gekopieerd',
   'hud.bezig': 'Even wachten',
@@ -86,7 +113,8 @@ export const NL = {
   'doel.grootBlok': 'Grote blokken: {done} van {target}',
   'doel.klimmer': 'Klimmers: {done} van {target}',
   'bord.label': 'Speelbord, {rows} rijen en {cols} kolommen',
-  'bord.uitleg': 'Kies een steen en daarna een steen ernaast om te wisselen. Met de pijltjestoetsen ga je over het bord, met Enter of spatie kies je.',
+  'bord.uitleg':
+    'Kies een steen en daarna een steen ernaast om te wisselen. Met de pijltjestoetsen ga je over het bord, met Enter of spatie kies je.',
   'cel.positie': 'rij {r}, kolom {c}',
   'cel.leeg': 'leeg',
   'cel.gat': 'geen vakje',
@@ -111,6 +139,13 @@ export const NL = {
   'melding.vergrendeld': 'Even wachten tot alles stilligt.',
   'melding.geschud': 'Geen zetten meer, het bord wordt geschud.',
   'melding.cascade': 'Kettingreactie!',
+  'combo.2': 'Mooi!',
+  'combo.3': 'Geweldig!',
+  'combo.4': 'Fantastisch!',
+  'combo.5': 'Ongelooflijk!',
+  'combo.6': 'Legendarisch!',
+  'combo.doel': 'Doel gehaald!',
+  'combo.level': 'Level gehaald!',
   'melding.gewonnen': 'Gewonnen!',
   'melding.verloren': 'Helaas, niet gehaald.',
   'melding.hint': 'Hint: wissel {a} met {b}.',
@@ -132,7 +167,8 @@ export const NL = {
   'intro.titel': 'Hoe werkt het?',
   'intro.stap': 'Stap {n} van {total}',
   'intro.1': 'Klik op een steen en daarna op een steen ernaast. Ze wisselen van plek.',
-  'intro.2': 'Komen er drie of meer gelijke stenen op een rij, dan verdwijnen ze. De stenen erboven vallen naar beneden.',
+  'intro.2':
+    'Komen er drie of meer gelijke stenen op een rij, dan verdwijnen ze. De stenen erboven vallen naar beneden.',
   'intro.3': 'Haal al het goud onder de stenen weg om het level te halen. Let op je beurten.',
   'intro.vorige': 'Vorige',
   'intro.volgende': 'Volgende',
@@ -182,8 +218,10 @@ export const NL = {
   'invoer.label': 'Zetten terwijl stenen nog vallen',
   'invoer.locked': 'Locked',
   'invoer.unlocked': 'Unlocked',
-  'invoer.locked.uitleg': 'Je wacht tot alle stenen stilliggen. Daarna doe je je volgende zet. Rustig en overzichtelijk.',
-  'invoer.unlocked.uitleg': 'Je speelt door terwijl stenen nog vallen. Je nieuwe zet zorgt voor eigen gevolgen en cascades. Sneller, maar drukker.',
+  'invoer.locked.uitleg':
+    'Je wacht tot alle stenen stilliggen. Daarna doe je je volgende zet. Rustig en overzichtelijk.',
+  'invoer.unlocked.uitleg':
+    'Je speelt door terwijl stenen nog vallen. Je nieuwe zet zorgt voor eigen gevolgen en cascades. Sneller, maar drukker.',
   'start.verder': 'Verder spelen',
   'start.verderUitleg': 'Level {level}, bordnummer {nummer}',
   'inst.titel': 'Instellingen',
@@ -199,8 +237,10 @@ export const NL = {
   'bordkeuze.nummerHint': 'Bijvoorbeeld v1-papa, of gewoon een woord.',
   'bordkeuze.nummerFout': 'Dit bordnummer kan het spel niet lezen.',
   'thema.label': 'Thema',
+  'groep.bord': 'Bord en thema',
   'groep.elementen': 'Spelelementen',
-  'groep.elementenUitleg': 'Kies wat er in de levels mag voorkomen. Nieuwe onderdelen worden de eerste keer kort uitgelegd.',
+  'groep.elementenUitleg':
+    'Kies wat er in de levels mag voorkomen. Nieuwe onderdelen worden de eerste keer kort uitgelegd.',
   'preset.label': 'Kies een set',
   'preset.standaard': 'Standaard (rustig)',
   'preset.klassiek': 'Klassiek',
@@ -229,7 +269,8 @@ export const NL = {
   'geluid.aan': 'Geluid aan',
   'geluid.volume': 'Volume',
   'reset.knop': 'Standaardinstellingen herstellen',
-  'reset.vraag': 'Alle instellingen terugzetten naar standaard? Je scores en voortgang blijven bewaard.',
+  'reset.vraag':
+    'Alle instellingen terugzetten naar standaard? Je scores en voortgang blijven bewaard.',
   'reset.ja': 'Ja, terugzetten',
   'reset.nee': 'Nee, laten staan',
   'reset.klaar': 'De standaardinstellingen staan weer aan.',
@@ -239,16 +280,19 @@ export const NL = {
   'scores.regel': '{n} punten, level {level}',
   'uitslag.record': 'Nieuw record!',
   'uitslag.plek': 'Plek {n} in je beste scores.',
-  'url.uitleg': 'Dit spel gebruikt de instellingen uit de link. Je eigen instellingen blijven zoals ze waren.',
+  'url.uitleg':
+    'Dit spel gebruikt de instellingen uit de link. Je eigen instellingen blijven zoals ze waren.',
   'url.bewaren': 'Deze instellingen bewaren',
   'url.bewaard': 'De instellingen zijn bewaard.',
   'pauze.later': 'Gaat in zodra alle stenen stilliggen.',
   'schakelaar.aan': 'Aan',
   'schakelaar.uit': 'Uit',
   'credits.titel': 'Credits',
-  'credits.intro': 'Wie heeft wat gemaakt. Alles staat op deze website zelf; het spel haalt niets van andere websites.',
+  'credits.intro':
+    'Wie heeft wat gemaakt. Alles staat op deze website zelf; het spel haalt niets van andere websites.',
   'credits.tekeningen': 'Stenen en spelelementen: zelf getekend (SVG), eigen werk.',
-  'credits.lettertype': 'Lettertype: Atkinson Hyperlegible, Braille Institute of America (SIL Open Font License 1.1).',
+  'credits.lettertype':
+    'Lettertype: Atkinson Hyperlegible, Braille Institute of America (SIL Open Font License 1.1).',
   'credits.geluid': 'Geluid: zachte tonen, in de browser gemaakt met Web Audio.',
   'cel.hars': 'met hars',
   'cel.tijdbom': 'tijdbom, nog {n} beurten',

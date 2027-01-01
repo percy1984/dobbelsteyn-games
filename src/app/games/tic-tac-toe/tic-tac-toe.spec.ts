@@ -106,10 +106,11 @@ describe('TicTacToe', () => {
 
   it('toont de tekens en markeert de winnende lijn', async () => {
     const board: Mark[] = ['X', 'X', 'X', 'O', 'O', null, null, null, null];
-    const { cells } = await render(board, { line: [0, 1, 2], activeSeats: [] });
+    const { cells, el } = await render(board, { line: [0, 1, 2], activeSeats: [] });
 
-    expect(cells()[0].textContent?.trim()).toBe('X');
-    expect(cells()[3].textContent?.trim()).toBe('O');
+    expect(cells()[0].querySelector('path')).not.toBeNull();
+    expect(cells()[3].querySelector('circle')).not.toBeNull();
+    expect(el.querySelector('.strike')).not.toBeNull();
     expect(cells().filter((cell) => cell.classList.contains('cell--win'))).toHaveLength(3);
     expect(cells()[4].classList.contains('cell--win')).toBe(false);
   });
@@ -132,16 +133,16 @@ describe('TicTacToe', () => {
   it('toont wie welk teken speelt en wie jijzelf bent', async () => {
     const { el } = await render(EMPTY);
 
-    const players = Array.from(el.querySelectorAll('.ttt__player')).map((p) =>
+    const players = Array.from(el.querySelectorAll('.duel__side')).map((p) =>
       p.textContent?.replace(/\s+/g, ' ').trim(),
     );
-    expect(players).toEqual(['X Percy (jij)', 'O Anna']);
+    expect(players).toEqual(['Percy (jij)X', 'Anna O']);
   });
 
   it('herkent jezelf ook als je het tweede teken speelt', async () => {
     const { el } = await render(EMPTY, { mySeatNo: 1, activeSeats: [1] });
 
-    expect(el.querySelector('.ttt__player--me')?.textContent).toContain('Anna');
+    expect(el.querySelector('.duel__side--me')?.textContent).toContain('Anna');
   });
 
   it('is bruikbaar zonder spelstaat (bijvoorbeeld net voor het begin)', async () => {

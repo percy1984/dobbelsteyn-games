@@ -1,27 +1,25 @@
 @let s = store.state();
 @let setup = store.setup();
-<main class="game" [class.game--groot]="large()">
+<main class="game" [attr.data-fx]="setup?.settings?.sound === false ? 'off' : null">
   <h1 class="visually-hidden">{{ texts.t('titel') }}</h1>
   @if (s && setup) {
-    <div class="game__hud">
-      <dg-dor-hud
-        [state]="s"
-        [theme]="store.theme()"
-        [seed]="setup.seed"
-        [level]="setup.level"
-        [busy]="store.busy()"
-        [hammerLevel]="store.hammerLevel()"
-        [hammerUsable]="store.hammerUsable()"
-        [hammerMode]="store.hammerMode()"
-        [canUndo]="store.canUndo()"
-        [compact]="large()"
-        (sizeToggled)="toggleLarge()"
-        (hammerRequested)="store.toggleHammer()"
-        (undoRequested)="askUndo()"
-        (hintRequested)="store.showHint()"
-        (pauseRequested)="store.pause()"
-      />
-    </div>
+    <dg-dor-hud
+      [state]="s"
+      [theme]="store.theme()"
+      [seed]="setup.seed"
+      [level]="setup.level"
+      [busy]="store.busy()"
+      [hammerLevel]="store.hammerLevel()"
+      [hammerUsable]="store.hammerUsable()"
+      [hammerMode]="store.hammerMode()"
+      [canUndo]="store.canUndo()"
+      [compact]="large()"
+      (sizeToggled)="toggleLarge()"
+      (hammerRequested)="store.toggleHammer()"
+      (undoRequested)="askUndo()"
+      (hintRequested)="store.showHint()"
+      (pauseRequested)="store.pause()"
+    />
     <div class="game__board">
       <dg-dor-board
         [state]="s"
@@ -37,18 +35,32 @@
         <p class="game__banner" aria-hidden="true">{{ store.banner() }}</p>
       }
     </div>
+    <dg-dor-effects [events]="store.effects()" [rows]="s.rows" [cols]="s.cols" />
+    @if (s.result === 'gewonnen') {
+      <dg-confetti />
+    }
   }
   <p class="visually-hidden" aria-live="polite" aria-atomic="true">{{ store.announcement() }}</p>
 </main>
 
 @if (card(); as c) {
-  <dg-modal [open]="true" [title]="c.kind === 'intro' ? texts.t('intro.titel') : texts.t('nieuw.titel', { naam: texts.mechanicName(c.id) })" (closed)="closeCard()">
+  <dg-modal
+    [open]="true"
+    [title]="
+      c.kind === 'intro'
+        ? texts.t('intro.titel')
+        : texts.t('nieuw.titel', { naam: texts.mechanicName(c.id) })
+    "
+    (closed)="closeCard()"
+  >
     @if (c.kind === 'intro') {
       <dg-dor-intro-steps [theme]="store.theme()" (done)="closeCard()" />
     } @else {
       <dg-dor-mechanic-card [mechanic]="c.id" [theme]="store.theme()" [showName]="false" />
-      <div class="dialog__actions">
-        <button type="button" class="button" (click)="closeCard()">{{ texts.t('nieuw.ok') }}</button>
+      <div class="dialog__stack">
+        <button type="button" class="button button--wide" (click)="closeCard()">
+          {{ texts.t('nieuw.ok') }}
+        </button>
       </div>
     }
   </dg-modal>
@@ -57,36 +69,61 @@
 <dg-modal [open]="undoAsked()" [title]="texts.t('terug.titel')" (closed)="undoAsked.set(false)">
   <p class="dialog__text">{{ texts.t('terug.uitleg') }}</p>
   @if (store.undoCount() > 1) {
-    <p class="dialog__text"><strong>{{ texts.t('terug.meer', { n: store.undoCount() }) }}</strong></p>
+    <p class="dialog__text">
+      <strong>{{ texts.t('terug.meer', { n: store.undoCount() }) }}</strong>
+    </p>
   }
   <div class="dialog__stack">
     <button type="button" class="button" (click)="confirmUndo()">{{ texts.t('terug.ja') }}</button>
-    <button type="button" class="button button--secondary" (click)="undoAsked.set(false)">{{ texts.t('terug.nee') }}</button>
+    <button type="button" class="button button--secondary" (click)="undoAsked.set(false)">
+      {{ texts.t('terug.nee') }}
+    </button>
   </div>
 </dg-modal>
 
 <dg-modal [open]="store.paused() && !card()" [title]="texts.t('pauze.titel')" (closed)="resume()">
   @let current = store.setup()?.settings;
   <div class="dialog__stack">
-    <button type="button" class="button" (click)="resume()">{{ texts.t('pauze.verder') }}</button>
-    <button type="button" class="button button--secondary" (click)="restart()">{{ texts.t('pauze.opnieuw') }}</button>
-    <button type="button" class="button button--secondary" (click)="stop()">{{ texts.t('pauze.stoppen') }}</button>
+    <button type="button" class="button button--big" (click)="resume()">
+      {{ texts.t('pauze.verder') }}
+    </button>
+    <button type="button" class="button button--secondary" (click)="restart()">
+      {{ texts.t('pauze.opnieuw') }}
+    </button>
+    <button type="button" class="button button--secondary" (click)="stop()">
+      {{ texts.t('pauze.stoppen') }}
+    </button>
   </div>
   @if (current) {
     <fieldset class="dialog__group">
       <legend>{{ texts.t('thema.label') }}</legend>
-      @for (th of themes; track th.id) {
-        <label class="dialog__choice">
-          <input type="radio" name="dor-pause-theme" [value]="th.id" [checked]="current.theme === th.id" (change)="chooseTheme(th.id)" />
-          <span>{{ texts.t(th.nameKey) }}</span>
-        </label>
-      }
+      <div class="dialog__themes">
+        @for (th of themes; track th.id) {
+          <label class="dialog__choice dialog__choice--theme">
+            <img [ngSrc]="th.tiles[4]" width="100" height="100" alt="" />
+            <span>{{ texts.t(th.nameKey) }}</span>
+            <input
+              type="radio"
+              name="dor-pause-theme"
+              [value]="th.id"
+              [checked]="current.theme === th.id"
+              (change)="chooseTheme(th.id)"
+            />
+          </label>
+        }
+      </div>
     </fieldset>
     <fieldset class="dialog__group">
       <legend>{{ texts.t('invoer.label') }}</legend>
       @for (i of inputModes; track i) {
         <label class="dialog__choice">
-          <input type="radio" name="dor-pause-input" [value]="i" [checked]="current.input === i" (change)="chooseInput(i)" />
+          <input
+            type="radio"
+            name="dor-pause-input"
+            [value]="i"
+            [checked]="current.input === i"
+            (change)="chooseInput(i)"
+          />
           <span>
             <strong>{{ texts.text('invoer.' + i) }}</strong>
             <span class="dialog__hint">{{ texts.text('invoer.' + i + '.uitleg') }}</span>
@@ -95,14 +132,16 @@
       }
       <p class="dialog__hint">{{ texts.t('pauze.later') }}</p>
     </fieldset>
-    <label class="dialog__choice">
+    <label class="dialog__choice dialog__choice--sound">
       <input type="checkbox" [checked]="current.sound" (change)="toggleSound()" />
       <strong>{{ texts.t('geluid.aan') }}</strong>
     </label>
     @if (fromLink()) {
       <div class="dialog__group">
         <p class="dialog__hint">{{ texts.t('url.uitleg') }}</p>
-        <button type="button" class="button button--secondary" (click)="keepSettings()">{{ texts.t('url.bewaren') }}</button>
+        <button type="button" class="button button--secondary" (click)="keepSettings()">
+          {{ texts.t('url.bewaren') }}
+        </button>
       </div>
     }
     <p class="dialog__hint" role="status">{{ keptMessage() }}</p>
@@ -115,34 +154,49 @@
     [title]="s.result === 'gewonnen' ? texts.t('uitslag.gewonnen') : texts.t('uitslag.verloren')"
     (closed)="resultClosed.set(true)"
   >
-    <p class="dialog__big">{{ texts.t('uitslag.punten', { n: s.score }) }}</p>
-    @if (store.rank(); as rank) {
-      <p class="dialog__text"><strong>{{ rank === 1 ? texts.t('uitslag.record') : texts.t('uitslag.plek', { n: rank }) }}</strong></p>
-    }
-    @if (s.result === 'verloren') {
-      <p class="dialog__text">
-        @switch (s.loseReason) {
-          @case ('beurten') {
-            {{ texts.t('uitslag.redenBeurten') }}
-          }
-          @case ('tijd') {
-            {{ texts.t('uitslag.redenTijd') }}
-          }
-          @default {
-            @if (s.loseReason) {
-              {{ texts.t('uitslag.redenElement', { naam: texts.mechanicName(s.loseReason) }) }}
+    <div class="result" [class.result--lost]="s.result === 'verloren'">
+      <div class="result__gems" aria-hidden="true">
+        @for (k of [4, 3, 1]; track k) {
+          <img [ngSrc]="store.theme().tiles[k]" width="100" height="100" alt="" />
+        }
+      </div>
+      <p class="result__score">{{ texts.t('uitslag.punten', { n: s.score }) }}</p>
+      @if (store.rank(); as rank) {
+        <p class="result__rank">
+          {{ rank === 1 ? texts.t('uitslag.record') : texts.t('uitslag.plek', { n: rank }) }}
+        </p>
+      }
+      @if (s.result === 'verloren') {
+        <p class="dialog__text">
+          @switch (s.loseReason) {
+            @case ('beurten') {
+              {{ texts.t('uitslag.redenBeurten') }}
+            }
+            @case ('tijd') {
+              {{ texts.t('uitslag.redenTijd') }}
+            }
+            @default {
+              @if (s.loseReason) {
+                {{ texts.t('uitslag.redenElement', { naam: texts.mechanicName(s.loseReason) }) }}
+              }
             }
           }
-        }
-      </p>
-    }
+        </p>
+      }
+    </div>
     <div class="dialog__stack">
       @if (s.result === 'gewonnen') {
-        <button type="button" class="button" (click)="nextLevel()">{{ texts.t('uitslag.volgende') }}</button>
+        <button type="button" class="button button--big" (click)="nextLevel()">
+          {{ texts.t('uitslag.volgende') }}
+        </button>
       } @else {
-        <button type="button" class="button" (click)="restart()">{{ texts.t('uitslag.opnieuw') }}</button>
+        <button type="button" class="button button--big" (click)="restart()">
+          {{ texts.t('uitslag.opnieuw') }}
+        </button>
       }
-      <button type="button" class="button button--secondary" (click)="stop()">{{ texts.t('uitslag.stoppen') }}</button>
+      <button type="button" class="button button--secondary" (click)="stop()">
+        {{ texts.t('uitslag.stoppen') }}
+      </button>
     </div>
   </dg-modal>
 }

@@ -11,6 +11,7 @@ import {
 import { I18n } from '../../core/i18n/i18n';
 import { LobbyApi } from '../../core/lobby/lobby-api';
 import { LobbyView } from '../../core/lobby/lobby.models';
+import { Avatar } from '../../shared/avatar/avatar';
 import { Modal } from '../../shared/modal/modal';
 
 /**
@@ -21,7 +22,7 @@ import { Modal } from '../../shared/modal/modal';
  * nieuwe ready-check is; in de wachtkamer staat dan nog een knop om je ready te melden.
  */
 @Component({
-  imports: [Modal],
+  imports: [Avatar, Modal],
   selector: 'dg-ready-check-dialog',
   styleUrl: './ready-check-dialog.scss',
   template: `
@@ -31,14 +32,17 @@ import { Modal } from '../../shared/modal/modal';
           <p class="check__text" role="status">{{ i18n.t('ready.dialog.you') }}</p>
         } @else {
           <p class="check__text" role="status">{{ i18n.t('ready.dialog.ask') }}</p>
-          <button class="button" type="button" (click)="ready()">{{ i18n.t('ready.me') }}</button>
+          <button class="button button--big button--wide" type="button" (click)="ready()">
+            {{ i18n.t('ready.me') }}
+          </button>
         }
 
         <h3 class="check__heading">{{ i18n.t('ready.dialog.list') }}</h3>
         <ul class="check__list">
           @for (seat of humans(); track seat.seatNo) {
             <li class="check__item">
-              <span>{{ seat.name }}</span>
+              <dg-avatar [name]="seat.name" [seat]="seat.seatNo" />
+              <span class="check__name">{{ seat.name }}</span>
               <span class="check__state" [class.check__state--ready]="seat.isReady">
                 <span aria-hidden="true">{{ seat.isReady ? '✓' : '…' }}</span>
                 {{ i18n.t(seat.isReady ? 'ready.yes' : 'ready.no') }}

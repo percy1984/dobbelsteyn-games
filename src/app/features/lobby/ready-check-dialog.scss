@@ -28,10 +28,10 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  min-height: 2.75rem;
+  min-height: 3.25rem;
   padding: 0.25rem 0.75rem;
-  border: 1px solid var(--dg-border);
-  border-radius: 0.75rem;
+  border-radius: 1rem;
+  background: rgb(0 0 0 / 0.22);
 }
 
 .check__state {
@@ -49,4 +49,14 @@
   margin: 0;
   color: var(--dg-danger);
   font-weight: 600;
+}
+
+.check__name {
+  flex: 1;
+  font-weight: 800;
+}
+
+.check__state--ready {
+  color: var(--dg-good);
+  font-weight: 800;
 }

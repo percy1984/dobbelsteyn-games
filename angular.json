@@ -35,7 +35,9 @@
             "styles": [
               "src/styles.scss",
               "node_modules/@fontsource/atkinson-hyperlegible/latin-400.css",
-              "node_modules/@fontsource/atkinson-hyperlegible/latin-700.css"
+              "node_modules/@fontsource/atkinson-hyperlegible/latin-700.css",
+              "node_modules/@fontsource/lilita-one/latin-400.css",
+              "node_modules/@fontsource-variable/nunito/wght.css"
             ],
             "allowedCommonJsDependencies": [
               "qrcode",
@@ -52,8 +54,8 @@
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "6kB",
-                  "maximumError": "8kB"
+                  "maximumWarning": "15kB",
+                  "maximumError": "18kB"
                 }
               ],
               "outputHashing": "all",

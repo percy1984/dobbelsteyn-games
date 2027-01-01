@@ -10,11 +10,13 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { Fx, FxKind } from '../../core/fx/fx';
 import { GameEventFeed } from '../../core/games/game-event-feed';
 import { logEvents } from '../../core/games/game-log';
 import { I18n } from '../../core/i18n/i18n';
 import { TranslationKey } from '../../core/i18n/nl';
 import { GameEvent, GameResult, SeatView } from '../../core/lobby/lobby.models';
+import { Avatar } from '../../shared/avatar/avatar';
 import { CardPreferences } from '../cards/card-preferences';
 import { CardPreferencesPanel } from '../cards/card-preferences-panel';
 import { PlayingCard } from '../cards/playing-card';
@@ -34,6 +36,19 @@ import {
 } from './thirty-one.models';
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Wat je op tafel hoort bij een gebeurtenis. */
+const SOUNDS: Readonly<Record<string, FxKind>> = {
+  swap: 'card',
+  swapAll: 'card',
+  moved: 'card',
+  dealt: 'card',
+  dirtyLaundry: 'card',
+  pass: 'pop',
+  skip: 'pop',
+  lastRound: 'go',
+  stop31: 'magic',
+};
 
 /** De aftelling (3-2-1) waarmee een nieuwe ronde na de afrekening begint. */
 const ROUND_COUNTDOWN: readonly number[] = [3, 2, 1];
@@ -92,7 +107,14 @@ interface SwapMark {
  * hij in de pot legde. Elke speler heeft zijn eigen kleur. Het spel gaat intussen gewoon door.
  */
 @Component({
-  imports: [CardPreferencesPanel, PlayingCard, ThirtyOneActions, ThirtyOneAnnounce, ThirtyOneSeat],
+  imports: [
+    Avatar,
+    CardPreferencesPanel,
+    PlayingCard,
+    ThirtyOneActions,
+    ThirtyOneAnnounce,
+    ThirtyOneSeat,
+  ],
   selector: 'dg-thirty-one',
   styleUrl: './thirty-one.scss',
   template: `
@@ -108,7 +130,7 @@ interface SwapMark {
               {{ i18n.t('game.31-en.deck', { count: d.deckCount }) }}
             </p>
           </div>
-          <button type="button" class="game31__gear" (click)="openPreferences()">
+          <button type="button" class="icon-button game31__gear" (click)="openPreferences()">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <path
                 d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.6 7.6 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"
@@ -124,6 +146,7 @@ interface SwapMark {
         <div
           #table
           class="table"
+          [class.table--act]="canAct()"
           role="group"
           [attr.aria-label]="i18n.t('game.31-en.table')"
           [style.--c]="fit()?.card"
@@ -182,6 +205,8 @@ interface SwapMark {
               [locked]="p.locked"
               [away]="p.away"
               [lost]="p.lost"
+              [best]="p.best"
+              [bot]="p.bot"
               [lastTurn]="p.lastTurn"
               [stop31]="p.stop31"
               [cards]="p.cards"
@@ -200,6 +225,26 @@ interface SwapMark {
         </div>
 
         <div class="game31__controls">
+          @if (standings().length > 0) {
+            <!-- Dezelfde uitslag als bij de plekken, maar dan op volgorde. -->
+            <ul class="standings" aria-hidden="true">
+              @for (s of standings(); track s.seat) {
+                <li
+                  class="standing"
+                  [style.--i]="$index"
+                  [class.standing--best]="s.best"
+                  [class.standing--lost]="s.lost"
+                >
+                  <dg-avatar [name]="s.name" [bot]="s.bot" [seat]="s.seat" />
+                  <span class="standing__score">{{ s.text }}</span>
+                  <span class="standing__name">{{ s.name }}</span>
+                  @if (s.lost) {
+                    <span class="standing__life">−1 ♥</span>
+                  }
+                </li>
+              }
+            </ul>
+          }
           @if (hasHand() && !d.reveal) {
             <p class="game31__score">
               {{ i18n.t('game.31-en.score', { score: scoreText() }) }}
@@ -253,6 +298,7 @@ interface SwapMark {
 export class ThirtyOne {
   protected readonly i18n = inject(I18n);
   private readonly cardPrefs = inject(CardPreferences);
+  private readonly fx = inject(Fx);
 
   // De inputs van het spelcontract (zie `GameComponentInputs`).
   readonly view = input<unknown>();
@@ -393,6 +439,7 @@ export class ThirtyOne {
       return [];
     }
     const ownCards = this.ownCards();
+    const best = Math.max(0, ...(d.reveal?.hands.map((hand) => hand.score) ?? []));
     const n = d.players.length;
     const mine = d.players.findIndex((p) => p.seat === this.mySeatNo());
     const positions = seatPositions(mine < 0 ? n : n - 1);
@@ -424,6 +471,8 @@ export class ThirtyOne {
         isDealer: d.dealer === p.seat,
         away: this.seats().find((s) => s.seatNo === p.seat)?.isAway ?? false,
         lost: d.reveal?.lost.includes(p.seat) ?? false,
+        best: !!revealed && revealed.score === best,
+        bot: this.isBot(p.seat),
         lastTurn:
           !d.reveal && d.finalRound && d.highlight?.kind !== 'stop31' && d.toPlay.includes(p.seat),
         stop31:
@@ -437,6 +486,25 @@ export class ThirtyOne {
         score: revealed?.score ?? null,
       };
     });
+  });
+
+  /** De uitslag van de ronde, hoogste hand eerst; leeg zolang er gespeeld wordt. */
+  protected readonly standings = computed(() => {
+    const reveal = this.shown()?.reveal;
+    if (!reveal) {
+      return [];
+    }
+    const best = Math.max(...reveal.hands.map((hand) => hand.score));
+    return [...reveal.hands]
+      .sort((a, b) => b.score - a.score)
+      .map(({ seat, score }) => ({
+        seat,
+        name: this.nameOf(seat),
+        bot: this.isBot(seat),
+        text: String(score).replace('.', ','),
+        best: score === best,
+        lost: reveal.lost.includes(seat),
+      }));
   });
 
   protected readonly banner = computed(() => {
@@ -678,6 +746,10 @@ export class ThirtyOne {
     return this.seats().find((s) => s.seatNo === seat)?.name ?? '';
   }
 
+  private isBot(seat: number): boolean {
+    return this.seats().find((s) => s.seatNo === seat)?.kind === 'bot';
+  }
+
   /** Namen in volgorde, met "jij" voor je eigen plek. */
   private namesOf(seats: readonly number[]): string {
     return seats
@@ -887,12 +959,22 @@ export class ThirtyOne {
   private async countDown(round: number): Promise<void> {
     for (const value of ROUND_COUNTDOWN) {
       this.roundCountdown.set({ round, value });
+      this.fx.play('tick');
       await sleep(1000);
       if (this.destroyed) {
         return;
       }
     }
     this.roundCountdown.set(null);
+  }
+
+  private playSound(event: GameEvent): void {
+    if (event.type === 'settled') {
+      const lost = event['lost'] as readonly number[];
+      this.fx.play(lost.includes(this.mySeatNo()) ? 'boom' : 'coin');
+    } else if (SOUNDS[event.type]) {
+      this.fx.play(SOUNDS[event.type]);
+    }
   }
 
   private async play(): Promise<void> {
@@ -907,6 +989,7 @@ export class ThirtyOne {
             return;
           }
         }
+        this.playSound(event);
         await this.animate(event);
         if (this.destroyed) {
           return;

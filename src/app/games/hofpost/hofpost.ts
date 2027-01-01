@@ -13,14 +13,20 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { Fx } from '../../core/fx/fx';
 import { GameEventFeed } from '../../core/games/game-event-feed';
 import { logEvents } from '../../core/games/game-log';
 import { GamePlayback } from '../../core/games/game-playback';
 import { I18n } from '../../core/i18n/i18n';
 import { GameEvent, GameResult, SeatView } from '../../core/lobby/lobby.models';
+import { Avatar } from '../../shared/avatar/avatar';
+import { BigMoment, Moment } from '../cards/big-moment';
 import { CardBackFan } from '../cards/card-back-fan';
 import { Box, CardFlights } from '../cards/card-flights';
+import { PlayingCard } from '../cards/playing-card';
 import { RoundScore, RoundSummary } from '../shared/round-summary';
+import { COURT_TONES, CourtArt } from './court-art';
+import { CourtCardFace } from './court-card';
 import { CourtCard, Edition, cardsOf, valueOf } from './court-cards';
 
 interface PlayerView {
@@ -83,31 +89,42 @@ interface Choice {
 const PLAY_MS = 1700;
 const EFFECT_MS = 1300;
 const KEEP_MS = 900;
-/** Zo lang ligt een gespeelde kaart groot in het midden, om te lezen. */
-const READ_MS = 900;
-/** Daarna schuift hij naar de kaarten die voor de speler liggen. */
-const ASIDE_MS = 400;
-/** De maat van een kaart in het midden. */
-const CARD = { width: 104, height: 144 };
+/** Zo lang krijg je om een gespeelde kaart te lezen; hij blijft daarna gewoon liggen. */
+const READ_MS = 1100;
+/** Een kaart van de stapel pakken, en er een op tafel leggen. */
+const DRAW = { duration: 380 };
+const THROW = { duration: 520 };
+/** De maat van een vliegende kaart uit je hand. */
+const CARD = { width: 104, height: 146 };
 
 /** De tafel van Hofpost: spelers met hun gespeelde kaarten, jouw hand en de keuzes bij een kaart. */
 @Component({
   selector: 'dg-hofpost',
-  imports: [CardBackFan, CardFlights, RoundSummary],
+  imports: [
+    Avatar,
+    BigMoment,
+    CardBackFan,
+    CardFlights,
+    CourtArt,
+    CourtCardFace,
+    PlayingCard,
+    RoundSummary,
+  ],
   styleUrl: './hofpost.scss',
   template: `
     @if (state(); as state) {
-      <div class="hof" [class.hof--summary]="summary()" [class.hof--detail]="detail()">
+      <div class="hof" [class.hof--summary]="summary()" [class.hof--choosing]="choice()">
         <dg-card-flights>
           <ng-template let-card>
-            <span class="flying">
-              <span class="court__value">{{ value(card) }}</span>
-              <span class="court__name">{{ name(card) }}</span>
-            </span>
+            <dg-court-card [card]="card" [edition]="state.settings.edition" />
           </ng-template>
         </dg-card-flights>
-        <p class="hof__meta" data-spot="deck">{{ metaText() }}</p>
-        <ul class="players" [attr.aria-label]="i18n.t('game.hofpost.players')">
+        <p class="hof__meta">{{ metaText() }}</p>
+        <ul
+          class="players"
+          [style.--cols]="players().length > 4 ? 3 : 2"
+          [attr.aria-label]="i18n.t('game.hofpost.players')"
+        >
           @for (player of players(); track player.seat) {
             <li
               class="player"
@@ -117,15 +134,19 @@ const CARD = { width: 104, height: 144 };
               [class.player--target]="choice()?.target === player.seat"
               [attr.aria-current]="player.turn ? 'true' : null"
             >
-              <span class="player__name">{{ player.name }}</span>
-              <span class="player__tokens">
+              <span class="player__face">
+                <dg-avatar [name]="player.name" [bot]="player.bot" [seat]="player.seat" />
                 <dg-card-back-fan
                   [attr.data-spot]="'seat-' + player.seat"
                   [count]="player.cards"
                   [showCount]="false"
                 />
-                <span class="player__seal"></span>
-                <span aria-hidden="true">{{ player.tokens }}</span>
+              </span>
+              <span class="player__name">{{ player.name }}</span>
+              <span class="player__tokens" aria-hidden="true">
+                @for (won of player.seals; track $index) {
+                  <span class="player__seal" [class.player__seal--won]="won"></span>
+                }
               </span>
               <span class="sr-only">{{ player.spoken }}</span>
               <span
@@ -133,8 +154,8 @@ const CARD = { width: 104, height: 144 };
                 [attr.data-spot]="'played-' + player.seat"
                 aria-hidden="true"
               >
-                @for (value of player.values; track $index) {
-                  <span class="chip">{{ value }}</span>
+                @for (card of player.discards; track $index) {
+                  <span class="chip" [style.--tone]="tones[card]">{{ value(card) }}</span>
                 }
               </span>
               @if (player.note) {
@@ -152,6 +173,41 @@ const CARD = { width: 104, height: 144 };
             </li>
           }
         </ul>
+
+        <div class="yard" aria-hidden="true">
+          <div class="deck" data-spot="deck" [class.deck--empty]="state.deck === 0">
+            <dg-card />
+            <span class="deck__count">{{ state.deck }}</span>
+          </div>
+          <div class="yard__spot" data-spot="stage">
+            @if (spot(); as spot) {
+              @for (card of [spot]; track card) {
+                <dg-court-card
+                  class="yard__card"
+                  [card]="card.card"
+                  [edition]="state.settings.edition"
+                />
+              }
+            }
+          </div>
+          @if (spotlight(); as light) {
+            <div class="yard__who">
+              @for (player of light.players; track $index) {
+                @if ($index > 0) {
+                  <span class="yard__arrow"></span>
+                }
+                <dg-avatar [name]="player.name" [bot]="player.bot" [seat]="player.seat" />
+              }
+              @if (light.guess) {
+                <span class="yard__guess">{{ light.guess }}?</span>
+              }
+            </div>
+          }
+        </div>
+
+        @if (moment(); as moment) {
+          <dg-big-moment [moment]="moment" [seats]="seats()" />
+        }
 
         <div
           #board
@@ -175,63 +231,69 @@ const CARD = { width: 104, height: 144 };
               <p class="hof__result">{{ resultText() }}</p>
             </dg-round-summary>
           } @else {
-            <div class="hand" data-spot="hand" [class.hand--compact]="detail()">
-              @for (card of table().hand; track $index) {
-                <button
-                  type="button"
-                  class="court"
-                  [attr.data-card]="card"
-                  [class.court--selected]="choice()?.index === $index"
-                  [class.court--blocked]="myTurn() && !canPick(card)"
-                  [disabled]="!canPick(card)"
-                  [attr.aria-pressed]="choice()?.index === $index"
-                  (click)="pickCard($index)"
-                >
-                  <span class="court__value">{{ value(card) }}</span>
-                  <span class="court__name">{{ name(card) }}</span>
-                  <span class="court__effect">{{ i18n.text('game.hofpost.effect.' + card) }}</span>
-                </button>
+            <div class="desk">
+              <div class="hand" data-spot="hand" [class.hand--compact]="detail()">
+                @for (card of table().hand; track $index) {
+                  <button
+                    type="button"
+                    class="court"
+                    [attr.data-card]="card"
+                    [class.court--selected]="choice()?.index === $index"
+                    [class.court--blocked]="myTurn() && !canPick(card)"
+                    [disabled]="!canPick(card)"
+                    [attr.aria-pressed]="choice()?.index === $index"
+                    (click)="pickCard($index)"
+                  >
+                    <dg-court-card
+                      [card]="card"
+                      [edition]="state.settings.edition"
+                      [effect]="true"
+                      [layout]="detail() ? 'row' : 'card'"
+                    />
+                  </button>
+                }
+              </div>
+
+              @if (guessing()) {
+                <div class="guesses" role="group" [attr.aria-label]="i18n.t('game.hofpost.guess')">
+                  @for (card of guesses(); track card) {
+                    <button
+                      type="button"
+                      class="guess"
+                      [class.guess--selected]="choice()?.guess === card"
+                      [attr.aria-pressed]="choice()?.guess === card"
+                      (click)="pickGuess(card)"
+                    >
+                      <dg-court-art [card]="card" />
+                      <span class="guess__value">{{ value(card) }}</span>
+                      <span class="guess__name">{{ name(card) }}</span>
+                    </button>
+                  }
+                </div>
+              }
+
+              @if (rest(); as rest) {
+                <div class="under" role="group" [attr.aria-label]="i18n.t('game.hofpost.under')">
+                  <span aria-hidden="true">{{ i18n.t('game.hofpost.under') }}</span>
+                  @for (card of rest; track $index) {
+                    <button
+                      type="button"
+                      class="under__card"
+                      [class.under__card--selected]="choice()?.under === $index"
+                      [attr.aria-pressed]="choice()?.under === $index"
+                      (click)="pickUnder($index)"
+                    >
+                      {{ name(card) }}
+                    </button>
+                  }
+                </div>
               }
             </div>
-
-            @if (guessing()) {
-              <div class="guesses" role="group" [attr.aria-label]="i18n.t('game.hofpost.guess')">
-                @for (card of guesses(); track card) {
-                  <button
-                    type="button"
-                    class="guess"
-                    [class.guess--selected]="choice()?.guess === card"
-                    [attr.aria-pressed]="choice()?.guess === card"
-                    (click)="pickGuess(card)"
-                  >
-                    <span class="guess__value">{{ value(card) }}</span>
-                    <span class="guess__name">{{ name(card) }}</span>
-                  </button>
-                }
-              </div>
-            }
-
-            @if (rest(); as rest) {
-              <div class="under" role="group" [attr.aria-label]="i18n.t('game.hofpost.under')">
-                <span aria-hidden="true">{{ i18n.t('game.hofpost.under') }}</span>
-                @for (card of rest; track $index) {
-                  <button
-                    type="button"
-                    class="under__card"
-                    [class.under__card--selected]="choice()?.under === $index"
-                    [attr.aria-pressed]="choice()?.under === $index"
-                    (click)="pickUnder($index)"
-                  >
-                    {{ name(card) }}
-                  </button>
-                }
-              </div>
-            }
 
             @if (choice()) {
               <button
                 type="button"
-                class="button hof__play"
+                class="button button--big hof__play"
                 [disabled]="!move() || !myTurn()"
                 (click)="send()"
               >
@@ -289,6 +351,25 @@ export class Hofpost {
       .map((card) => card.id)
       .filter((card) => card !== 'guard'),
   );
+
+  protected readonly tones = COURT_TONES;
+  private readonly fx = inject(Fx);
+  /** De laatst gespeelde kaart: die blijft in het midden liggen tot de volgende. */
+  protected readonly spot = signal<PlayedEvent | null>(null);
+  /** Iemand ligt eruit: groot in beeld. */
+  protected readonly moment = signal<Moment | null>(null);
+  /** Wie de kaart in het midden speelde, op wie, en wat er geraden werd. */
+  protected readonly spotlight = computed(() => {
+    const spot = this.spot();
+    if (!spot) {
+      return null;
+    }
+    const seats = spot.target === null ? [spot.seat] : [spot.seat, spot.target];
+    return {
+      players: seats.map((seat) => ({ seat, name: this.nameOf(seat), bot: this.isBot(seat) })),
+      guess: spot.guess ? this.name(spot.guess) : '',
+    };
+  });
 
   // Het afspelen van de zetlog. `remembered` is het beeld van voor de nieuwe gebeurtenissen.
   private readonly shown = signal<Table | null>(null);
@@ -365,12 +446,16 @@ export class Hofpost {
         seat: player.seat,
         name: this.nameOf(player.seat),
         me: player.seat === this.mySeatNo(),
-        tokens: player.tokens,
+        bot: this.isBot(player.seat),
+        seals: Array.from(
+          { length: Math.max(this.state()?.goal ?? 0, player.tokens) },
+          (_, index) => index < player.tokens,
+        ),
         cards: player.out ? 0 : player.cards,
         out: player.out,
         turn,
         note,
-        values: player.discards.map((card) => this.value(card)),
+        discards: player.discards,
         spoken: this.i18n.t('game.hofpost.spoken', {
           tokens: player.tokens,
           cards: this.names(player.discards) || this.i18n.t('game.hofpost.nothing'),
@@ -597,6 +682,10 @@ export class Hofpost {
     return this.seats().find((seat) => seat.seatNo === seatNo)?.name ?? '';
   }
 
+  private isBot(seatNo: number): boolean {
+    return this.seats().find((seat) => seat.seatNo === seatNo)?.kind === 'bot';
+  }
+
   private async playQueue(): Promise<void> {
     const before = this.remembered;
     this.news.set('');
@@ -660,6 +749,8 @@ export class Hofpost {
       case 'played': {
         const played = event as PlayedEvent;
         const flew = this.flights()?.ready() === true && (await this.flyPlayed(played));
+        this.spot.set(played);
+        this.fx.play(played.card === 'handmaid' ? 'magic' : 'card');
         this.change(played.seat, (player) => ({
           ...player,
           safe: played.card === 'handmaid',
@@ -682,7 +773,7 @@ export class Hofpost {
           this.changeHand(() => []);
         }
         this.announcement.set(this.textOf(event));
-        await sleep(flew ? 200 : PLAY_MS);
+        await sleep(flew ? READ_MS : PLAY_MS);
         break;
       }
       case 'discarded':
@@ -691,6 +782,15 @@ export class Hofpost {
         const card = event['card'] as CourtCard | null;
         const out = event.type === 'out';
         this.announcement.set(this.textOf(event));
+        if (out) {
+          this.fx.play('boom');
+          this.moment.set({
+            tone: 'bad',
+            title: this.i18n.t('game.hofpost.moment.out'),
+            sub: this.textOf(event),
+            seat,
+          });
+        }
         const flew =
           this.flights()?.ready() === true && card !== null && (await this.flyAside(seat, card));
         this.change(seat, (player) => ({
@@ -703,16 +803,19 @@ export class Hofpost {
           this.changeHand(() => []);
         }
         await sleep(flew ? EFFECT_MS / 2 : EFFECT_MS);
+        this.moment.set(null);
         break;
       }
       case 'kept':
         this.announcement.set(this.textOf(event));
+        this.fx.play('card');
         await sleep(KEEP_MS);
         break;
       case 'roundEnded':
         await this.showRound(event as RoundEndedEvent);
         break;
       case 'dealt':
+        this.spot.set(null);
         this.shown.update(
           (table) =>
             table && {
@@ -733,8 +836,8 @@ export class Hofpost {
   }
 
   /**
-   * Een speler pakt een kaart en speelt er een: die komt groot in het midden, zodat je hem kunt lezen, en
-   * schuift dan naar de gespeelde kaarten van die speler.
+   * Een speler pakt een kaart en speelt er een: die komt groot in het midden en blijft daar liggen tot de
+   * volgende kaart, zodat je hem rustig kunt lezen.
    */
   private async flyPlayed(played: PlayedEvent): Promise<boolean> {
     const flights = this.flights();
@@ -744,8 +847,7 @@ export class Hofpost {
     const { seat, card } = played;
     this.announcement.set('');
     const mine = seat === this.mySeatNo();
-    const hand = flights.box('hand');
-    const middle = hand && { ...hand, ...CARD };
+    const stage = flights.box('stage');
     if (mine) {
       const from = this.sized(flights.own(card));
       this.changeHand((cards) => {
@@ -753,18 +855,17 @@ export class Hofpost {
         return cards.filter((_, i) => i !== index);
       });
       this.announcement.set(this.textOf(played));
-      const flew = await flights.fly([{ card, from, to: this.playedBox(seat) }]);
+      const flew = await flights.fly([{ card, from, to: stage }], THROW);
       // `playEvent` haalt hem straks zelf uit je hand.
       this.changeHand((cards) => [...cards, card]);
       return flew;
     }
-    await flights.fly([{ card: null, from: this.deckBox(), to: flights.box(`seat-${seat}`) }]);
+    await flights.fly(
+      [{ card: null, from: this.deckBox(), to: flights.box(`seat-${seat}`) }],
+      DRAW,
+    );
     this.announcement.set(this.textOf(played));
-    const from = flights.box(`seat-${seat}`);
-    await flights.fly([{ card, from, to: middle }], { hold: READ_MS });
-    return flights.fly([{ card, from: middle, to: this.playedBox(seat) }], {
-      duration: ASIDE_MS,
-    });
+    return flights.fly([{ card, from: flights.box(`seat-${seat}`), to: stage }], THROW);
   }
 
   /** Een kaart gaat open van een speler naar de kaarten die voor hem liggen. */
@@ -774,7 +875,11 @@ export class Hofpost {
       seat === this.mySeatNo()
         ? this.sized(flights?.box('hand'))
         : this.sized(flights?.box(`seat-${seat}`));
-    return (await flights?.fly([{ card, from: from ?? null, to: this.playedBox(seat) }])) ?? false;
+    return (
+      (await flights?.fly([{ card, from: from ?? null, to: this.playedBox(seat) }], {
+        duration: 700,
+      })) ?? false
+    );
   }
 
   /** Jouw nieuwe kaart komt van de stapel zodra je aan de beurt bent. */
@@ -784,18 +889,20 @@ export class Hofpost {
     if (state?.phase !== 'play' || state.turnSeat !== this.mySeatNo() || state.hand.length !== 2) {
       return;
     }
-    await flights?.fly([{ card: null, from: this.deckBox(), to: this.sized(flights.box('hand')) }]);
+    await flights?.fly(
+      [{ card: null, from: this.deckBox(), to: this.sized(flights.box('hand')) }],
+      DRAW,
+    );
   }
 
   /** De gespeelde kaarten van een speler; daar is een kaart nog maar klein. */
   private playedBox(seat: number): Box | null {
     const box = this.flights()?.box(`played-${seat}`);
-    return box ? { ...box, width: 26, height: 36 } : null;
+    return box ? { ...box, width: 22, height: 31 } : null;
   }
 
   private deckBox(): Box | null {
-    const box = this.flights()?.box('deck');
-    return box ? { ...box, width: 20, height: 28 } : null;
+    return this.flights()?.box('deck') ?? null;
   }
 
   /** De kaarten in je hand zijn soms heel breed; een vliegende kaart is altijd even groot. */
@@ -820,6 +927,7 @@ export class Hofpost {
       return;
     }
     this.announcement.set(this.i18n.t('game.hofpost.roundDone', { round: event.round }));
+    this.fx.play('coin');
     // Nu wacht het spel op de speler, niet op het afspelen.
     this.playback?.set(false);
     await new Promise<void>((resolve) => {

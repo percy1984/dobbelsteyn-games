@@ -1,29 +1,46 @@
 .bar {
+  position: relative;
+  z-index: 10;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
+  gap: 0.5rem;
   max-width: 72rem;
-  /* Vaste hoogte: het schermvullende speelscherm rekent ermee (--dg-bar-height). */
-  block-size: var(--dg-bar-height, 3.5rem);
+  block-size: var(--dg-bar-height);
   margin: 0 auto;
-  padding: 0.75rem 1rem 0;
+  padding: env(safe-area-inset-top) max(1rem, env(safe-area-inset-right)) 0
+    max(1rem, env(safe-area-inset-left));
+  view-transition-name: bar;
 }
 
 .bar__home {
   display: inline-flex;
   align-items: center;
+  gap: 0.5rem;
   min-height: 2.75rem;
+  margin-inline-end: auto;
+  border-radius: 0.75rem;
   color: inherit;
-  font-weight: 700;
   text-decoration: none;
-
-  &:hover {
-    text-decoration: underline;
-  }
 
   &:focus-visible {
     outline: 3px solid var(--dg-focus);
     outline-offset: 2px;
   }
+}
+
+.bar__logo {
+  flex: none;
+  inline-size: 2.25rem;
+  transition: transform 400ms var(--dg-spring);
+
+  .bar__home:hover &,
+  .bar__home:active & {
+    transform: rotate(-14deg) scale(1.08);
+  }
+}
+
+.bar__name {
+  font-family: var(--dg-display);
+  font-size: 1.1875rem;
+  line-height: 1;
 }

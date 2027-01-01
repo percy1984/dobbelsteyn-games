@@ -1,5 +1,10 @@
 <p class="visually-hidden" id="dor-board-help">{{ texts.t('bord.uitleg') }}</p>
-<div class="board" [class.board--busy]="busy()" [class.board--hammer]="hammer()" [style]="cssVars()">
+<div
+  class="board"
+  [class.board--busy]="busy()"
+  [class.board--hammer]="hammer()"
+  [style]="cssVars()"
+>
   <div class="layer floors" aria-hidden="true">
     @for (cell of cells(); track cell.key) {
       <div
@@ -20,6 +25,8 @@
       <div
         [class]="'piece piece--' + piece.kind + ' piece--' + piece.state"
         [class.piece--selected]="piece.selected"
+        [class.piece--hinted]="piece.hinted"
+        [class.piece--special]="!!piece.specialImg"
         [class.piece--lit]="piece.lit"
         [style.transform]="'translate(' + piece.x * 100 + '%, ' + piece.y * 100 + '%)'"
         [style.opacity]="piece.opacity"
@@ -27,7 +34,13 @@
         <div class="piece__body">
           <img class="piece__img" [ngSrc]="piece.img" width="100" height="100" alt="" />
           @if (piece.specialImg) {
-            <img class="piece__overlay" [ngSrc]="piece.specialImg" width="100" height="100" alt="" />
+            <img
+              class="piece__overlay"
+              [ngSrc]="piece.specialImg"
+              width="100"
+              height="100"
+              alt=""
+            />
           }
           @if (piece.overlay) {
             <img class="piece__overlay" [ngSrc]="piece.overlay" width="100" height="100" alt="" />
@@ -54,7 +67,14 @@
         [class.mark--wall-left]="m.walls[3]"
       >
         @if (m.belt !== null) {
-          <img class="mark__belt" [ngSrc]="mi.belt" width="100" height="100" alt="" [style.rotate]="(m.belt - 1) * 90 + 'deg'" />
+          <img
+            class="mark__belt"
+            [ngSrc]="mi.belt"
+            width="100"
+            height="100"
+            alt=""
+            [style.rotate]="(m.belt - 1) * 90 + 'deg'"
+          />
         }
         @if (m.path) {
           <img class="mark__path" [ngSrc]="mi.path" width="100" height="100" alt="" />
@@ -63,11 +83,23 @@
           <img class="mark__exit" [ngSrc]="mi.exit" width="100" height="100" alt="" />
         }
         @if (m.portalIn !== null) {
-          <img class="mark__portal mark__portal--in" [ngSrc]="mi.portalIn" width="100" height="100" alt="" />
+          <img
+            class="mark__portal mark__portal--in"
+            [ngSrc]="mi.portalIn"
+            width="100"
+            height="100"
+            alt=""
+          />
           <span class="mark__num mark__num--in">{{ m.portalIn }}</span>
         }
         @if (m.portalOut !== null) {
-          <img class="mark__portal mark__portal--out" [ngSrc]="mi.portalOut" width="100" height="100" alt="" />
+          <img
+            class="mark__portal mark__portal--out"
+            [ngSrc]="mi.portalOut"
+            width="100"
+            height="100"
+            alt=""
+          />
           <span class="mark__num mark__num--out">{{ m.portalOut }}</span>
         }
       </div>

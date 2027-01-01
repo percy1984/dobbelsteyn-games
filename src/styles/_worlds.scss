@@ -1,0 +1,143 @@
+@use 'sass:list';
+
+// De wereld van elk spel: de kleur van de doos (tile), de kleur van de kamer (base) en het accent.
+// Zet `data-game="<slug>"` op een element en alles daarbinnen neemt de kleuren over.
+$worlds: (
+  'mancala': (
+    #d2762c,
+    #12302a,
+    #ffbf5e,
+  ),
+  'nim': (
+    #15796e,
+    #0d281e,
+    #ff9a6b,
+  ),
+  'tic-tac-toe': (
+    #e2533b,
+    #331511,
+    #ffd23f,
+  ),
+  'super-tic-tac-toe': (
+    #4a3fd0,
+    #161534,
+    #7fe8d0,
+  ),
+  'zesde-kaart': (
+    #a5307c,
+    #1f1338,
+    #ffcf4a,
+  ),
+  '31-en': (
+    #e04e22,
+    #0c2b1d,
+    #ffd257,
+  ),
+  'blufpoker': (
+    #178a5b,
+    #0c2a1e,
+    #ffc45c,
+  ),
+  'klein-hartenjagen': (
+    #cf2f55,
+    #0c2b1a,
+    #ff9fb2,
+  ),
+  'canasta-1v1': (
+    #2f6fc4,
+    #14182b,
+    #7aa2ff,
+  ),
+  'canasta-2v2': (
+    #7b40bd,
+    #14182b,
+    #7aa2ff,
+  ),
+  'canasta-1v1v1': (
+    #0f8790,
+    #14182b,
+    #7aa2ff,
+  ),
+  'drie-op-een-rij': (
+    #6a30d4,
+    #170d38,
+    #ffd34d,
+  ),
+  'hofpost': (
+    #a13560,
+    #221530,
+    #f5cc7f,
+  ),
+  'stad-en-kroon': (
+    #2a57b5,
+    #10182f,
+    #ffd057,
+  ),
+  'pandatuin': (
+    #5fa24a,
+    #11291a,
+    #bde86f,
+  ),
+  'vuur-en-ijs': (
+    #1d83a6,
+    #0d2230,
+    #ffab5c,
+  ),
+  'maxxen': (
+    #c62b20,
+    #2e0f12,
+    #ffd34d,
+  ),
+  'vechtschaak': (
+    #b0602a,
+    #26170d,
+    #ffb64d,
+  ),
+  'schaken-zonder-beurten': (
+    #1f7d94,
+    #0d242c,
+    #76e1ef,
+  ),
+  'commander': (
+    #57439a,
+    #17121f,
+    #e9bd63,
+  ),
+  'wolvenuur': (
+    #24418a,
+    #0a1122,
+    #ffe0a0,
+  ),
+);
+
+@each $slug, $colors in $worlds {
+  [data-game='#{$slug}'] {
+    --g-tile: #{list.nth($colors, 1)};
+    --g-base: #{list.nth($colors, 2)};
+    --g-accent: #{list.nth($colors, 3)};
+  }
+}
+
+[data-game] {
+  --dg-bg: var(--g-base);
+  --dg-surface: color-mix(in oklab, var(--g-base), white 9%);
+  --dg-raised: color-mix(in oklab, var(--g-base), white 17%);
+  --dg-border: color-mix(in oklab, var(--g-base), white 30%);
+  --dg-disabled: color-mix(in oklab, var(--g-base), white 24%);
+  --dg-on-disabled: color-mix(in oklab, var(--g-base), white 80%);
+  --dg-muted: color-mix(in oklab, var(--g-base), white 74%);
+  --dg-accent: var(--g-accent);
+  --dg-on-accent: #211503;
+}
+
+// De kamer zelf: licht van boven in de kleur van de doos, donker naar de randen.
+.world {
+  background:
+    radial-gradient(
+      120% 55% at 50% -8%,
+      color-mix(in oklab, var(--g-tile, #2b5f9e), white 10%) 0%,
+      color-mix(in oklab, var(--g-tile, #2b5f9e) 55%, transparent) 45%,
+      transparent 100%
+    ),
+    var(--dg-bg);
+}

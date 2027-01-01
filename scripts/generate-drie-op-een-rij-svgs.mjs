@@ -76,33 +76,72 @@ function baseTile(kind) {
   return svg(outline(kind, `fill="${mid}" stroke="${dark}" stroke-width="6" stroke-linejoin="round"`));
 }
 
-/** Facet: geslepen edelsteen met verloop, tafelvlak en facetlijnen. */
+/** Felle kleuren voor de geslepen stenen: [glans, licht, midden, donker, rand]. */
+const GEMS = [
+  ['#ffd9cf', '#ff7a66', '#ee2b36', '#a30a26', '#4d0414'], // 0 rood, cirkel
+  ['#d3ecff', '#63b4ff', '#1f6ff2', '#0b3bb0', '#061c5c'], // 1 blauw, vierkant
+  ['#d9ffd0', '#6fe86a', '#1fb04c', '#087038', '#033a1e'], // 2 groen, driehoek
+  ['#fffbd0', '#ffe65c', '#fdb813', '#c47500', '#5e3500'], // 3 geel, ruit
+  ['#f1dcff', '#c98bff', '#8f3ff0', '#5516b0', '#290759'], // 4 paars, zeshoek
+  ['#ffe9c9', '#ffb054', '#fb7412', '#b83f00', '#561b00'], // 5 oranje, druppel
+  ['#e9ffff', '#8df3ff', '#1fc8e6', '#0782a6', '#033f55'], // 6 cyaan, ster
+];
+
+const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+const mix = (a, b, t) => `#${hex(a).map((v, i) => Math.round(v + (hex(b)[i] - v) * t).toString(16).padStart(2, '0')).join('')}`;
+
+/** Haalt van elke hoek een puntje af, zoals bij een geslepen steen. */
+const cut = (pts, t) =>
+  pts.flatMap(([x, y], k) => {
+    const [px, py] = pts.at(k - 1);
+    const [nx, ny] = pts[(k + 1) % pts.length];
+    return [
+      [x + (px - x) * t, y + (py - y) * t],
+      [x + (nx - x) * t, y + (ny - y) * t],
+    ];
+  });
+
+/** De druppel als veelhoek: een punt bovenaan en een ronde buik. */
+const DROP_POINTS = [[50, 5], ...Array.from({ length: 11 }, (_, k) => {
+  const a = ((-28 + (236 / 10) * k) * Math.PI) / 180;
+  return [50 + 39 * Math.cos(a), 58 + 36 * Math.sin(a)];
+})];
+
+/** Buitenvorm van de geslepen steen, met de grootte en het midden van het tafelvlak. */
+const CUTS = [
+  { pts: regular(14, 44), table: 0.58, cy: 50 },
+  { pts: cut([[9, 9], [91, 9], [91, 91], [9, 91]], 0.16), table: 0.58, cy: 50 },
+  { pts: cut([[50, 2], [99, 90], [1, 90]], 0.11), table: 0.48, cy: 62 },
+  { pts: cut(regular(4, 49), 0.1), table: 0.52, cy: 50 },
+  { pts: regular(6, 47), table: 0.56, cy: 50 },
+  { pts: DROP_POINTS, table: 0.54, cy: 60 },
+  { pts: star(48, 25, 50, 53), table: 0.42, cy: 53 },
+];
+
+/** Facet: geslepen edelsteen. Elk vlakje krijgt licht naar zijn stand; het licht komt van linksboven. */
 function facetTile(kind) {
-  const [light, mid, dark] = COLORS[kind];
-  const id = `g${kind}`;
+  const [glow, light, mid, dark, edge] = GEMS[kind];
+  const { pts, table, cy } = CUTS[kind];
+  const inner = scale(pts, table, 50, cy);
   const defs =
-    `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${light}"/>` +
-    `<stop offset=".55" stop-color="${mid}"/><stop offset="1" stop-color="${dark}"/></linearGradient>`;
-  const body = [outline(kind, `fill="url(#${id})" stroke="${dark}" stroke-width="4" stroke-linejoin="round"`)];
-  const pts = SHAPES[kind];
-  if (pts) {
-    const inner = scale(pts, 0.5, 50, kind === 2 ? 60 : kind === 6 ? 52 : 50);
-    body.push(`<polygon points="${polygon(inner)}" fill="#fff" fill-opacity=".28" stroke="${dark}" stroke-opacity=".5" stroke-width="1.5"/>`);
-    pts.forEach((p, k) => {
-      const q = inner[k];
-      body.push(`<line x1="${p[0].toFixed(1)}" y1="${p[1].toFixed(1)}" x2="${q[0].toFixed(1)}" y2="${q[1].toFixed(1)}" stroke="${dark}" stroke-opacity=".45" stroke-width="1.5"/>`);
-    });
-  } else if (kind === 0) {
-    body.push(`<circle cx="50" cy="50" r="20" fill="#fff" fill-opacity=".28" stroke="${dark}" stroke-opacity=".5" stroke-width="1.5"/>`);
-    for (let k = 0; k < 8; k++) {
-      const a = (k * Math.PI) / 4;
-      body.push(`<line x1="${(50 + 20 * Math.cos(a)).toFixed(1)}" y1="${(50 + 20 * Math.sin(a)).toFixed(1)}" x2="${(50 + 40 * Math.cos(a)).toFixed(1)}" y2="${(50 + 40 * Math.sin(a)).toFixed(1)}" stroke="${dark}" stroke-opacity=".45" stroke-width="1.5"/>`);
-    }
-  } else {
-    body.push(`<ellipse cx="50" cy="62" rx="17" ry="13" fill="#fff" fill-opacity=".28" stroke="${dark}" stroke-opacity=".5" stroke-width="1.5"/>`);
-    body.push(`<path d="M50 8 L50 49 M16 64 L33 62 M84 64 L67 62" stroke="${dark}" stroke-opacity=".45" stroke-width="1.5" fill="none"/>`);
-  }
-  body.push(`<path d="M30 24 Q38 18 46 20" stroke="#fff" stroke-opacity=".85" stroke-width="4" stroke-linecap="round" fill="none"/>`);
+    `<linearGradient id="t${kind}" x1=".2" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="${glow}"/>` +
+    `<stop offset=".45" stop-color="${light}"/><stop offset="1" stop-color="${mid}"/></linearGradient>`;
+  const body = [
+    `<polygon points="${polygon(pts)}" fill="${mid}" stroke="${edge}" stroke-width="5" stroke-linejoin="round"/>`,
+  ];
+  pts.forEach((p, k) => {
+    const q = pts[(k + 1) % pts.length];
+    const length = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    // De punten lopen met de klok mee: (dy, -dx) wijst naar buiten.
+    const lum = ((q[1] - p[1]) * -0.45 + (q[0] - p[0]) * 0.89) / length;
+    const fill = lum > 0 ? mix(mid, lum > 0.85 ? glow : light, 0.25 + lum * 0.6) : mix(mid, dark, -lum);
+    body.push(`<polygon points="${polygon([p, q, inner[(k + 1) % pts.length], inner[k]])}" fill="${fill}" stroke="${fill}" stroke-width=".6"/>`);
+  });
+  body.push(`<polygon points="${polygon(inner)}" fill="url(#t${kind})" stroke="#fff" stroke-opacity=".55" stroke-width="1.5" stroke-linejoin="round"/>`);
+  const [sx, sy] = kind === 2 ? [43, 38] : kind === 5 ? [38, 42] : kind === 6 ? [40, 40] : [31, 27];
+  body.push(
+    `<path d="M${sx} ${sy - 11} Q${sx + 1.5} ${sy - 1.5} ${sx + 11} ${sy} Q${sx + 1.5} ${sy + 1.5} ${sx} ${sy + 11} Q${sx - 1.5} ${sy + 1.5} ${sx - 11} ${sy} Q${sx - 1.5} ${sy - 1.5} ${sx} ${sy - 11} Z" fill="#fff"/>`,
+  );
   return svg(body.join(''), defs);
 }
 
@@ -193,9 +232,12 @@ const OBJECTS = {
       `<stop offset=".5" stop-color="#4cd964"/><stop offset=".75" stop-color="#4aa8ff"/><stop offset="1" stop-color="#b76bff"/></linearGradient>`,
   ),
   hamer: svg(
-    `<rect x="44" y="38" width="12" height="56" rx="5" fill="#b07a3a" stroke="#4a2c0a" stroke-width="4"/>` +
-      `<rect x="14" y="12" width="72" height="30" rx="7" fill="#9aa0aa" stroke="#2b2f36" stroke-width="5"/>` +
-      `<rect x="20" y="16" width="20" height="8" rx="3" fill="#d5dae3"/>`,
+    `<g transform="translate(50 50) scale(.88) rotate(38) translate(-50 -50)"><rect x="43" y="40" width="14" height="58" rx="6" fill="#a8612c" stroke="#3d1d08" stroke-width="5"/>` +
+      `<path d="M47 52 L47 90" stroke="#e0a268" stroke-width="3" stroke-linecap="round"/>` +
+      `<rect x="14" y="8" width="72" height="36" rx="9" fill="url(#h)" stroke="#5c3300" stroke-width="5"/>` +
+      `<path d="M30 8 L30 44 M70 8 L70 44" stroke="#5c3300" stroke-opacity=".5" stroke-width="4"/>` +
+      `<path d="M38 15 L62 15" stroke="#fff" stroke-opacity=".85" stroke-width="5" stroke-linecap="round"/></g>`,
+    `<linearGradient id="h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0a6"/><stop offset=".5" stop-color="#ffc42e"/><stop offset="1" stop-color="#c47500"/></linearGradient>`,
   ),
   schatOpen: svg(
     `<rect x="14" y="40" width="72" height="44" rx="6" fill="#b8862c" stroke="#5c3d0a" stroke-width="5"/>` +

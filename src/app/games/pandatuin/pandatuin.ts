@@ -10,9 +10,11 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { Fx, FxKind } from '../../core/fx/fx';
 import { I18n } from '../../core/i18n/i18n';
 import { TranslationKey } from '../../core/i18n/nl';
 import { GameEvent, GameResult, SeatView } from '../../core/lobby/lobby.models';
+import { Avatar } from '../../shared/avatar/avatar';
 import { Modal } from '../../shared/modal/modal';
 import { ScoreTable } from '../shared/score-table';
 import { TablePlayback } from '../shared/table-playback';
@@ -34,8 +36,9 @@ import {
   parseGoal,
   spotOf,
 } from './garden';
-import { GardenIcon } from './garden-icon';
+import { ArtName, GardenArt } from './garden-art';
 import { GardenMap, MapTarget } from './garden-map';
+import { GardenSky, Moment } from './garden-sky';
 import { GoalPicture } from './goal-picture';
 
 /** Wat er te zien is. Tijdens het afspelen loopt de view daarop voor. */
@@ -80,16 +83,58 @@ const EVENT_MS: Readonly<Record<string, number>> = {
   lastRound: 1800,
 };
 
+const EVENT_FX: Readonly<Record<string, FxKind>> = {
+  weather: 'dice',
+  gotImprovement: 'pop',
+  rain: 'magic',
+  storm: 'boom',
+  placed: 'place',
+  tookChannel: 'pop',
+  gardener: 'pop',
+  panda: 'pop',
+  drewGoal: 'card',
+  dug: 'magic',
+  improved: 'place',
+  completed: 'coin',
+  lastRound: 'go',
+};
+
+/** Wat er bij een gebeurtenis groot boven de tuin komt. */
+function momentOf(event: GameEvent): Omit<Moment, 'key'> | null {
+  switch (event.type) {
+    case 'turn':
+    case 'weather': {
+      const weather = event['weather'] as Weather | null | undefined;
+      return weather ? { kind: 'weather', art: weather } : null;
+    }
+    case 'completed':
+      return {
+        kind: 'goal',
+        art: 'goal',
+        goal: event['goal'] as string,
+        points: event['points'] as number,
+      };
+    case 'gotImprovement':
+      return { kind: 'gain', art: event['improvement'] as Improvement };
+    case 'tookChannel':
+      return { kind: 'gain', art: 'channel' };
+    case 'drewGoal':
+      return { kind: 'gain', art: 'goal' };
+    default:
+      return null;
+  }
+}
+
 /** De tuin van Pandatuin: de kaart, de spelers, jouw opdrachten en de acties van je beurt. */
 @Component({
   selector: 'dg-pandatuin',
-  imports: [GardenIcon, GardenMap, GoalPicture, Modal, ScoreTable],
+  imports: [Avatar, GardenArt, GardenMap, GardenSky, GoalPicture, Modal, ScoreTable],
   styleUrl: './pandatuin.scss',
   template: `
     @if (state(); as state) {
       <div class="game">
         <div class="bar">
-          <button type="button" class="bar__help" (click)="helpOpen.set(true)">
+          <button type="button" class="icon-button" (click)="helpOpen.set(true)">
             <span aria-hidden="true">?</span>
             <span class="sr-only">{{ text('help') }}</span>
           </button>
@@ -114,12 +159,13 @@ const EVENT_MS: Readonly<Record<string, number>> = {
               [attr.aria-current]="player.turn ? 'true' : null"
               (click)="detail.set(player.seat)"
             >
+              <dg-avatar [name]="player.name" [bot]="player.bot" [seat]="player.seat" />
               <span class="player__name" aria-hidden="true">{{ player.name }}</span>
-              <span class="player__row" aria-hidden="true">
-                <dg-garden-icon name="goal" />{{ player.view.done.length }}/{{ state.goal }}
+              <span class="player__score" aria-hidden="true">
+                <dg-garden-art name="goal" />{{ player.view.done.length }}/{{ state.goal }}
                 <strong>{{ player.view.points }}p</strong>
               </span>
-              <span class="player__row" aria-hidden="true">
+              <span class="player__food" aria-hidden="true">
                 @for (food of player.eaten; track food.color) {
                   <span class="food"
                     ><span class="food__bit food__bit--{{ food.color }}"></span
@@ -142,20 +188,31 @@ const EVENT_MS: Readonly<Record<string, number>> = {
             [seats]="seats()"
           />
         }
-        <dg-garden-map
-          class="map"
-          [label]="text('map')"
-          [zoomIn]="text('zoomIn')"
-          [zoomOut]="text('zoomOut')"
-          [plots]="table().plots"
-          [channels]="table().channels"
-          [gardener]="table().gardener"
-          [panda]="table().panda"
-          [targets]="targets()"
-          [selected]="choice().spot"
-          [highlight]="highlight()"
-          (pick)="change({ spot: $event })"
-        />
+        <div class="map">
+          <dg-garden-map
+            [label]="text('map')"
+            [zoomIn]="text('zoomIn')"
+            [zoomOut]="text('zoomOut')"
+            [plots]="table().plots"
+            [channels]="table().channels"
+            [gardener]="table().gardener"
+            [panda]="table().panda"
+            [targets]="targets()"
+            [selected]="choice().spot"
+            [highlight]="highlight()"
+            (pick)="change({ spot: $event })"
+          />
+          <dg-garden-sky
+            [weather]="table().weather"
+            [calm]="myTurn() || !!scores()"
+            [moment]="moment()"
+          />
+          @if (table().weather; as weather) {
+            <p class="weather">
+              <dg-garden-art [name]="weather" />{{ text('weather.' + weather) }}
+            </p>
+          }
+        </div>
         <ul class="sr-only" [attr.aria-label]="text('map.list')">
           @for (line of spokenMap(); track $index) {
             <li>{{ line }}</li>
@@ -165,12 +222,6 @@ const EVENT_MS: Readonly<Record<string, number>> = {
         @if (!scores()) {
           <div #board class="board" role="group" tabindex="-1" [attr.aria-label]="text('board')">
             <div class="talk">
-              @if (table().weather; as weather) {
-                <span class="talk__weather">
-                  <dg-garden-icon [name]="weather" />
-                  <span class="sr-only">{{ text('weather.' + weather) }}</span>
-                </span>
-              }
               <p class="message" aria-live="polite">{{ message() }}</p>
             </div>
 
@@ -185,7 +236,7 @@ const EVENT_MS: Readonly<Record<string, number>> = {
                     (click)="change({ option: option.id })"
                   >
                     @if (option.icon) {
-                      <dg-garden-icon [name]="option.icon" />
+                      <dg-garden-art [name]="option.icon" />
                     }
                     <span>{{ option.text }}</span>
                   </button>
@@ -202,11 +253,11 @@ const EVENT_MS: Readonly<Record<string, number>> = {
                 @for (action of actionList; track action) {
                   <button
                     type="button"
-                    class="pick"
+                    class="pick pick--action"
                     [disabled]="!state.options?.actions?.includes(action)"
                     (click)="act(action)"
                   >
-                    <dg-garden-icon [name]="action" />
+                    <dg-garden-art [name]="action" />
                     <span>{{ text('action.' + action) }}</span>
                   </button>
                 }
@@ -232,7 +283,7 @@ const EVENT_MS: Readonly<Record<string, number>> = {
               @for (card of state.hand; track card.goal) {
                 <button
                   type="button"
-                  class="goal"
+                  class="goal goal--{{ kindOf(card.goal) }}"
                   [class.goal--reached]="card.reached"
                   [class.goal--selected]="choice().goal === card.goal"
                   [attr.aria-pressed]="choice().goal === card.goal"
@@ -276,7 +327,7 @@ const EVENT_MS: Readonly<Record<string, number>> = {
           <ul class="legend">
             @for (action of actionList; track action) {
               <li>
-                <dg-garden-icon [name]="action" /><span
+                <dg-garden-art [name]="action" /><span
                   ><strong>{{ text('action.' + action) }}</strong
                   >: {{ text('action.' + action + '.help') }}</span
                 >
@@ -287,7 +338,7 @@ const EVENT_MS: Readonly<Record<string, number>> = {
           <ul class="legend">
             @for (face of faces; track face) {
               <li>
-                <dg-garden-icon [name]="face" /><span
+                <dg-garden-art [name]="face" /><span
                   ><strong>{{ text('weather.' + face) }}</strong
                   >: {{ text('weather.' + face + '.help') }}</span
                 >
@@ -298,7 +349,7 @@ const EVENT_MS: Readonly<Record<string, number>> = {
           <ul class="legend">
             @for (improvement of improvementList; track improvement) {
               <li>
-                <dg-garden-icon [name]="improvement" /><span
+                <dg-garden-art [name]="improvement" /><span
                   ><strong>{{ text('improvement.' + improvement) }}</strong
                   >: {{ text('improvement.' + improvement + '.help') }}</span
                 >
@@ -357,6 +408,9 @@ export class Pandatuin {
   private readonly announcement = signal('');
   /** De plek waar net iets gebeurde. */
   protected readonly highlight = signal<string | null>(null);
+  protected readonly moment = signal<Moment | null>(null);
+  private readonly fx = inject(Fx);
+  private moments = 0;
   private readonly playback = new TablePlayback<Table>(
     this.events,
     this.current,
@@ -364,6 +418,7 @@ export class Pandatuin {
     () => {
       this.announcement.set('');
       this.highlight.set(null);
+      this.moment.set(null);
     },
   );
   protected readonly table = this.playback.table;
@@ -395,6 +450,7 @@ export class Pandatuin {
       seat: view.seat,
       view,
       name: this.nameOf(view.seat),
+      bot: this.seats().find((seat) => seat.seatNo === view.seat)?.kind === 'bot',
       me: view.seat === this.mySeatNo(),
       turn: table.turn === view.seat,
       eaten: COLORS.map((color) => ({ color, count: view.eaten[color] })),
@@ -482,7 +538,7 @@ export class Pandatuin {
     const need = state.turn?.need;
     const improvement = (id: Improvement, count: number) => ({
       id,
-      icon: id,
+      icon: id as ArtName,
       color: null as PlotColor | null,
       text: `${this.text(`improvement.${id}`)} (${count})`,
     });
@@ -510,7 +566,7 @@ export class Pandatuin {
         label: this.text('drawn'),
         options: options.drawn.map((plot, index) => ({
           id: String(index),
-          icon: plot.improvement,
+          icon: plot.improvement as ArtName | null,
           color: plot.color,
           text: this.plotText(plot.color, plot.improvement),
         })),
@@ -689,6 +745,10 @@ export class Pandatuin {
     return this.i18n.t(`game.pandatuin.${key}` as TranslationKey, params);
   }
 
+  protected kindOf(goal: string): GoalKind {
+    return parseGoal(goal).kind;
+  }
+
   protected goalText(name: string): string {
     const goal = parseGoal(name);
     if (goal.kind === 'plots') {
@@ -826,6 +886,12 @@ export class Pandatuin {
     const heights = (event['heights'] ?? []) as readonly { at: string; bamboo: number }[];
     const isPanda = event.type === 'panda' || event.type === 'storm';
     this.highlight.set(to ?? null);
+    const moment = momentOf(event);
+    this.moment.set(moment && { ...moment, key: ++this.moments });
+    const sound = EVENT_FX[event.type];
+    if (sound) {
+      this.fx.play(sound);
+    }
     this.playback.update((table) => {
       const plots =
         event.type === 'placed'

@@ -1,14 +1,70 @@
-<main class="page">
-  <header class="page__header">
-    <h1>{{ i18n.t('app.title') }}</h1>
+<main class="world home">
+  <header class="hello">
+    @if (prefs.name(); as name) {
+      <dg-avatar class="hello__avatar" [name]="name" />
+      <h1>{{ i18n.t('home.hello', { name }) }}</h1>
+    } @else {
+      <h1>{{ i18n.t('home.hello.new') }}</h1>
+    }
     <p>{{ i18n.t('home.tagline') }}</p>
   </header>
 
+  @if (resume(); as resume) {
+    <a class="resume" [attr.data-game]="resume.game" [routerLink]="['/lobby', resume.code]">
+      @if (resume.image; as image) {
+        <img class="resume__art" [ngSrc]="image" width="72" height="72" alt="" />
+      }
+      <span class="resume__text">
+        <strong>{{ i18n.t('home.resume') }}: {{ i18n.gameName(resume.game) }}</strong>
+        <span>{{ i18n.t('home.resume.hint') }}</span>
+      </span>
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M8 5l10 7-10 7z" fill="currentColor" />
+      </svg>
+    </a>
+  }
+
+  <form class="code" (submit)="openCode($event)" novalidate>
+    <label for="home-code">{{ i18n.t('home.code') }}</label>
+    <input
+      id="home-code"
+      type="text"
+      autocomplete="off"
+      autocapitalize="characters"
+      enterkeyhint="go"
+      placeholder="ABCD"
+      [attr.aria-invalid]="codeForm.code().touched() && codeForm.code().invalid()"
+      [attr.aria-describedby]="
+        codeForm.code().touched() && codeForm.code().invalid() ? 'home-code-error' : null
+      "
+      [formField]="codeForm.code"
+    />
+    <button class="button button--small" type="submit">{{ i18n.t('home.code.go') }}</button>
+    @if (codeForm.code().touched() && codeForm.code().invalid()) {
+      <p id="home-code-error" class="field__error" role="alert">{{ i18n.t('validation.code') }}</p>
+    }
+  </form>
+
+  <div class="filters" role="group" [attr.aria-label]="i18n.t('home.filter')">
+    @for (option of filters; track option) {
+      <button
+        type="button"
+        class="chip"
+        [attr.aria-pressed]="filter() === option"
+        (click)="filter.set(option)"
+      >
+        {{ i18n.text('home.filter.' + option) }}
+      </button>
+    }
+  </div>
+
   <ul class="grid">
-    @for (game of games; track game.slug) {
-      <li class="grid__item">
-        <dg-game-tile [game]="game" />
+    @for (game of games(); track game.slug) {
+      <li class="grid__item" [style.--i]="$index">
+        <dg-game-tile [game]="game" [priority]="$index < 4" />
       </li>
     }
   </ul>
+
+  <dg-install-button />
 </main>

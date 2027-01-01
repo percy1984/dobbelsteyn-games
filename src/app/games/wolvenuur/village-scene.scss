@@ -1,0 +1,323 @@
+// Elke fase geeft alleen andere kleuren; zon en maan schuiven langs de hemel.
+:host {
+  --top: #1a2350;
+  --low: #7a4a7c;
+  --far: #2b2c5e;
+  --near: #10142e;
+  --lit: #ffd873;
+  --sun: 130px;
+  --moon: 20px;
+  --stars: 0.5;
+
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  border-radius: inherit;
+  background: linear-gradient(var(--top), var(--low) 82%);
+}
+
+:host(.mood--night) {
+  --top: #060a1c;
+  --low: #1b2a5c;
+  --far: #16204a;
+  --near: #070b1b;
+  --moon: 0px;
+  --stars: 1;
+}
+
+:host(.mood--dawn) {
+  --top: #3b4f9a;
+  --low: #ffae7a;
+  --far: #6a5a98;
+  --near: #2a2447;
+  --sun: 52px;
+  --moon: -150px;
+  --stars: 0;
+  --lit: #57406a;
+}
+
+:host(.mood--day),
+:host(.mood--village) {
+  --top: #2f86d8;
+  --low: #bfe6ff;
+  --far: #5fa07a;
+  --near: #2c5a35;
+  --sun: -18px;
+  --moon: -150px;
+  --stars: 0;
+  --lit: #27466b;
+}
+
+:host(.mood--vote),
+:host(.mood--verdict) {
+  --top: #40163f;
+  --low: #ff7a3c;
+  --far: #7b2c4c;
+  --near: #24101f;
+  --sun: 44px;
+  --moon: -150px;
+  --stars: 0.2;
+  --lit: #ffe08a;
+}
+
+:host(.mood--verdict) {
+  --top: #260b25;
+  --low: #a53a34;
+  --sun: 92px;
+}
+
+:host(.mood--wolves) {
+  --top: #17040d;
+  --low: #7c1526;
+  --far: #3d0d1e;
+  --near: #0f0509;
+  --moon: 0px;
+  --stars: 0.7;
+}
+
+:host(.mood--wisp) {
+  --top: #04161c;
+  --low: #0f6a6a;
+  --far: #0b3c44;
+  --near: #031013;
+  --moon: 0px;
+  --stars: 1;
+}
+
+.land {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.stars {
+  fill: #fff;
+  opacity: var(--stars);
+  transition: opacity 1.5s;
+}
+
+.sun,
+.moon {
+  transition: transform 1.8s cubic-bezier(0.3, 0.9, 0.4, 1);
+}
+
+.sun {
+  transform: translate(84px, var(--sun));
+
+  .disc {
+    fill: #ffe9a0;
+  }
+}
+
+.moon {
+  transform: translate(-74px, calc(var(--moon) - 16px));
+
+  .disc {
+    fill: #f6efd4;
+  }
+}
+
+.halo {
+  fill: rgb(255 240 190 / 0.14);
+}
+
+.crater {
+  fill: rgb(150 140 110 / 0.35);
+}
+
+:host(.mood--wolves) .moon .disc {
+  fill: #ff7a5c;
+}
+
+.cloud {
+  fill: rgb(255 255 255 / 0.28);
+  animation: drift 40s linear infinite alternate;
+}
+
+.far {
+  fill: var(--far);
+}
+
+.pines,
+.homes,
+.fence,
+.near {
+  fill: var(--near);
+}
+
+.pines,
+.homes {
+  stroke: rgb(255 255 255 / 0.1);
+  stroke-width: 1.5;
+}
+
+.far,
+.pines,
+.homes,
+.near,
+.fence,
+.lights {
+  transition: fill 1.2s;
+}
+
+.lights {
+  fill: var(--lit);
+}
+
+.mist {
+  fill: rgb(220 230 255 / 0.1);
+  animation: drift 16s ease-in-out infinite alternate;
+}
+
+// Wie eruit ligt, groot in beeld, met klauwen of een streep erdoor.
+.fallen,
+.crest {
+  position: absolute;
+  inset: 0.75rem 0 auto;
+  display: grid;
+  grid-template: 100% / 100%;
+  place-items: center;
+  block-size: 7.5rem;
+
+  > * {
+    grid-area: 1 / 1;
+  }
+}
+
+.fallen {
+  dg-avatar {
+    --avatar-size: 5rem;
+
+    padding: 0.625rem;
+    border-radius: 50%;
+    background: rgb(6 8 20 / 0.72);
+    box-shadow:
+      0 0 0 0.25rem #ff6a55,
+      0 0 2.25rem rgb(255 70 40 / 0.7);
+    filter: grayscale(0.85) brightness(0.85);
+    animation: fall 900ms var(--dg-spring) backwards;
+  }
+}
+
+.mark {
+  position: relative;
+  z-index: 1;
+  inline-size: 7.5rem;
+  block-size: 7.5rem;
+  overflow: visible;
+}
+
+.stroke {
+  fill: #ff4a35;
+  stroke: #2b0508;
+  stroke-width: 2.5;
+  transform-box: fill-box;
+  transform-origin: top;
+  animation: slash 260ms ease-in 650ms backwards;
+
+  &--2 {
+    animation-delay: 760ms;
+  }
+
+  &--3 {
+    animation-delay: 870ms;
+  }
+}
+
+.fallen__role {
+  position: relative;
+  z-index: 2;
+  inline-size: 3.25rem;
+  block-size: 3.25rem;
+  margin: 4rem 0 0 6rem;
+  border-radius: 50%;
+  box-shadow: 0 0.25rem 0.5rem rgb(0 0 0 / 0.6);
+  animation: reveal 600ms var(--dg-spring) 1.3s backwards;
+}
+
+.crest {
+  dg-role-emblem {
+    position: relative;
+    z-index: 1;
+    inline-size: 6.5rem;
+    block-size: 6.5rem;
+    border-radius: 50%;
+    box-shadow:
+      0 0 0 0.25rem var(--dg-accent),
+      0 0.5rem 1.25rem rgb(0 0 0 / 0.5);
+    animation: reveal 800ms var(--dg-spring) backwards;
+  }
+}
+
+.rays {
+  position: absolute;
+  inset-block-start: calc(50% - 13rem);
+  inline-size: 26rem;
+  aspect-ratio: 1;
+  background: repeating-conic-gradient(rgb(255 228 150 / 0.4) 0 10deg, transparent 10deg 24deg);
+  mask: radial-gradient(closest-side, #000 20%, transparent);
+  animation: spin 40s linear infinite;
+}
+
+@keyframes drift {
+  from {
+    transform: translateX(-26px);
+  }
+
+  to {
+    transform: translateX(26px);
+  }
+}
+
+@keyframes fall {
+  from {
+    opacity: 0;
+    transform: scale(2.2) rotate(-16deg);
+  }
+}
+
+@keyframes slash {
+  from {
+    opacity: 0;
+    transform: scaleY(0);
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: scale(0.1) rotate(180deg);
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stars,
+  .sun,
+  .moon,
+  .far,
+  .pines,
+  .homes,
+  .near,
+  .fence,
+  .lights {
+    transition: none;
+  }
+
+  .cloud,
+  .mist,
+  .fallen dg-avatar,
+  .stroke,
+  .fallen__role,
+  .crest dg-role-emblem,
+  .rays {
+    animation: none;
+  }
+}

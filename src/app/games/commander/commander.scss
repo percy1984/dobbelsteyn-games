@@ -15,8 +15,8 @@
   flex: none;
   margin: 0;
   /* Rechtsboven zit de chatknop. */
-  padding: 0.375rem 3.5rem 0.375rem 0.75rem;
-  border-radius: 0.5rem;
+  padding: 0.375rem 3.5rem 0.375rem max(0.75rem, var(--stage-lead, 0px));
+  border-radius: 1rem;
   background: #7a1f17;
   color: #fff;
   font-weight: 600;
@@ -29,7 +29,8 @@
   padding: 0.25rem;
 
   h2 {
-    margin: 0 3.5rem 0.5rem 0;
+    min-block-size: 2.75rem;
+    margin: 0 3.5rem 0.5rem var(--stage-lead, 0);
     font-size: 1.375rem;
   }
 }
@@ -59,6 +60,8 @@
   min-block-size: 2.75rem;
   /* Rechtsboven zit de chatknop. */
   padding-inline-end: 3rem;
+  /* Linksboven ligt de terugknop van het speelscherm. */
+  padding-inline-start: var(--stage-lead, 0);
 }
 
 .turn {
@@ -72,16 +75,17 @@
 .tool {
   min-block-size: 2.5rem;
   padding: 0 0.625rem;
-  border: 2px solid var(--dg-border);
-  border-radius: 0.5rem;
-  background: var(--dg-surface);
+  border: 0;
+  border-radius: 0.875rem;
+  background: rgb(255 255 255 / 0.14);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18);
   color: inherit;
   font: inherit;
   font-size: 0.875rem;
+  font-weight: 700;
   cursor: pointer;
 
   &[aria-pressed='true'] {
-    border-color: var(--dg-accent);
     background: var(--dg-accent);
     color: var(--dg-on-accent);
   }
@@ -104,9 +108,10 @@
   min-inline-size: 0;
   min-block-size: 2.25rem;
   padding: 0 0.375rem;
-  border: 2px solid #6b7690;
-  border-radius: 0.5rem;
-  background: #141923;
+  border: 2px solid transparent;
+  border-radius: 0.875rem;
+  background: rgb(0 0 0 / 0.35);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14);
   color: #f2f3f7;
   font: inherit;
   font-size: 0.8125rem;
@@ -115,7 +120,8 @@
   cursor: pointer;
 
   &[aria-pressed='true'] {
-    background: #1f3d33;
+    border-color: #7fb79f;
+    background: #245443;
   }
 
   &:focus-visible {
@@ -162,8 +168,11 @@
   overflow-y: auto;
   max-block-size: 30%;
   padding: 0.375rem 0.5rem;
-  border-radius: 0.5rem;
-  background: #3b2b52;
+  border-radius: 1rem;
+  background: linear-gradient(#55387c, #33214c);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.2),
+    0 0 1.25rem rgb(150 100 255 / 0.35);
   color: #f4f0fa;
   font-size: 0.8125rem;
 
@@ -194,9 +203,9 @@
   inline-size: 100%;
   min-block-size: 2rem;
   padding: 0.25rem 0.5rem;
-  border: 2px solid #7d689c;
-  border-radius: 0.375rem;
-  background: #281c3a;
+  border: 2px solid transparent;
+  border-radius: 0.75rem;
+  background: rgb(0 0 0 / 0.38);
   color: inherit;
   font: inherit;
   text-align: start;
@@ -241,9 +250,12 @@
   flex-wrap: wrap;
   gap: 0.375rem;
   align-items: center;
-  padding: 0.375rem 0.5rem;
-  border-radius: 0.5rem;
-  background: var(--dg-surface);
+  padding: 0.5rem 0.625rem;
+  border-radius: 1.125rem;
+  background: var(--dg-raised);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    0 0.375rem 1rem rgb(0 0 0 / 0.4);
 
   p {
     flex: 1 1 8rem;

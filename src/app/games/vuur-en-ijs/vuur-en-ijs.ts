@@ -3,6 +3,7 @@ import {
   ElementRef,
   Injector,
   afterNextRender,
+  afterRenderEffect,
   computed,
   inject,
   input,
@@ -10,10 +11,12 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { Fx } from '../../core/fx/fx';
 import { I18n } from '../../core/i18n/i18n';
 import { TranslationKey } from '../../core/i18n/nl';
 import { GameEvent, GameResult, SeatView } from '../../core/lobby/lobby.models';
-import { HOLES, ISLAND_SIZE, IslandDrawing, Place, SIDE_SHAPE, Side } from './island';
+import { Avatar } from '../../shared/avatar/avatar';
+import { HOLES, ISLAND_SIZE, IslandDrawing, OVERVIEW_PEG, Peg, Place, Side } from './island';
 
 /** De kijk op het spel, zoals `FireAndIce::view()` op de server hem geeft. */
 export interface VuurEnIjsView {
@@ -47,21 +50,34 @@ const PLACE_KEYS = [0, 1, 2, 3, 4, 5, 6].map(
  */
 @Component({
   selector: 'dg-vuur-en-ijs',
-  imports: [IslandDrawing],
+  imports: [Avatar, IslandDrawing, Peg],
   styleUrl: './vuur-en-ijs.scss',
   template: `
     @if (state(); as state) {
       <div class="vuur">
-        <p class="vuur__players">
+        <ul class="duel">
           @for (player of players(); track player.side) {
-            <span class="vuur__player" [class.vuur__player--me]="player.me">
-              <svg class="vuur__side" viewBox="-18 -18 36 36" aria-hidden="true">
-                <path [attr.data-side]="player.side" [attr.d]="shapes[player.side]" />
+            <li
+              class="duel__side"
+              [class.duel__side--turn]="player.turn"
+              [class.vuur__player--me]="player.me"
+              [attr.data-side]="player.side"
+              [attr.aria-current]="player.turn ? 'true' : null"
+            >
+              <dg-avatar [name]="player.name" [bot]="player.bot" [seat]="player.seat" />
+              <span class="duel__name">
+                <span class="sr-only">{{ player.label }}</span>
+                <span aria-hidden="true">{{ player.name }}</span>
+                @if (player.me) {
+                  <span class="duel__you" aria-hidden="true">({{ i18n.t('lobby.you') }})</span>
+                }
+              </span>
+              <svg class="vuur__side alive" viewBox="-20 -20 40 40" aria-hidden="true">
+                <g [dgPeg]="player.side"></g>
               </svg>
-              {{ player.label }}
-            </span>
+            </li>
           }
-        </p>
+        </ul>
         <p class="vuur__message" aria-live="polite">{{ message() }}</p>
 
         <div class="vuur__play">
@@ -78,8 +94,12 @@ const PLACE_KEYS = [0, 1, 2, 3, 4, 5, 6].map(
               preserveAspectRatio="none"
               aria-hidden="true"
             >
-              <path d="M3 .5L1 3.5H5ZM3 .5V3.5M1 3.5L3 2.5L4 1.5M5 3.5L3 2.5L2 1.5" />
-              <path d="M2 1.5H4L3 3.5Z" />
+              @for (layer of ['glow', 'beam', 'flow']; track layer) {
+                <path
+                  class="overview__{{ layer }}"
+                  d="M3 .5L1 3.5H5ZM3 .5V3.5M1 3.5L3 2.5L4 1.5M5 3.5L3 2.5L2 1.5M2 1.5H4L3 3.5Z"
+                />
+              }
             </svg>
             @for (cells of state.islands; track $index) {
               @let island = $index;
@@ -95,6 +115,7 @@ const PLACE_KEYS = [0, 1, 2, 3, 4, 5, 6].map(
                 <dg-vuur-en-ijs-island
                   [cells]="cells"
                   [owner]="state.owners[island]"
+                  [alive]="!!state.line"
                   [highlight]="state.line ? state.line.includes(island) : open() === island"
                   [targets]="targetsOn(island)"
                   [source]="open() === island ? source() : null"
@@ -112,6 +133,7 @@ const PLACE_KEYS = [0, 1, 2, 3, 4, 5, 6].map(
             [attr.aria-label]="i18n.t('game.vuur-en-ijs.zoom', { island: placeName(open()) })"
           >
             <dg-vuur-en-ijs-island
+              [alive]="true"
               [cells]="state.islands[open()]"
               [owner]="state.owners[open()]"
               [targets]="targetsOn(open())"
@@ -162,7 +184,6 @@ export class VuurEnIjs {
   private readonly overview = viewChild<ElementRef<HTMLElement>>('overview');
   private readonly injector = inject(Injector);
 
-  protected readonly shapes = SIDE_SHAPE;
   protected readonly holes = HOLES.map(({ x, y }) => ({
     left: (x / ISLAND_SIZE.width) * 100,
     top: (y / ISLAND_SIZE.height) * 100,
@@ -186,8 +207,17 @@ export class VuurEnIjs {
     return (['fire', 'ice'] as const).map((side) => {
       const seatNo = (side === 'fire' ? state?.fireSeat : state?.iceSeat) ?? -1;
       const me = seatNo === this.mySeatNo();
+      const seat = this.seats().find((other) => other.seatNo === seatNo);
       const you = me ? ` (${this.i18n.t('lobby.you')})` : '';
-      return { side, me, label: `${this.sideName(side)}: ${this.nameOf(seatNo)}${you}` };
+      return {
+        side,
+        me,
+        name: seat?.name ?? '',
+        seat: seatNo,
+        bot: seat?.kind === 'bot',
+        turn: !this.result() && state?.turnSeat === seatNo,
+        label: `${this.sideName(side)}: ${seat?.name ?? ''}${you}`,
+      };
     });
   });
 
@@ -237,6 +267,59 @@ export class VuurEnIjs {
     }
     return parts.filter(Boolean).join(' ');
   });
+
+  constructor() {
+    const fx = inject(Fx);
+    let before: { position: string; owners: string } | null = null;
+    afterRenderEffect(() => {
+      const state = this.state();
+      const position = this.position();
+      if (!state) {
+        return;
+      }
+      const owners = JSON.stringify(state.owners);
+      if (before && before.position !== position) {
+        fx.play(before.owners === owners ? 'place' : 'boom');
+        if (state.lastMove) {
+          this.fly(state.lastMove.from, state.lastMove.to);
+        }
+      }
+      before = { position, owners };
+    });
+  }
+
+  /** Laat de verzette pion in het overzicht van zijn oude naar zijn nieuwe plek vliegen. */
+  private fly(from: Place, to: Place): void {
+    const overview = this.overview()?.nativeElement;
+    const islandAt = (island: number) =>
+      overview?.querySelector<HTMLElement>(`[data-island="${island}"]`);
+    const target = islandAt(to[0]);
+    const peg = target?.querySelector<SVGElement>(`[data-hole="${to[1]}"]`);
+    const drawings = [islandAt(from[0]), target].map((island) =>
+      island?.querySelector('svg')?.getBoundingClientRect(),
+    );
+    const [start, end] = drawings;
+    const calm =
+      typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!target || !peg || !start || !end || calm || typeof peg.animate !== 'function') {
+      return;
+    }
+    // In de eenheden van de tekening: daarin rekent een SVG-groep.
+    const scale = ISLAND_SIZE.width / end.width;
+    const x = ((start.x - end.x) * scale + HOLES[from[1]].x - HOLES[to[1]].x) / OVERVIEW_PEG;
+    const y = ((start.y - end.y) * scale + HOLES[from[1]].y - HOLES[to[1]].y) / OVERVIEW_PEG;
+    const timing = { duration: 560, easing: 'cubic-bezier(0.3, 0, 0.2, 1)' };
+    target.animate([{ zIndex: 3 }, { zIndex: 3 }], timing);
+    peg.animate(
+      [
+        { transform: `translate(${x}px, ${y}px)` },
+        { transform: `translate(${x / 2}px, ${y / 2 - 50}px) scale(2.4)`, offset: 0.5 },
+        { transform: 'scale(1.25, 0.75)', offset: 0.85 },
+        { transform: 'none' },
+      ],
+      timing,
+    );
+  }
 
   /** De plekken op dit eiland waar de gekozen pion heen mag. */
   protected targetsOn(island: number): readonly number[] {

@@ -19,8 +19,11 @@ import { PlayingCard } from '../cards/playing-card';
       flex: none;
       width: clamp(2rem, min(11vw, 8vh), 6rem);
       aspect-ratio: 5 / 7;
-      border: 1px dashed var(--dg-border);
-      border-radius: 0.25rem;
+      border-radius: 0.375rem;
+      background: rgb(0 0 0 / 0.25);
+      box-shadow:
+        2px 3px 0 rgb(255 255 255 / 0.35),
+        0 0.375rem 0.75rem rgb(0 0 0 / 0.45);
     }
 
     .stack__card > * {

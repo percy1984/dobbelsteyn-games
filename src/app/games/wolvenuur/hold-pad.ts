@@ -9,6 +9,7 @@ import { Component, input, model, signal } from '@angular/core';
 @Component({
   selector: 'dg-hold-pad',
   host: {
+    'data-fx': 'off',
     '(document:pointerup)': 'release($event)',
     '(document:pointercancel)': 'close()',
     '(document:visibilitychange)': 'close()',
@@ -16,12 +17,20 @@ import { Component, input, model, signal } from '@angular/core';
   },
   styles: `
     button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.875rem;
       inline-size: 100%;
       min-block-size: 5.5rem;
-      border: 2px solid #56648f;
-      border-radius: 1.25rem;
-      background: #141b31;
-      color: #dfe6fb;
+      padding: 0.5rem 1rem;
+      border: 0;
+      border-radius: 1.5rem;
+      background: linear-gradient(#2c3c78, #1c2857);
+      box-shadow:
+        inset 0 2px 0 rgb(255 255 255 / 0.18),
+        0 0.375rem 0 #0b1129;
+      color: #f0f4ff;
       font: inherit;
       font-weight: 700;
       cursor: pointer;
@@ -30,6 +39,22 @@ import { Component, input, model, signal } from '@angular/core';
       user-select: none;
       -webkit-user-select: none;
       -webkit-touch-callout: none;
+    }
+
+    button[aria-pressed='true'] {
+      background: #16204a;
+      box-shadow: inset 0 0.25rem 0.75rem rgb(0 0 0 / 0.6);
+      transform: translateY(0.25rem);
+    }
+
+    svg {
+      flex: none;
+      inline-size: 3.25rem;
+      block-size: 3.25rem;
+      fill: none;
+      stroke: #ffe0a0;
+      stroke-linecap: round;
+      stroke-width: 2.5;
     }
 
     button:focus-visible {
@@ -45,6 +70,11 @@ import { Component, input, model, signal } from '@angular/core';
       (click)="toggle($event)"
       (contextmenu)="$event.preventDefault()"
     >
+      <svg viewBox="0 0 48 48" aria-hidden="true">
+        <path
+          d="M10 30q-4-22 14-22t14 20q0 6-2 11M16 38q-3-8-2-14 1-10 10-10t10 11q0 9-3 16M22 42q-3-9-2-16 0-5 4-5t4 5q1 9-2 17M24 27q1 6 0 12"
+        />
+      </svg>
       {{ label() }}
     </button>
   `,

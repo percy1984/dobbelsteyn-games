@@ -10,16 +10,19 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { Fx, FxKind } from '../../core/fx/fx';
 import { I18n } from '../../core/i18n/i18n';
 import { TranslationKey } from '../../core/i18n/nl';
 import { GameEvent, GameResult, SeatView } from '../../core/lobby/lobby.models';
 import { CardFan, FanCard } from '../cards/card-fan';
 import { Box, CardFlights, FLIGHT_MS, Flight, STAGGER_MS } from '../cards/card-flights';
+import { Avatar } from '../../shared/avatar/avatar';
 import { Modal } from '../../shared/modal/modal';
 import { ScoreTable } from '../shared/score-table';
 import { TablePlayback } from '../shared/table-playback';
 import {
   Building,
+  CityColor,
   CityPlayerView,
   CityView,
   INCOME,
@@ -30,6 +33,9 @@ import {
 } from './city-cards';
 import { CityEmblem } from './city-emblem';
 import { CityPlayer } from './city-player';
+import { CityRoleCard, ROLE_COLORS } from './city-role-card';
+import { CityScene, Scene } from './city-scene';
+import { CityTile } from './city-tile';
 
 /** Wat er te zien is. Tijdens het afspelen loopt de view daarop voor. */
 interface Table {
@@ -76,27 +82,91 @@ const EVENT_MS: Readonly<Record<string, number>> = {
   cityComplete: 1500,
 };
 
+type Icon = CityColor | 'gold' | 'card' | null;
+
+/** Het geluid bij een gebeurtenis op tafel. */
+const EVENT_FX: Readonly<Record<string, FxKind>> = {
+  roundStarted: 'card',
+  chose: 'card',
+  called: 'pop',
+  murder: 'boom',
+  steal: 'bad',
+  robbed: 'coin',
+  crowned: 'magic',
+  tookGold: 'coin',
+  drew: 'card',
+  built: 'place',
+  destroyed: 'boom',
+  swapped: 'card',
+  exchanged: 'card',
+  workshop: 'card',
+  pawned: 'coin',
+  cityComplete: 'magic',
+};
+
+let lastScene = 0;
+
+/** Wat er bij een gebeurtenis midden op tafel te zien is. */
+function sceneOf(
+  event: GameEvent,
+  role: number | undefined,
+  card: Building,
+  amount: number,
+): Scene {
+  const key = ++lastScene;
+  switch (event.type) {
+    case 'called':
+      return { key, kind: event['murdered'] ? 'murder' : 'call', role };
+    case 'murder':
+    case 'steal':
+      return { key, kind: event.type, role };
+    case 'built':
+    case 'destroyed':
+      return { key, kind: event.type, card };
+    case 'tookGold':
+    case 'robbed':
+      return { key, kind: 'gold', amount };
+    case 'pawned':
+      return { key, kind: 'gold', amount: 1 };
+    case 'roundStarted':
+    case 'crowned':
+    case 'cityComplete':
+      return { key, kind: 'crown' };
+    default:
+      return { key, kind: 'cards', amount };
+  }
+}
+
 /** De tafel van Stad en Kroon: de rollen, alle steden, en wat je in je beurt kunt doen. */
 @Component({
   selector: 'dg-stad-en-kroon',
-  imports: [CardFan, CardFlights, CityEmblem, CityPlayer, FanCard, Modal, ScoreTable],
+  imports: [
+    Avatar,
+    CardFan,
+    CardFlights,
+    CityEmblem,
+    CityPlayer,
+    CityRoleCard,
+    CityScene,
+    CityTile,
+    FanCard,
+    Modal,
+    ScoreTable,
+  ],
   styleUrl: './stad-en-kroon.scss',
   template: `
     @if (state(); as state) {
       <div class="game" [class.game--over]="over()">
         <dg-card-flights>
           <ng-template let-card>
-            <span class="tile city-{{ color(card) }}">
-              <span class="tile__price"
-                ><dg-city-emblem [kind]="color(card)" />{{ price(card) }}</span
-              >
-              <span class="tile__name">{{ building(card) }}</span>
-            </span>
+            <dg-city-tile [card]="card" />
           </ng-template>
         </dg-card-flights>
         <div class="bar">
-          <button type="button" class="bar__help" (click)="helpOpen.set(true)">
-            <span aria-hidden="true">?</span>
+          <button type="button" class="icon-button bar__help" (click)="helpOpen.set(true)">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M8.5 9a3.5 3.5 0 1 1 5 3.200q-1.500.8-1.500 2.300M12 18.500v.01" />
+            </svg>
             <span class="sr-only">{{ text('help') }}</span>
           </button>
           <p class="meta" data-spot="deck">
@@ -111,6 +181,7 @@ const EVENT_MS: Readonly<Record<string, number>> = {
                 class="role role--{{ role.status }}"
                 [class.role--mine]="role.mine"
                 [class.role--current]="role.current"
+                [style.--role]="tint[role.role]"
               >
                 <dg-city-emblem [kind]="role.role" />
                 <span aria-hidden="true">{{ role.role }}</span>
@@ -132,6 +203,8 @@ const EVENT_MS: Readonly<Record<string, number>> = {
                 [class.players__me]="player.me"
                 [player]="player.view"
                 [name]="player.name"
+                [bot]="player.bot"
+                [size]="state.size"
                 [roles]="player.roles"
                 [crown]="player.crown"
                 [turn]="player.turn"
@@ -150,9 +223,6 @@ const EVENT_MS: Readonly<Record<string, number>> = {
           [attr.aria-label]="text('board')"
         >
           <div class="message">
-            @if (shownRole(); as role) {
-              <dg-city-emblem class="message__role" [kind]="role" />
-            }
             <p aria-live="polite">{{ message() }}</p>
           </div>
           <p class="sr-only" aria-live="polite">{{ news() }}</p>
@@ -166,19 +236,27 @@ const EVENT_MS: Readonly<Record<string, number>> = {
             />
           } @else {
             @if (roleChoices().length > 0) {
-              <div class="choices" role="group" [attr.aria-label]="text('roles')">
+              <div
+                class="choices choices--roles"
+                [class.choices--many]="roleChoices().length > 3"
+                [class.choices--crowd]="roleChoices().length > 5"
+                role="group"
+                [attr.aria-label]="text('roles')"
+                [style.--cols]="roleGrid().columns"
+                [style.--rows]="roleGrid().rows"
+                [style.--count]="roleChoices().length"
+              >
                 @for (role of roleChoices(); track role.role) {
                   <button
                     type="button"
                     class="pick"
                     [class.pick--selected]="choice().role === role.role"
+                    [class.pick--dim]="choice().role !== null && choice().role !== role.role"
                     [attr.aria-pressed]="choice().role === role.role"
+                    [style.--i]="$index"
                     (click)="change({ role: role.role })"
                   >
-                    <span class="tile__price"
-                      ><dg-city-emblem [kind]="role.role" />{{ role.role }}</span
-                    >
-                    <span class="pick__name">{{ text('role.' + role.role) }}</span>
+                    <dg-city-role-card [role]="role.role" />
                     @if (role.passed) {
                       <span class="pick__note">{{ text('passed') }}</span>
                     }
@@ -187,34 +265,32 @@ const EVENT_MS: Readonly<Record<string, number>> = {
               </div>
             }
             @if (drawn(); as drawn) {
-              <div class="choices" role="group" [attr.aria-label]="text('drawn')">
+              <div class="choices choices--tiles" role="group" [attr.aria-label]="text('drawn')">
                 @for (card of drawn; track $index) {
                   <button
                     type="button"
-                    class="tile city-{{ color(card) }}"
-                    [class.tile--selected]="choice().cards.includes($index)"
+                    class="pick"
+                    [class.pick--selected]="choice().cards.includes($index)"
                     [attr.aria-pressed]="choice().cards.includes($index)"
+                    [style.--i]="$index"
                     (click)="toggle($index, state.options?.keep ?? 1)"
                   >
-                    <span class="tile__price"
-                      ><dg-city-emblem [kind]="color(card)" />{{ price(card) }}</span
-                    >
-                    <span class="tile__name">{{ building(card) }}</span>
-                    <span class="sr-only">{{ text('color.' + color(card)) }}</span>
+                    <dg-city-tile [card]="card" />
                   </button>
                 }
               </div>
             }
             @if (choice().panel === 'swap') {
-              <div class="choices" role="group" [attr.aria-label]="text('swap')">
+              <div class="choices choices--people" role="group" [attr.aria-label]="text('swap')">
                 @for (player of others(); track player.seat) {
                   <button
                     type="button"
-                    class="pick"
+                    class="pick pick--person"
                     [class.pick--selected]="choice().seat === player.seat"
                     [attr.aria-pressed]="choice().seat === player.seat"
                     (click)="change({ seat: player.seat })"
                   >
+                    <dg-avatar [name]="player.name" [bot]="player.bot" [seat]="player.seat" />
                     <span class="pick__name">{{ player.name }}</span>
                     <span class="pick__note">{{
                       text('cards', { count: player.view.cards })
@@ -227,12 +303,12 @@ const EVENT_MS: Readonly<Record<string, number>> = {
               @for (target of targets(); track target.seat) {
                 <div class="target" role="group" [attr.aria-label]="target.name">
                   <p class="target__name" aria-hidden="true">{{ target.name }}</p>
-                  <div class="choices">
+                  <div class="choices choices--small">
                     @for (card of target.cards; track card) {
                       <button
                         type="button"
-                        class="tile city-{{ color(card) }}"
-                        [class.tile--selected]="
+                        class="pick"
+                        [class.pick--selected]="
                           choice().seat === target.seat && choice().building === card
                         "
                         [attr.aria-pressed]="
@@ -240,11 +316,7 @@ const EVENT_MS: Readonly<Record<string, number>> = {
                         "
                         (click)="change({ seat: target.seat, building: card })"
                       >
-                        <span class="tile__price"
-                          ><dg-city-emblem kind="gold" />{{ price(card) - 1 }}</span
-                        >
-                        <span class="tile__name">{{ building(card) }}</span>
-                        <span class="sr-only">{{ text('color.' + color(card)) }}</span>
+                        <dg-city-tile [card]="card" [cost]="price(card) - 1" />
                       </button>
                     }
                   </div>
@@ -252,41 +324,26 @@ const EVENT_MS: Readonly<Record<string, number>> = {
               }
             }
 
-            <div class="actions">
-              @for (action of actions(); track action.id) {
-                <button
-                  type="button"
-                  class="button"
-                  [class.button--secondary]="action.secondary"
-                  [disabled]="action.disabled"
-                  (click)="action.run()"
-                >
-                  {{ action.text }}
-                </button>
-              }
-            </div>
+            @if (scene(); as scene) {
+              <dg-city-scene class="scene" [scene]="scene" />
+            }
 
             @if (choice().panel === null || choice().panel === 'exchange') {
               <div class="hand" data-spot="hand" role="group" [attr.aria-label]="text('hand')">
                 @if (table().hand.length > 0) {
-                  <dg-card-fan [count]="table().hand.length" [minStep]="68">
+                  <dg-card-fan [count]="table().hand.length" [minStep]="44">
                     @for (card of table().hand; track $index) {
                       <button
                         type="button"
                         [dgFanCard]="$index"
                         [attr.data-card]="card"
                         [lifted]="!drawn() && choice().cards.includes($index)"
-                        class="tile city-{{ color(card) }}"
-                        [class.tile--selected]="!drawn() && choice().cards.includes($index)"
+                        [dimmed]="unaffordable(card)"
                         [attr.aria-pressed]="!drawn() && choice().cards.includes($index)"
                         [disabled]="drawn() !== null"
                         (click)="toggle($index, choice().panel === 'exchange' ? 99 : 1)"
                       >
-                        <span class="tile__price"
-                          ><dg-city-emblem [kind]="color(card)" />{{ price(card) }}</span
-                        >
-                        <span class="tile__name">{{ building(card) }}</span>
-                        <span class="sr-only">{{ text('color.' + color(card)) }}</span>
+                        <dg-city-tile [card]="card" />
                       </button>
                     }
                   </dg-card-fan>
@@ -295,6 +352,29 @@ const EVENT_MS: Readonly<Record<string, number>> = {
                 }
               </div>
             }
+
+            <div class="actions" [style.--role]="tint[state.role ?? 0]">
+              @for (action of actions(); track action.id) {
+                <button
+                  type="button"
+                  class="button"
+                  [class.button--secondary]="action.secondary"
+                  [disabled]="action.disabled"
+                  [class.button--gather]="action.icon"
+                  [class.button--power]="action.power"
+                  (click)="action.run()"
+                >
+                  @if (action.icon; as icon) {
+                    @if (icon === 'gold' || icon === 'card') {
+                      <span class="glyph glyph--{{ icon }}" aria-hidden="true"></span>
+                    } @else {
+                      <dg-city-emblem [kind]="icon" />
+                    }
+                  }
+                  {{ action.text }}
+                </button>
+              }
+            </div>
           }
         </div>
 
@@ -308,9 +388,7 @@ const EVENT_MS: Readonly<Record<string, number>> = {
             <ul class="buildings">
               @for (card of player.view.city; track card) {
                 <li>
-                  <span class="buildings__price city-{{ color(card) }}"
-                    ><dg-city-emblem [kind]="color(card)" />{{ price(card) }}</span
-                  >
+                  <dg-city-tile class="buildings__tile" aria-hidden="true" [card]="card" />
                   <span
                     >{{ building(card) }} ({{ text('color.' + color(card)) }})
                     @if (color(card) === 'purple') {
@@ -328,7 +406,7 @@ const EVENT_MS: Readonly<Record<string, number>> = {
           <ul class="buildings">
             @for (role of allRoles; track role) {
               <li>
-                <span class="buildings__price"><dg-city-emblem [kind]="role" />{{ role }}</span>
+                <dg-city-role-card class="buildings__tile" aria-hidden="true" [role]="role" />
                 <span
                   ><strong>{{ text('role.' + role) }}</strong
                   >: {{ text('role.' + role + '.effect') }}</span
@@ -346,6 +424,7 @@ const EVENT_MS: Readonly<Record<string, number>> = {
 })
 export class StadEnKroon {
   private readonly i18n = inject(I18n);
+  private readonly fx = inject(Fx);
 
   // De inputs van het spelcontract (zie `GameComponentInputs`).
   readonly view = input<unknown>();
@@ -364,6 +443,7 @@ export class StadEnKroon {
   protected readonly allRoles = ROLES;
   protected readonly color = colorOf;
   protected readonly price = priceOf;
+  protected readonly tint = ROLE_COLORS;
   protected readonly helpOpen = signal(false);
   /** De speler van wie je de hele stad bekijkt. */
   protected readonly detail = signal<number | null>(null);
@@ -386,8 +466,8 @@ export class StadEnKroon {
     };
   });
   private readonly announcement = signal('');
-  /** De rol waar de melding over gaat; het teken staat er groot bij. */
-  private readonly announcedRole = signal<number | null>(null);
+  /** Wat er tijdens het afspelen midden op tafel te zien is. */
+  private readonly moment = signal<Scene | null>(null);
   protected readonly news = signal('');
   private readonly playback = new TablePlayback<Table>(
     this.events,
@@ -395,7 +475,7 @@ export class StadEnKroon {
     (event) => this.playEvent(event),
     (before, after) => {
       this.announcement.set('');
-      this.announcedRole.set(null);
+      this.moment.set(null);
       this.tellNewCards(before.hand, after.hand);
     },
     (event) => this.textOf(event),
@@ -489,6 +569,7 @@ export class StadEnKroon {
         view,
         me,
         name: this.nameOf(view.seat),
+        bot: this.seats().some((seat) => seat.seatNo === view.seat && seat.kind === 'bot'),
         crown: table.crown === view.seat,
         turn: !this.over() && table.turn === view.seat,
         roles: me ? table.myRoles : view.roles,
@@ -497,7 +578,10 @@ export class StadEnKroon {
   });
   protected readonly others = computed(() => this.players().filter((player) => !player.me));
 
-  protected readonly columns = computed(() => Math.max(1, Math.min(3, this.others().length)));
+  protected readonly columns = computed(() => {
+    const count = this.others().length;
+    return count === 4 ? 2 : Math.max(1, Math.min(3, count));
+  });
 
   protected readonly detailPlayer = computed(() => {
     const player = this.players().find((entry) => entry.seat === this.detail());
@@ -523,6 +607,13 @@ export class StadEnKroon {
     return roles.map((role) => ({ role, passed: naming && state.passed.includes(role) }));
   });
 
+  /** Zo vullen de rolkaarten het vak: naast elkaar, of in twee rijen. */
+  protected readonly roleGrid = computed(() => {
+    const count = this.roleChoices().length;
+    const columns = count <= 3 ? count : Math.ceil(count / 2);
+    return { columns, rows: Math.ceil(count / columns) };
+  });
+
   protected readonly targets = computed(() =>
     Object.entries(this.options()?.destroy ?? {}).map(([seat, cards]) => ({
       seat: Number(seat),
@@ -545,12 +636,21 @@ export class StadEnKroon {
     }
     const choice = this.choice();
     const confirm = (text: string, move: object | null, back = true) => [
-      { id: 'confirm', text, disabled: !move, secondary: false, run: () => void this.send(move) },
+      {
+        id: 'confirm',
+        text,
+        icon: null,
+        disabled: !move,
+        secondary: false,
+        run: () => void this.send(move),
+      },
       ...(back
         ? [
             {
               id: 'back',
               text: this.text('back'),
+              icon: null,
+              power: false,
               disabled: false,
               secondary: true,
               run: () => this.open(null),
@@ -617,6 +717,8 @@ export class StadEnKroon {
     const send = (id: string, text: string, move: object, disabled = false) => ({
       id,
       text,
+      power: false,
+      icon: ({ gold: 'gold', cards: 'card', income: color } as Record<string, Icon>)[id] ?? null,
       disabled,
       secondary: id === 'endTurn' || id === 'pawn' || id === 'workshop',
       run: () => void this.send(move),
@@ -624,8 +726,10 @@ export class StadEnKroon {
     const panel = (id: 'name' | 'swap' | 'exchange' | 'destroy', text: string) => ({
       id,
       text,
+      icon: null,
+      power: true,
       disabled: false,
-      secondary: true,
+      secondary: false,
       run: () => this.open(id),
     });
     return [
@@ -670,11 +774,20 @@ export class StadEnKroon {
     ];
   });
 
-  protected readonly shownRole = computed(() => {
+  /** Het midden van de tafel, zolang daar geen keuzes liggen. */
+  protected readonly scene = computed<Scene | null>(() => {
     if (this.playback.playing()) {
-      return this.announcedRole();
+      return this.moment();
     }
-    return this.over() ? null : (this.choice().role ?? this.state()?.role ?? null);
+    if (this.over() || this.choice().panel || this.drawn() || this.roleChoices().length) {
+      return null;
+    }
+    const card = this.chosenCard();
+    if (card) {
+      return { key: -100 - this.choice().cards[0], kind: 'role', card };
+    }
+    const role = this.state()?.role ?? 0;
+    return { key: -1 - role, kind: 'role', role };
   });
 
   protected readonly message = computed(() => {
@@ -748,6 +861,18 @@ export class StadEnKroon {
         ? choice.cards.filter((card) => card !== index)
         : [...choice.cards, index].slice(-max),
     }));
+  }
+
+  /** In je bouwbeurt worden de kaarten donker die je nu niet kunt bouwen. */
+  protected unaffordable(card: Building): boolean {
+    const options = this.options();
+    return (
+      !!options &&
+      !options.gather &&
+      !options.drawn &&
+      this.choice().panel === null &&
+      !options.build.includes(card)
+    );
   }
 
   private open(panel: Choice['panel']): void {
@@ -898,7 +1023,7 @@ export class StadEnKroon {
         const mine = seat === this.mySeatNo();
         const from = mine ? flights.own(card) : hand(seat);
         // Open op leesbare maat, ook als hij uit een kleine waaier komt.
-        const size = { width: 88, height: 56 };
+        const size = { width: 84, height: 112 };
         this.changePlayer(seat, (player) => ({ ...player, cards: player.cards - 1 }));
         if (mine) {
           this.playback.update((table) => ({
@@ -938,7 +1063,11 @@ export class StadEnKroon {
     const gold = (event['gold'] as number | undefined) ?? 0;
     const count = (event['count'] as number | undefined) ?? 0;
     const card = event['card'] as Building;
-    this.announcedRole.set(role ?? null);
+    this.moment.set(sceneOf(event, role, card, gold || count));
+    const sound = EVENT_FX[event.type];
+    if (sound) {
+      this.fx.play(event['murdered'] ? 'bad' : sound);
+    }
     let ms = EVENT_MS[event.type] ?? 600;
     this.announcement.set(this.textOf(event));
     if (this.flights()?.ready() === true && (await this.flyEvent(event))) {

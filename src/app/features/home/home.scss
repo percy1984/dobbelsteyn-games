@@ -1,57 +1,245 @@
-.page {
-  max-width: 72rem;
-  margin: 0 auto;
-  padding: 1.5rem 1rem 3rem;
+.home {
+  min-height: 100dvh;
+  // Het licht van de kamer loopt door achter de bovenbalk.
+  margin-top: calc(var(--dg-bar-height) * -1);
+  padding: calc(var(--dg-bar-height) + 0.75rem) max(1rem, env(safe-area-inset-right))
+    calc(2.5rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+
+  > * {
+    max-width: 70rem;
+    margin-inline: auto;
+  }
 }
 
-.page__header {
-  margin-bottom: 1.5rem;
+.hello {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 0.75rem;
+  margin-bottom: 1rem;
 
   h1 {
-    margin: 0 0 0.25rem;
-    font-size: clamp(1.75rem, 6vw, 2.5rem);
+    grid-column: 2;
+    margin: 0;
+    font-size: clamp(2rem, 9.5vw, 3.25rem);
+    text-shadow: 0 3px 0 rgb(0 0 0 / 0.28);
+    overflow-wrap: anywhere;
+  }
+
+  h1:first-child {
+    grid-column: 1 / -1;
   }
 
   p {
-    margin: 0;
-    color: var(--dg-muted);
+    grid-column: 1 / -1;
+    margin: 0.375rem 0 0;
+    color: color-mix(in oklab, var(--dg-muted), white 35%);
   }
 }
 
-// Mobile first: twee kolommen op een smalle telefoon, meer kolommen naarmate er ruimte is.
+.hello__avatar {
+  --avatar-size: 3.5rem;
+}
+
+.resume {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.875rem;
+  padding: 0.5rem 1rem 0.75rem 0.5rem;
+  border-radius: var(--dg-radius);
+  background: var(--dg-accent);
+  box-shadow:
+    inset 0 -0.25rem 0 color-mix(in oklab, var(--dg-accent), black 28%),
+    0 0.5rem 1.25rem rgb(0 0 0 / 0.3);
+  color: var(--dg-on-accent);
+  text-decoration: none;
+  animation: nudge 2.6s ease-in-out infinite;
+
+  > svg {
+    flex: none;
+    inline-size: 2rem;
+  }
+
+  &:active {
+    transform: translateY(2px);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--dg-focus);
+    outline-offset: 3px;
+  }
+}
+
+.resume__art {
+  flex: none;
+  inline-size: 3.5rem;
+  block-size: 3.5rem;
+  border-radius: 0.875rem;
+}
+
+.resume__text {
+  display: grid;
+  flex: 1;
+  line-height: 1.25;
+
+  strong {
+    font-family: var(--dg-display);
+    font-size: 1.1875rem;
+    font-weight: 400;
+  }
+}
+
+.code {
+  display: grid;
+  grid-template-columns: auto minmax(5rem, 1fr) auto;
+  align-items: center;
+  gap: 0.25rem 0.625rem;
+  margin-bottom: 1.125rem;
+  padding: 0.5rem 0.5rem 0.5rem 0.875rem;
+  border-radius: var(--dg-radius);
+  background: rgb(0 0 0 / 0.3);
+
+  label {
+    font-weight: 800;
+    line-height: 1.15;
+  }
+
+  input {
+    inline-size: 100%;
+    min-height: 2.75rem;
+    padding: 0 0.5rem;
+    border: 2px solid transparent;
+    border-radius: var(--dg-radius-small);
+    background: rgb(255 255 255 / 0.1);
+    color: inherit;
+    font-family: var(--dg-display);
+    font-size: 1.25rem;
+    letter-spacing: 0.2em;
+    text-align: center;
+    text-transform: uppercase;
+
+    &::placeholder {
+      color: rgb(255 255 255 / 0.55);
+    }
+
+    &:focus-visible {
+      border-color: var(--dg-focus);
+      outline: 0;
+    }
+  }
+
+  .field__error {
+    grid-column: 1 / -1;
+    font-size: 0.875rem;
+  }
+
+  @media (min-width: 48rem) {
+    .home > & {
+      max-width: 28rem;
+      margin-inline-start: max(0px, (100% - 70rem) / 2);
+    }
+  }
+}
+
+// Schuift zijwaarts tot aan de rand van het scherm, zoals in een app.
+.filters {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.875rem;
+  padding-block: 0.25rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+
+  @media (max-width: 47.99rem) {
+    .home > & {
+      margin-inline: -1rem;
+    }
+
+    padding-inline: 1rem;
+    scroll-padding-inline: 1rem;
+  }
+}
+
+.chip {
+  flex: none;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.12);
+  color: var(--dg-text);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  scroll-snap-align: start;
+  transition:
+    background-color 150ms ease-out,
+    transform 90ms ease-out;
+
+  &[aria-pressed='true'] {
+    background: var(--dg-text);
+    color: #0e1a2b;
+  }
+
+  &:active {
+    transform: scale(0.95);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--dg-focus);
+    outline-offset: 2px;
+  }
+}
+
+// Mobile first: twee dozen naast elkaar op een telefoon, meer als er ruimte is.
 .grid {
-  align-items: stretch;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
-  gap: 0.75rem;
-  margin: 0;
+  gap: 0.875rem;
   padding: 0;
   list-style: none;
+
+  @media (min-width: 48rem) {
+    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+    gap: 1.25rem;
+  }
 }
 
 .grid__item {
   display: grid;
 }
 
-// Progressive enhancement: tegels schuiven in beeld tijdens het scrollen waar de browser
-// scroll-driven animations ondersteunt; anders staan ze er gewoon.
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .grid__item {
-      animation: reveal linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 60%;
-    }
+@media (prefers-reduced-motion: no-preference) {
+  .grid__item {
+    animation: shelf 480ms calc(min(var(--i), 8) * 40ms) var(--dg-spring) backwards;
   }
 }
 
-@keyframes reveal {
+@media (prefers-reduced-motion: reduce) {
+  .resume {
+    animation: none;
+  }
+}
+
+@keyframes shelf {
   from {
     opacity: 0;
-    transform: translateY(1.5rem) scale(0.96);
+    transform: translateY(1.5rem) scale(0.9);
   }
-  to {
-    opacity: 1;
+}
+
+@keyframes nudge {
+  0%,
+  86%,
+  100% {
     transform: none;
+  }
+  90% {
+    transform: rotate(-0.8deg) scale(1.015);
+  }
+  95% {
+    transform: rotate(0.8deg) scale(1.015);
   }
 }

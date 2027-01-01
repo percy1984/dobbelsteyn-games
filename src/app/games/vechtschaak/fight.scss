@@ -1,37 +1,99 @@
-// Een gevecht duurt 2,6 seconden (`FIGHT_MS`): aanloop, aanval rond 45%, daarna de nederlaag.
+// Een gevecht duurt 2,6 seconden (`FIGHT_MS`): de gordijnen gaan open, aanloop, de klap rond 45%, dan de
+// nederlaag en het woord. Alles rekent met dezelfde klok.
 $time: 2.6s;
 
 :host {
+  --floor: 68%;
+
   position: absolute;
-  z-index: 3;
+  z-index: 30;
   display: block;
   overflow: hidden;
-  background: linear-gradient(#8ec5e8, #dff0fa 68%, #7ba05b 68%, #55783c);
-  inset: 0;
-  animation: arena 0.25s ease-out;
+  border-radius: 1.25rem;
+  background:
+    radial-gradient(60% 50% at 50% 72%, rgb(255 176 74 / 0.55), transparent),
+    linear-gradient(#170a2b, #4a1740 45%, #a8421f 68%);
+  box-shadow:
+    inset 0 0 0 3px #ffb64d,
+    inset 0 0 4rem rgb(0 0 0 / 0.6),
+    0 1rem 3rem rgb(0 0 0 / 0.7);
+  inset: var(--bleed, 0);
+  color: #fff;
+  animation: arena 0.22s ease-out;
 }
 
-.ground {
+// Zoeklichten boven de arena.
+.lights {
   position: absolute;
-  background: rgb(0 0 0 / 0.18);
-  border-radius: 50%;
-  inset: 76% 8% 14%;
+  background:
+    conic-gradient(
+      from 152deg at 18% -6%,
+      transparent,
+      rgb(255 236 190 / 0.34) 9deg,
+      transparent 19deg
+    ),
+    conic-gradient(
+      from 190deg at 82% -6%,
+      transparent,
+      rgb(255 236 190 / 0.34) 9deg,
+      transparent 19deg
+    );
+  inset: 0;
+}
+
+// Het publiek: een rij hoofden achter de rand.
+.crowd {
+  position: absolute;
+  background: radial-gradient(circle at 50% 100%, #1d0c26 60%, transparent 62%) 0 0 / 1.75rem
+    1.25rem repeat-x;
+  filter: drop-shadow(0 0.75rem 0 #1d0c26);
+  inset: 54% 0 auto;
+  block-size: 1.25rem;
+  animation: cheer 0.34s ease-in-out infinite alternate;
+}
+
+.floor {
+  position: absolute;
+  background:
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.28) 0 2px, transparent 2px 14%),
+    linear-gradient(#e08a3c, #7a3512 70%);
+  box-shadow: inset 0 0.375rem 0 #ffc071;
+  inset: 62% 0 0;
+}
+
+// Strepen vanaf de klap.
+.rays {
+  position: absolute;
+  background: repeating-conic-gradient(rgb(255 240 170 / 0.75) 0 4deg, transparent 4deg 15deg);
+  inset: -60%;
+  opacity: 0;
+  mask: radial-gradient(transparent 12%, #000 45%);
+  transform-origin: 61% 56%;
+  animation: rays $time linear;
+}
+
+// Een vierkant onderin: daar rekenen de vechters en de effecten mee.
+.scene {
+  position: absolute;
+  inset: auto 0 0;
+  aspect-ratio: 1;
+  animation: quake $time linear;
 }
 
 .fighter {
   position: absolute;
-  bottom: 18%;
-  width: 42%;
+  bottom: 16%;
+  width: 48%;
   aspect-ratio: 1;
 }
 
 .attack {
-  left: 6%;
+  left: 4%;
   z-index: 2;
 }
 
 .victim {
-  right: 6%;
+  right: 4%;
 }
 
 .defeat {
@@ -47,32 +109,194 @@ $time: 2.6s;
   z-index: 3;
   width: 100%;
   height: 100%;
+  overflow: visible;
   inset: 0;
 }
 
-.impact {
-  fill: #ffd34d;
-  stroke: #b3261e;
-  stroke-width: 2;
+.impact,
+.shock,
+.sparks {
   opacity: 0;
   transform-origin: 72px 60px;
+}
+
+.impact {
+  fill: #fff3b0;
+  stroke: #ff5a1f;
+  stroke-width: 3;
+  stroke-linejoin: round;
   animation: impact $time linear;
 }
 
-.orb {
-  fill: #f2b705;
-  stroke: #ffffff;
+.shock {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3;
+  animation: shock $time ease-out;
+}
+
+.shock--late {
+  stroke: #ffc43d;
+  animation-delay: 0.09s;
+}
+
+.sparks {
+  fill: none;
+  stroke: #ffe27a;
+  stroke-linecap: round;
   stroke-width: 2;
+  animation: sparks $time ease-out;
+}
+
+.orb {
+  fill: #fff0a8;
+  stroke: #ffb300;
+  stroke-width: 4;
   opacity: 0;
+  transform-origin: 42px 50px;
   animation: orb $time ease-in;
+}
+
+.slash {
+  fill: #fff;
+  opacity: 0;
+  transform-origin: 66px 58px;
+  animation: slash $time linear;
 }
 
 .bolt {
   fill: none;
-  stroke: #7a3cff;
-  stroke-width: 3;
+  stroke: #e9dcff;
+  stroke-linejoin: bevel;
+  stroke-width: 2.5;
   opacity: 0;
   animation: bolt $time steps(1);
+
+  &--wide {
+    stroke: #9a5cff;
+    stroke-width: 7;
+  }
+}
+
+// Naam en levens, zoals in een vechtspel.
+.hud {
+  position: absolute;
+  z-index: 4;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.25rem 2.25rem;
+  font-family: var(--dg-display);
+  font-size: 1.0625rem;
+  line-height: 1.1;
+  inset: 0.875rem 0.875rem auto;
+  text-shadow: 0 2px 0 rgb(0 0 0 / 0.6);
+
+  &::first-letter {
+    text-transform: uppercase;
+  }
+}
+
+.hud__name:nth-child(2) {
+  text-align: end;
+}
+
+.hud__bar {
+  position: relative;
+  overflow: hidden;
+  block-size: 1rem;
+  border-radius: 0.5rem;
+  background: #2b0510;
+  box-shadow:
+    0 0 0 2px #fff,
+    0 3px 0 2px rgb(0 0 0 / 0.5);
+
+  &::before,
+  &::after {
+    position: absolute;
+    border-radius: inherit;
+    background: linear-gradient(#9dffb0, #1fbd5a 55%, #128041);
+    content: '';
+    inset: 0;
+  }
+}
+
+// Eerst schiet het groen weg, daarna zakt het wit er achteraan.
+.hud__bar--victim {
+  &::before {
+    background: #fff;
+    transform: scaleX(0);
+    transform-origin: 100% 50%;
+    animation: drain $time ease-in;
+  }
+
+  &::after {
+    background: linear-gradient(#ffd08a, #ff5a2b 55%, #c22a12);
+    transform: scaleX(0);
+    transform-origin: 100% 50%;
+    animation: hit $time linear;
+  }
+}
+
+.flash {
+  position: absolute;
+  z-index: 5;
+  background: #fff;
+  inset: 0;
+  opacity: 0;
+  animation: flash $time linear;
+}
+
+// De gordijnen in de kleur van het stuk, met VS ertussen.
+.curtain {
+  position: absolute;
+  z-index: 6;
+  inset: -2% 46% -2% -14%;
+  background: linear-gradient(100deg, #cf9f63, #fff6df 80%);
+  border-inline-end: 0.5rem solid #ffc43d;
+  transform: translateX(-115%) skewX(-9deg);
+  animation: curtain-left 0.62s cubic-bezier(0.2, 0.9, 0.3, 1);
+
+  &--right {
+    inset: -2% -14% -2% 46%;
+    border-inline: 0.5rem solid #ffc43d;
+    border-inline-end: 0;
+    transform: translateX(115%) skewX(-9deg);
+    animation-name: curtain-right;
+  }
+
+  &--b {
+    background: linear-gradient(100deg, #17132a, #4a4468 80%);
+  }
+}
+
+.versus,
+.word {
+  position: absolute;
+  z-index: 7;
+  display: grid;
+  margin: 0;
+  place-items: center;
+  font-family: var(--dg-display);
+  font-weight: 400;
+  line-height: 1;
+  inset: 0;
+  opacity: 0;
+  paint-order: stroke;
+  -webkit-text-stroke: 0.14em #3a0a12;
+}
+
+.versus {
+  color: #ffd34d;
+  font-size: 6.5rem;
+  animation: versus 0.62s ease-out;
+}
+
+.word {
+  inset: 16% 0 auto;
+  color: #ffd34d;
+  font-size: var(--word, 5rem);
+  filter: drop-shadow(0 0.375rem 0 #b3261e);
+  animation: word $time linear forwards;
 }
 
 .attack--p {
@@ -137,7 +361,117 @@ $time: 2.6s;
 @keyframes arena {
   from {
     opacity: 0;
-    transform: scale(0.6);
+    transform: scale(0.7);
+  }
+}
+
+@keyframes cheer {
+  to {
+    transform: translateY(-0.3125rem);
+  }
+}
+
+@keyframes curtain-left {
+  0% {
+    transform: translateX(-115%) skewX(-9deg);
+  }
+
+  28%,
+  68% {
+    transform: skewX(-9deg);
+  }
+}
+
+@keyframes curtain-right {
+  0% {
+    transform: translateX(115%) skewX(-9deg);
+  }
+
+  28%,
+  68% {
+    transform: skewX(-9deg);
+  }
+}
+
+@keyframes versus {
+  0%,
+  18% {
+    opacity: 0;
+    transform: scale(4) rotate(20deg);
+  }
+
+  40%,
+  68% {
+    opacity: 1;
+    transform: rotate(-8deg);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(0.4) rotate(-8deg);
+  }
+}
+
+@keyframes flash {
+  0%,
+  44.5% {
+    opacity: 0;
+  }
+
+  45.5% {
+    opacity: 0.9;
+  }
+
+  52%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes quake {
+  0%,
+  45%,
+  61%,
+  100% {
+    transform: none;
+  }
+
+  47% {
+    transform: translate(-3.5%, 2.5%) rotate(-1.2deg);
+  }
+
+  49% {
+    transform: translate(3%, -2%) rotate(1deg);
+  }
+
+  52% {
+    transform: translate(-2%, -1%);
+  }
+
+  55% {
+    transform: translate(1.5%, 1%);
+  }
+
+  58% {
+    transform: translate(-0.75%, 0);
+  }
+}
+
+@keyframes rays {
+  0%,
+  44% {
+    opacity: 0;
+    transform: rotate(0);
+  }
+
+  47% {
+    opacity: 1;
+  }
+
+  72%,
+  100% {
+    opacity: 0;
+    transform: rotate(24deg);
   }
 }
 
@@ -145,19 +479,117 @@ $time: 2.6s;
   0%,
   43% {
     opacity: 0;
+    transform: scale(0.3);
+  }
+
+  46%,
+  54% {
+    opacity: 1;
+    transform: scale(1.35) rotate(14deg);
+  }
+
+  64%,
+  100% {
+    opacity: 0;
+    transform: scale(1.9) rotate(20deg);
+  }
+}
+
+@keyframes shock {
+  0%,
+  44% {
+    opacity: 0;
+    transform: scale(0.1);
+  }
+
+  46% {
+    opacity: 1;
+  }
+
+  66%,
+  100% {
+    opacity: 0;
+    transform: scale(4.2);
+  }
+}
+
+@keyframes sparks {
+  0%,
+  44% {
+    opacity: 0;
     transform: scale(0.2);
   }
 
-  47%,
-  54% {
+  47% {
     opacity: 1;
-    transform: scale(1.1) rotate(12deg);
   }
 
-  62%,
+  70%,
   100% {
     opacity: 0;
-    transform: scale(1.4);
+    transform: scale(2.6) rotate(10deg);
+  }
+}
+
+@keyframes slash {
+  0%,
+  41% {
+    opacity: 0;
+    transform: scale(0.3) rotate(-50deg);
+  }
+
+  46% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+
+  54%,
+  100% {
+    opacity: 0;
+    transform: scale(1.3) rotate(16deg);
+  }
+}
+
+@keyframes hit {
+  0%,
+  45% {
+    transform: none;
+  }
+
+  49%,
+  100% {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes drain {
+  0%,
+  52% {
+    transform: none;
+  }
+
+  74%,
+  100% {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes word {
+  0%,
+  60% {
+    opacity: 0;
+    transform: scale(3.5) rotate(14deg);
+  }
+
+  67% {
+    opacity: 1;
+    transform: scale(0.92) rotate(-7deg);
+  }
+
+  71%,
+  100% {
+    opacity: 1;
+    transform: rotate(-6deg);
   }
 }
 
@@ -174,7 +606,7 @@ $time: 2.6s;
 
   45% {
     opacity: 1;
-    transform: translate(28px, 8px) scale(1.6);
+    transform: translate(28px, 8px) scale(1.9);
   }
 
   46%,
@@ -201,11 +633,10 @@ $time: 2.6s;
     opacity: 1;
   }
 
-  50% {
+  52% {
     opacity: 0;
   }
 }
-
 // Pion: korte aanloop en een steek.
 @keyframes charge {
   0%,

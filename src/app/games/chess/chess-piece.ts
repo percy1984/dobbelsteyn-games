@@ -1,26 +1,28 @@
-import { Component, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 import { PieceColor, PieceKind } from './chess.models';
 
 /**
- * Een schaakstuk als poppetje, eigen tekening. Met `armed` houdt het zijn wapen vast; dat is een eigen
- * groep (`.weapon`), zodat een gevecht het kan laten zwaaien.
+ * Een schaakstuk als poppetje, eigen tekening: ivoor of ebbenhout, met licht van linksboven en een
+ * schaduw op het bord. Met `armed` houdt het zijn wapen vast; dat is een eigen groep (`.weapon`), zodat
+ * een gevecht het kan laten zwaaien. De schaduw (`.ground`) blijft liggen als het stuk wordt opgetild:
+ * `--lift` (0 tot 1) zegt hoe hoog het hangt.
  */
 @Component({
   selector: 'dg-chess-piece',
   host: { 'aria-hidden': 'true', '[class.black]': "color() === 'b'" },
   styles: `
     :host {
-      --fill: #fffaf0;
-      --line: #22222b;
-      --eye: #22222b;
+      --line: #40260f;
+      --eye: #2c190a;
+      --shine: 0.75;
 
       display: block;
     }
 
     :host(.black) {
-      --fill: #34343f;
-      --line: #0b0b10;
-      --eye: #fffaf0;
+      --line: #0c0a14;
+      --eye: #ffe9b8;
+      --shine: 0.3;
     }
 
     svg {
@@ -30,18 +32,41 @@ import { PieceColor, PieceKind } from './chess.models';
       overflow: visible;
     }
 
+    .ground {
+      fill: #000;
+      opacity: calc(0.36 - var(--lift, 0) * 0.14);
+      transform: translate(calc(var(--lift, 0) * 9px), calc(var(--lift, 0) * 5px))
+        scale(calc(1 + var(--lift, 0) * 0.12));
+      transform-origin: 50px 93px;
+      transition: transform 180ms ease-out;
+    }
+
+    .figure {
+      transform: translateY(calc(var(--lift, 0) * -18px)) scale(calc(1 + var(--lift, 0) * 0.14));
+      transform-origin: 50px 90px;
+      transition: transform 200ms var(--dg-spring, ease-out);
+    }
+
     .body {
-      fill: var(--fill);
       stroke: var(--line);
-      stroke-width: 4;
+      stroke-width: 3.5;
       stroke-linejoin: round;
       stroke-linecap: round;
     }
 
-    /* Een lichte rand, zodat een zwart stuk ook op een donker veld opvalt. */
-    :host(.black) .body {
-      paint-order: stroke;
-      filter: drop-shadow(0 0 1.5px #fffaf0);
+    .gold {
+      fill: #ffcf4d;
+      stroke: var(--line);
+      stroke-width: 3;
+      stroke-linejoin: round;
+    }
+
+    .shine {
+      fill: none;
+      stroke: #fff;
+      stroke-width: 4;
+      stroke-linecap: round;
+      opacity: var(--shine);
     }
 
     .eyes {
@@ -51,13 +76,14 @@ import { PieceColor, PieceKind } from './chess.models';
     .detail {
       fill: none;
       stroke: var(--eye);
-      stroke-width: 4;
+      stroke-width: 3.5;
       stroke-linecap: round;
+      stroke-linejoin: round;
     }
 
     .weapon {
       fill: none;
-      stroke: #6b7280;
+      stroke: #59616f;
       stroke-width: 6;
       stroke-linecap: round;
       stroke-linejoin: round;
@@ -65,95 +91,161 @@ import { PieceColor, PieceKind } from './chess.models';
     }
 
     .weapon .hilt {
-      stroke: #8a5a1f;
+      stroke: #8a4f1a;
+      stroke-width: 7;
     }
 
     .weapon .glow {
-      stroke: none;
-      fill: #f2b705;
+      stroke: #fff6cf;
+      stroke-width: 2.5;
+      fill: #ffc21a;
     }
 
     .weapon .blade {
       stroke-width: 3;
-      fill: #d5dae1;
+      fill: #eef3fa;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ground,
+      .figure {
+        transition: none;
+      }
     }
   `,
   template: `
     <svg viewBox="0 0 100 100" focusable="false">
+      <!-- Elk stuk heeft dezelfde verlopen bij zich; dubbele namen zijn hier dus altijd gelijk. -->
+      <defs>
+        <linearGradient
+          id="dg-chess-w"
+          gradientUnits="userSpaceOnUse"
+          x1="22"
+          y1="30"
+          x2="80"
+          y2="52"
+        >
+          <stop offset="0" stop-color="#fffdf6" />
+          <stop offset="0.5" stop-color="#fbeccb" />
+          <stop offset="1" stop-color="#cf9f63" />
+        </linearGradient>
+        <linearGradient
+          id="dg-chess-b"
+          gradientUnits="userSpaceOnUse"
+          x1="22"
+          y1="30"
+          x2="80"
+          y2="52"
+        >
+          <stop offset="0" stop-color="#79749b" />
+          <stop offset="0.45" stop-color="#443f5e" />
+          <stop offset="1" stop-color="#201c31" />
+        </linearGradient>
+      </defs>
+      <ellipse class="ground" cx="55" cy="93" rx="36" ry="7.5" />
       <!-- Een paard kijkt naar links; met een wapen kijkt het naar de kant van dat wapen. -->
-      <g [attr.transform]="armed() && kind() === 'n' ? 'translate(100) scale(-1 1)' : null">
-        <g class="body">
+      <g class="figure">
+        <g [attr.transform]="armed() && kind() === 'n' ? 'translate(100) scale(-1 1)' : null">
+          <g class="body" [attr.fill]="fill()">
+            @switch (kind()) {
+              @case ('p') {
+                <path d="M36 77q9-12 8-27h12q-1 15 8 27z" />
+                <rect x="34" y="46" width="32" height="8" rx="4" />
+                <circle cx="50" cy="31" r="18.5" />
+              }
+              @case ('n') {
+                <path
+                  d="M30 77q-1-18 15-29l-13 7q-11-1-10-13l17-21-1-15 15 10q27 7 26 38-1 13-6 23z"
+                />
+              }
+              @case ('b') {
+                <path d="M36 77q9-10 8-22h12q-1 12 8 22z" />
+                <path d="M50 12q26 20 19 37-3 7-19 7t-19-7q-7-17 19-37z" />
+                <rect x="32" y="53" width="36" height="7" rx="3.5" />
+                <circle cx="50" cy="9" r="5" />
+              }
+              @case ('r') {
+                <path d="M31 77l4-34h30l4 34z" />
+                <path d="M25 45V15h13v9h6.500v-9h11v9h6.500v-9h13v30q-25 6-50 0z" />
+              }
+              @case ('q') {
+                <path d="M34 77q9-9 7-20h18q-2 11 7 20z" />
+                <path d="M19 23l13 34q18 7 36 0l13-34-15 14-16-25-16 25z" />
+              }
+              @case ('k') {
+                <path d="M34 77q9-9 7-19h18q-2 10 7 19z" />
+                <path d="M50 32q-22-15-30 4-3 14 13 23 17 6 34 0 16-9 13-23-8-19-30-4z" />
+              }
+            }
+            <path d="M28 84q2-9 9-10h26q7 1 9 10z" />
+            <path d="M20 94v-5q1-6 7-6h46q6 0 7 6v5q-30 4-60 0z" />
+          </g>
           @switch (kind()) {
             @case ('p') {
-              <path d="M36 78q8-12 7-26h14q-1 14 7 26z" />
-              <circle cx="50" cy="38" r="17" />
+              <path class="shine" d="M38 27q3-7 9-9" />
             }
             @case ('n') {
-              <path d="M32 78q0-19 14-30l-14 7q-9-2-8-12l17-21-1-13 13 9q24 6 24 36 0 13-4 24z" />
+              <path class="shine" d="M33 39l10-13" />
+              <circle class="eyes" cx="45" cy="31" r="4.5" />
+              <path class="detail" d="M60 24q12 9 13 26M57 35q8 7 8 20" />
+              <path class="detail" d="M28 44l3 1" />
             }
             @case ('b') {
-              <path d="M37 78q7-9 6-22h14q-1 13 6 22z" />
-              <path d="M50 14q22 19 17 35-3 9-17 9t-17-9q-5-16 17-35z" />
-              <circle cx="50" cy="11" r="4" />
+              <path class="shine" d="M37 37q2-7 7-12" />
+              <path class="detail" d="M59 21l-7 10" />
             }
             @case ('r') {
-              <path d="M31 78l4-37h30l4 37z" />
-              <path d="M27 42V18h11v8h7v-8h10v8h7v-8h11v24z" />
+              <path class="shine" d="M31 22v12" />
+              <path class="detail" d="M44 66q6 5 12 0" />
             }
             @case ('q') {
-              <path d="M34 78q7-10 5-24h22q-2 14 5 24z" />
-              <path d="M23 25l13 31h28l13-31-15 12-12-22-12 22z" />
-              <circle cx="22" cy="22" r="4" />
-              <circle cx="50" cy="12" r="4" />
-              <circle cx="78" cy="22" r="4" />
+              <path class="shine" d="M29 36l5 13" />
+              <g class="gold">
+                <circle cx="18" cy="21" r="5.500" />
+                <circle cx="50" cy="10" r="6" />
+                <circle cx="82" cy="21" r="5.500" />
+              </g>
             }
             @case ('k') {
-              <path d="M50 27V7M42 14h16" />
-              <path d="M34 78q7-10 5-22h22q-2 12 5 22z" />
-              <path d="M50 32q-20-14-26 3-2 13 13 22h26q15-9 13-22-6-17-26-3z" />
+              <path class="shine" d="M28 43q0-7 6-9" />
+              <path class="gold" d="M46 30V19h-8v-8h8V3h8v8h8v8h-8v11z" />
             }
           }
-          <path d="M25 92v-7q3-7 11-7h28q8 0 11 7v7z" />
+          <path class="shine" d="M28 88h10" />
+          @if (kind() !== 'n') {
+            <g class="eyes" [attr.transform]="'translate(0 ' + eyes() + ')'">
+              <circle cx="43" cy="0" r="3.800" />
+              <circle cx="57" cy="0" r="3.800" />
+            </g>
+          }
         </g>
-        @if (kind() === 'n') {
-          <circle class="eyes" cx="45" cy="32" r="4" />
-          <path class="detail" d="M66 34q6 12 4 28" />
-        } @else {
-          <g class="eyes" [attr.transform]="kind() === 'p' ? 'translate(0 -9)' : null">
-            <circle cx="43" cy="47" r="3.5" />
-            <circle cx="57" cy="47" r="3.5" />
-          </g>
-        }
-        @if (kind() === 'r') {
-          <path class="detail" d="M44 60q6 5 12 0" />
-        }
       </g>
       @if (armed()) {
         <g class="weapon">
           @switch (kind()) {
             @case ('p') {
-              <path class="blade" d="M72 66L94 32l4-2-1 5-21 34z" />
-              <path class="hilt" d="M67 60l12 9M73 65l-6 8" />
+              <path class="blade" d="M71 65L95 27l6-3-1 7-22 39z" />
+              <path class="hilt" d="M66 59l14 10M73 65l-7 10" />
             }
             @case ('n') {
               <path class="hilt" d="M72 68q10-2 12-12" />
-              <path d="M80 56q8-6 12 4" />
+              <path d="M79 57q9-9 15 4" />
             }
             @case ('b') {
-              <path class="hilt" d="M76 90L80 34" />
-              <circle class="glow" cx="81" cy="27" r="8" />
+              <path class="hilt" d="M76 92L81 34" />
+              <circle class="glow" cx="82" cy="25" r="10" />
             }
             @case ('r') {
               <path class="hilt" d="M70 58h14" />
-              <circle cx="90" cy="58" r="7" />
+              <circle fill="#8c95a5" cx="92" cy="58" r="10" />
             }
             @case ('q') {
-              <path class="hilt" d="M70 72L86 42" />
-              <path class="glow" d="M89 24l3 8 8 1-6 6 2 8-7-4-7 4 2-8-6-6 8-1z" />
+              <path class="hilt" d="M70 74L87 42" />
+              <path class="glow" d="M90 18l4 11 11 1-8 8 2 11-9-6-10 6 3-11-9-8 12-1z" />
             }
             @case ('k') {
-              <path class="hilt" d="M70 80L88 26" />
-              <path class="blade" d="M84 26q14-14 22 6-10 8-18 6z" />
+              <path class="hilt" d="M70 82L89 24" />
+              <path class="blade" d="M84 26q16-18 27 7-13 11-22 8z" />
             }
           }
         </g>
@@ -165,4 +257,10 @@ export class ChessPiece {
   readonly kind = input.required<PieceKind>();
   readonly color = input.required<PieceColor>();
   readonly armed = input(false);
+
+  protected readonly fill = computed(() => `url(#dg-chess-${this.color()})`);
+  /** Hoe hoog het gezicht zit: in het hoofd van een pion, in de kroon van een koning. */
+  protected readonly eyes = computed(() => EYES[this.kind()]);
 }
+
+const EYES: Readonly<Record<PieceKind, number>> = { p: 33, n: 31, b: 43, r: 56, q: 48, k: 47 };

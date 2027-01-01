@@ -11,6 +11,17 @@ import { PlayingCard } from './playing-card';
     :host {
       display: block;
     }
+    @media (prefers-reduced-motion: no-preference) {
+      button {
+        animation: deal 380ms calc(var(--i) * 35ms) var(--dg-spring) backwards;
+      }
+    }
+    @keyframes deal {
+      from {
+        opacity: 0;
+        translate: 0 4rem;
+      }
+    }
   `,
   template: `
     <dg-card-fan [count]="cards().length">
@@ -19,8 +30,10 @@ import { PlayingCard } from './playing-card';
           type="button"
           [dgFanCard]="$index"
           [attr.data-card]="card"
+          [style.--i]="$index"
           [lifted]="selected() === card"
           [dimmed]="isIllegal(card)"
+          [ready]="playable() !== null && !isIllegal(card)"
           [disabled]="disabled() || isIllegal(card)"
           [attr.aria-pressed]="selected() === card"
           (click)="pick.emit(card)"

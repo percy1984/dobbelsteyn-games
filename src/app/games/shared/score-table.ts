@@ -22,17 +22,21 @@ export interface ScoreRow {
     }
     caption {
       padding-bottom: 0.25rem;
-      font-weight: 700;
+      font-family: var(--dg-display);
+      font-size: 1.25rem;
     }
     th,
     td {
       padding: 0.25rem;
-      border-bottom: 1px solid var(--dg-border);
+      border-bottom: 1px solid rgb(255 255 255 / 0.14);
       text-align: end;
     }
     th:first-child {
       overflow-wrap: anywhere;
       text-align: start;
+    }
+    tbody tr:first-child > * {
+      background: color-mix(in oklab, var(--dg-accent) 28%, transparent);
     }
     /* Weinig hoogte: ook zeven spelers passen in beeld. */
     @media (max-height: 45rem) {

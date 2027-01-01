@@ -81,7 +81,7 @@ De component van een game staat in `src/app/games/<slug>/` en wordt lazy geladen
 
 **Waaier.** Kaarten in een hand liggen in een waaier. Voor je eigen hand is er `CardFan` met `[dgFanCard]` (`games/cards/card-fan.ts`): die past altijd in de breedte en maakt meer rijen als een kaart anders niet meer aan te tikken is. De dichte hand van een ander is `CardBackFan`, met het aantal erbij.
 
-De stage toont zelf de beurtmelding, de uitslag en "nog een keer"; de game-component tekent alleen het spelbord.
+De stage toont zelf de beurtmelding, de uitslag en "nog een keer"; de game-component tekent alleen het spelbord. Kleuren, geluid en avatars: zie [uiterlijk.md](uiterlijk.md).
 
 ## Spelverloop op het platform
 

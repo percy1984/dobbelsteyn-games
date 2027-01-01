@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   ElementRef,
@@ -10,9 +11,11 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { Fx } from '../../core/fx/fx';
 import { I18n } from '../../core/i18n/i18n';
 import { TranslationKey } from '../../core/i18n/nl';
 import { GameEvent, GameResult, SeatView } from '../../core/lobby/lobby.models';
+import { Avatar } from '../../shared/avatar/avatar';
 import { Die } from '../shared/die';
 import { TablePlayback } from '../shared/table-playback';
 
@@ -62,11 +65,16 @@ const HIDDEN: readonly DieView[] = [0, 1, 2].map(() => ({ value: null, open: fal
 /** De tafel van Blufpoker: spelers, de beker met stenen en de keuzes in je beurt. */
 @Component({
   selector: 'dg-blufpoker',
-  imports: [Die],
+  imports: [Avatar, Die, NgTemplateOutlet],
   styleUrl: './blufpoker.scss',
   template: `
     @if (state(); as state) {
-      <div class="bluf">
+      <div
+        class="table"
+        [class.table--done]="done()"
+        [class.table--many]="players().length > 5"
+        [style.--cols]="columns()"
+      >
         <ul class="players" [attr.aria-label]="i18n.t('game.blufpoker.players')">
           @for (player of players(); track player.seat) {
             <li
@@ -74,137 +82,240 @@ const HIDDEN: readonly DieView[] = [0, 1, 2].map(() => ({ value: null, open: fal
               [class.player--turn]="player.turn"
               [class.player--out]="player.out"
               [class.player--me]="player.me"
+              [class.player--hit]="hit()?.seat === player.seat"
               [attr.aria-current]="player.turn ? 'true' : null"
             >
+              <span class="player__face" [style.--full]="player.full">
+                <dg-avatar [name]="player.name" [bot]="player.bot" [seat]="player.seat" />
+                <span class="player__points" aria-hidden="true">{{ player.points }}</span>
+              </span>
               <span class="player__name">{{ player.name }}</span>
-              <span class="player__points" aria-hidden="true">{{ player.points }}</span>
               <span class="sr-only">{{ player.spoken }}</span>
             </li>
           }
         </ul>
-        <p class="bluf__meta">
-          {{
-            i18n.t('game.blufpoker.meta', { round: table().round, points: state.settings.points })
-          }}
-        </p>
 
         <div
           #board
-          class="bluf__board"
+          class="board bluf__board"
           role="group"
           tabindex="-1"
           [attr.aria-label]="i18n.t('game.blufpoker.table')"
         >
-          <p class="bluf__value">
-            @if (table().value !== null) {
-              <span>{{ nameOf(table().announcerSeat) }}</span>
-              <strong>{{ table().value }}</strong>
-            }
-          </p>
-          <div class="tray" [class.tray--lifted]="table().lifted">
-            @if (covered()) {
-              <svg class="cup" viewBox="0 0 120 100" aria-hidden="true" focusable="false">
-                <path d="M24 8H96L110 88H10Z" fill="#8a4b22" stroke="#4d2710" stroke-width="4" />
-                <path d="M18 74L102 74" stroke="#c98a55" stroke-width="5" />
-                <ellipse cx="60" cy="9" rx="36" ry="6" fill="#a9622f" />
-              </svg>
-            }
-            @for (die of dice(); track $index) {
-              <button
-                type="button"
-                class="die"
-                [class.die--picked]="picked().includes($index)"
-                [class.die--open]="die.open"
-                [class.die--covered]="covered() && !die.open"
-                [disabled]="!pickable().includes($index)"
-                [attr.aria-pressed]="pickable().includes($index) ? picked().includes($index) : null"
-                [attr.aria-label]="die.label"
-                (click)="toggle($index)"
-              >
-                <dg-die [value]="die.value" />
-                @if (die.open && !table().lifted) {
-                  <span class="die__tag" aria-hidden="true">{{
-                    i18n.t('game.blufpoker.open')
-                  }}</span>
-                }
-              </button>
-            }
-          </div>
-          <p class="bluf__message" aria-live="polite">{{ message() }}</p>
+          <div class="felt" [class.felt--shake]="verdict() === 'call'">
+            <p class="meta bluf__meta">
+              {{
+                i18n.t('game.blufpoker.meta', {
+                  round: table().round,
+                  points: state.settings.points,
+                })
+              }}
+            </p>
 
-          @if (myTurn()) {
-            <div class="actions">
-              @switch (stage()) {
-                @case ('respond') {
-                  <button type="button" class="button" (click)="send({ type: 'believe' })">
-                    {{ i18n.t('game.blufpoker.believe') }}
-                  </button>
-                  <button
-                    type="button"
-                    class="button actions__bluff"
-                    (click)="send({ type: 'bluff' })"
-                  >
-                    {{ i18n.t('game.blufpoker.bluff') }}
-                  </button>
+            <div class="middle">
+              <p class="bluf__value">
+                @for (call of calls(); track call.value) {
+                  <span class="call" [class.call--poker]="call.value % 111 === 0">
+                    <dg-avatar [name]="call.name" [bot]="call.bot" [seat]="call.seat" />
+                    <span class="call__bubble">
+                      <span class="call__name">{{ call.name }}</span>
+                      <strong>{{ call.value }}</strong>
+                    </span>
+                  </span>
                 }
-                @case ('cup') {
-                  <button type="button" class="button" (click)="send({ type: 'look' })">
-                    {{ i18n.t('game.blufpoker.look') }}
-                  </button>
-                  <button type="button" class="button button--secondary" (click)="announce(true)">
-                    {{ i18n.t('game.blufpoker.passBlind') }}
-                  </button>
-                }
-                @case ('throw') {
-                  @if (state.chooseDirection) {
+              </p>
+
+              @if (hit(); as hit) {
+                <div class="hit" aria-hidden="true" [class.hit--out]="hit.out">
+                  <dg-avatar [name]="nameOf(hit.seat)" [bot]="isBot(hit.seat)" [seat]="hit.seat" />
+                  @if (hit.out) {
+                    <svg class="hit__cross" viewBox="0 0 100 100" focusable="false">
+                      <path d="M14 14L86 86M86 14L14 86" />
+                    </svg>
+                  } @else {
+                    <span class="hit__mark chip">+1</span>
+                  }
+                </div>
+              } @else {
+                <div class="tray" [class.tray--lifted]="table().lifted">
+                  @if (cup(); as cup) {
+                    <span
+                      class="cup cup--{{ cup }}"
+                      aria-hidden="true"
+                      [class.cup--shake]="shaking()"
+                    >
+                      <ng-container [ngTemplateOutlet]="leather" />
+                    </span>
+                  } @else if (table().lifted) {
+                    <span class="cup-off" aria-hidden="true">
+                      <ng-container [ngTemplateOutlet]="leather" />
+                    </span>
+                  }
+                  @for (die of dice(); track $index) {
                     <button
                       type="button"
-                      class="button button--secondary"
-                      (click)="flipped.set(!flipped())"
+                      class="die"
+                      [class.die--pickable]="pickable().includes($index)"
+                      [class.die--picked]="picked().includes($index)"
+                      [class.die--open]="die.open"
+                      [class.die--covered]="covered() && !die.open"
+                      [disabled]="!pickable().includes($index)"
+                      [attr.aria-pressed]="
+                        pickable().includes($index) ? picked().includes($index) : null
+                      "
+                      [attr.aria-label]="die.label"
+                      (click)="toggle($index)"
                     >
-                      {{ i18n.t('game.blufpoker.next', { name: nextName() }) }}
+                      <dg-die [value]="die.value" [roll]="rolls()" />
+                      @if (die.open && !table().lifted) {
+                        <span class="die__tag" aria-hidden="true">{{
+                          i18n.t('game.blufpoker.open')
+                        }}</span>
+                      }
                     </button>
                   }
-                  <button
-                    type="button"
-                    class="button"
-                    [disabled]="throwDice().length === 0"
-                    (click)="throw()"
-                  >
-                    {{ throwText() }}
-                  </button>
-                  @if (state.announcements.length > 0) {
+                </div>
+              }
+
+              @switch (verdict()) {
+                @case ('call') {
+                  <strong class="stamp stamp--call" aria-hidden="true">{{
+                    i18n.t('game.blufpoker.bluff')
+                  }}</strong>
+                }
+                @case ('lie') {
+                  <strong class="stamp stamp--lie" aria-hidden="true">{{
+                    i18n.t('game.blufpoker.stamp.lie')
+                  }}</strong>
+                }
+                @case ('honest') {
+                  <strong class="stamp stamp--honest" aria-hidden="true">{{
+                    i18n.t('game.blufpoker.stamp.honest')
+                  }}</strong>
+                }
+              }
+            </div>
+
+            <p
+              class="message bluf__message"
+              [class.message--empty]="!message()"
+              aria-live="polite"
+              [class.message--late]="verdict() !== null"
+            >
+              {{ message() }}
+            </p>
+          </div>
+
+          @if (!done()) {
+            <div class="actions" [class.actions--announce]="myTurn() && stage() === 'announce'">
+              @if (myTurn()) {
+                @switch (stage()) {
+                  @case ('respond') {
+                    <button
+                      type="button"
+                      class="button actions__believe"
+                      (click)="send({ type: 'believe' })"
+                    >
+                      {{ i18n.t('game.blufpoker.believe') }}
+                    </button>
+                    <button
+                      type="button"
+                      class="button actions__bluff"
+                      (click)="send({ type: 'bluff' })"
+                    >
+                      {{ i18n.t('game.blufpoker.bluff') }}
+                    </button>
+                  }
+                  @case ('cup') {
+                    <button type="button" class="button" (click)="send({ type: 'look' })">
+                      {{ i18n.t('game.blufpoker.look') }}
+                    </button>
                     <button type="button" class="button button--secondary" (click)="announce(true)">
-                      {{ i18n.t('game.blufpoker.toAnnounce') }}
+                      {{ i18n.t('game.blufpoker.passBlind') }}
                     </button>
                   }
-                }
-                @case ('announce') {
-                  <label class="actions__label" for="bluf-value">
-                    {{ i18n.t('game.blufpoker.yourValue') }}
-                  </label>
-                  <select
-                    id="bluf-value"
-                    class="select"
-                    (change)="chosen.set(+$any($event.target).value)"
-                  >
-                    @for (option of options(); track option) {
-                      <option [value]="option" [selected]="option === value()">
-                        {{ option }}{{ option % 111 === 0 ? ' (poker)' : '' }}
-                      </option>
+                  @case ('throw') {
+                    @if (state.chooseDirection) {
+                      <button
+                        type="button"
+                        class="button button--secondary"
+                        (click)="flipped.set(!flipped())"
+                      >
+                        {{ i18n.t('game.blufpoker.next', { name: nextName() }) }}
+                      </button>
                     }
-                  </select>
-                  <button type="button" class="button" (click)="sendValue()">
-                    {{ i18n.t('game.blufpoker.announce', { value: value() ?? '' }) }}
-                  </button>
-                  @if (canGoBack()) {
                     <button
                       type="button"
-                      class="button button--secondary"
-                      (click)="announce(false)"
+                      class="button"
+                      [class.actions__main]="mustThrowAll() && state.throws === 0"
+                      [disabled]="throwDice().length === 0"
+                      (click)="throw()"
                     >
-                      {{ i18n.t('game.blufpoker.back') }}
+                      {{ throwText() }}
                     </button>
+                    @if (state.announcements.length > 0) {
+                      <button
+                        type="button"
+                        class="button"
+                        [class.button--secondary]="throwDice().length > 0"
+                        (click)="announce(true)"
+                      >
+                        {{ i18n.t('game.blufpoker.toAnnounce') }}
+                      </button>
+                    }
+                  }
+                  @case ('announce') {
+                    <div class="picker">
+                      <button
+                        type="button"
+                        class="icon-button step"
+                        [disabled]="options().indexOf(value()!) <= 0"
+                        [attr.aria-label]="i18n.t('game.blufpoker.lower')"
+                        (click)="step(-1)"
+                      >
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                          <path d="M5 12h14" />
+                        </svg>
+                      </button>
+                      <span class="picker__value">
+                        <label class="actions__label" for="bluf-value">
+                          {{ i18n.t('game.blufpoker.yourValue') }}
+                          @if (truth(); as truth) {
+                            <span>({{ i18n.t(truth) }})</span>
+                          }
+                        </label>
+                        <select id="bluf-value" (change)="chosen.set(+$any($event.target).value)">
+                          @for (option of options(); track option) {
+                            <option [value]="option" [selected]="option === value()">
+                              {{ option }}{{ option % 111 === 0 ? ' (poker)' : '' }}
+                            </option>
+                          }
+                        </select>
+                      </span>
+                      <button
+                        type="button"
+                        class="icon-button step"
+                        [disabled]="options().indexOf(value()!) >= options().length - 1"
+                        [attr.aria-label]="i18n.t('game.blufpoker.higher')"
+                        (click)="step(1)"
+                      >
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                          <path d="M5 12h14M12 5v14" />
+                        </svg>
+                      </button>
+                    </div>
+                    <button type="button" class="button actions__main" (click)="sendValue()">
+                      {{ i18n.t('game.blufpoker.announce', { value: value() ?? '' }) }}
+                    </button>
+                    @if (canGoBack()) {
+                      <button
+                        type="button"
+                        class="button button--secondary"
+                        (click)="announce(false)"
+                      >
+                        {{ i18n.t('game.blufpoker.back') }}
+                      </button>
+                    }
                   }
                 }
               }
@@ -212,7 +323,7 @@ const HIDDEN: readonly DieView[] = [0, 1, 2].map(() => ({ value: null, open: fal
           }
         </div>
 
-        <details class="bluf__help">
+        <details class="help bluf__help">
           <summary>{{ i18n.t('game.blufpoker.help') }}</summary>
           <p>{{ i18n.t('game.blufpoker.help.values') }}</p>
           <p>{{ i18n.t('game.blufpoker.help.turn') }}</p>
@@ -228,11 +339,77 @@ const HIDDEN: readonly DieView[] = [0, 1, 2].map(() => ({ value: null, open: fal
           </p>
         </details>
       </div>
+
+      <!-- De leren beker, met de opening naar beneden. -->
+      <ng-template #leather>
+        <svg viewBox="0 0 200 190" focusable="false">
+          <defs>
+            <linearGradient id="bluf-leather" x1="0" x2="1">
+              <stop offset="0" stop-color="#3d1a09" />
+              <stop offset="0.22" stop-color="#a85a2a" />
+              <stop offset="0.38" stop-color="#d98a4c" />
+              <stop offset="0.6" stop-color="#8d451c" />
+              <stop offset="1" stop-color="#351506" />
+            </linearGradient>
+            <linearGradient id="bluf-band" x1="0" x2="1">
+              <stop offset="0" stop-color="#2a1005" />
+              <stop offset="0.36" stop-color="#8b4a22" />
+              <stop offset="1" stop-color="#220c03" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M42 16Q100 -4 158 16L186 166Q100 200 14 166Z"
+            fill="url(#bluf-leather)"
+            stroke="#260e03"
+            stroke-width="4"
+            stroke-linejoin="round"
+          />
+          <path d="M42 16Q100 -4 158 16Q100 36 42 16Z" fill="#c67a40" opacity="0.75" />
+          <path
+            d="M17 148Q100 182 183 148L186 166Q100 200 14 166Z"
+            fill="url(#bluf-band)"
+            stroke="#260e03"
+            stroke-width="3"
+          />
+          <path d="M39 34Q100 54 161 34L163 46Q100 66 37 46Z" fill="url(#bluf-band)" />
+          <g fill="none" stroke="#f3cf97" stroke-width="2.5" stroke-dasharray="7 6">
+            <path d="M20 142Q100 176 180 142" />
+            <path d="M36 54Q100 74 164 54" />
+          </g>
+          <!-- Brandmerk: een steen. -->
+          <g transform="rotate(-8 100 105)" opacity="0.7">
+            <rect
+              x="80"
+              y="84"
+              width="40"
+              height="40"
+              rx="9"
+              fill="none"
+              stroke="#3a1807"
+              stroke-width="5"
+            />
+            <g fill="#3a1807">
+              <circle cx="91" cy="95" r="4" />
+              <circle cx="100" cy="104" r="4" />
+              <circle cx="109" cy="113" r="4" />
+            </g>
+          </g>
+          <path
+            d="M62 62Q56 100 50 136"
+            fill="none"
+            stroke="#fff"
+            stroke-width="7"
+            stroke-linecap="round"
+            opacity="0.22"
+          />
+        </svg>
+      </ng-template>
     }
   `,
 })
 export class Blufpoker {
   protected readonly i18n = inject(I18n);
+  private readonly fx = inject(Fx);
 
   // De inputs van het spelcontract (zie `GameComponentInputs`).
   readonly view = input<unknown>();
@@ -264,9 +441,43 @@ export class Blufpoker {
     this.events,
     this.current,
     (event) => this.playEvent(event),
-    () => this.announcement.set(''),
+    () => {
+      this.announcement.set('');
+      this.clearMoment();
+    },
   );
   protected readonly table = this.playback.table;
+  /** Afgelopen, en alle zetten zijn getoond. */
+  protected readonly done = computed(() => !!this.result() && !this.playback.playing());
+
+  /** De beker wordt nu geschud. */
+  protected readonly shaking = signal(false);
+  /** Telt de open worpen: bij elke nieuwe rollen de stenen. */
+  protected readonly rolls = signal(0);
+  /** Iemand riep bluf: eerst die roep, dan wat de beker laat zien. */
+  protected readonly verdict = signal<'call' | 'lie' | 'honest' | null>(null);
+  /** Wie net een strafpunt krijgt; staat groot op tafel. */
+  protected readonly hit = signal<{ seat: number; out: boolean } | null>(null);
+
+  /** Tot vijf spelers op een rij, daarboven twee rijen. */
+  protected readonly columns = computed(() => {
+    const count = this.table().players.length;
+    return count > 5 ? Math.ceil(count / 2) : count;
+  });
+  /** De melding op tafel; een lijst van hooguit een, zodat elke nieuwe melding binnenploft. */
+  protected readonly calls = computed(() => {
+    const { value, announcerSeat } = this.table();
+    return value === null || this.hit() || this.done()
+      ? []
+      : [
+          {
+            value,
+            seat: announcerSeat,
+            name: this.nameOf(announcerSeat),
+            bot: this.isBot(announcerSeat),
+          },
+        ];
+  });
 
   protected readonly myTurn = computed(
     () =>
@@ -322,7 +533,7 @@ export class Blufpoker {
       ? [0, 1, 2].filter((i) => !state.dice[i].open && state.dice[i].value !== null)
       : [];
   });
-  private readonly mustThrowAll = computed(() => {
+  protected readonly mustThrowAll = computed(() => {
     const state = this.state();
     return state?.phase === 'open' || (state?.phase === 'poker' && state.throws === 0);
   });
@@ -373,6 +584,24 @@ export class Blufpoker {
     return !table.lifted && table.dice.some((die) => !die.open && die.value === null);
   });
 
+  /** Hoe de beker staat: over de stenen, of gekanteld zodat alleen jij eronder kijkt. */
+  protected readonly cup = computed(() => {
+    const table = this.table();
+    if (this.covered()) {
+      return 'down';
+    }
+    return !table.lifted && table.dice.some((die) => !die.open) ? 'peek' : null;
+  });
+
+  /** Klopt de gekozen melding met wat er ligt? Onbekend als je niet gekeken hebt. */
+  protected readonly truth = computed<TranslationKey | null>(() =>
+    this.realValue() === null
+      ? null
+      : this.realValue() === this.value()
+        ? 'game.blufpoker.isTrue'
+        : 'game.blufpoker.isBluff',
+  );
+
   protected readonly dice = computed(() =>
     this.table().dice.map((die, index) => ({
       ...die,
@@ -390,6 +619,8 @@ export class Blufpoker {
     this.table().players.map((player) => ({
       ...player,
       name: this.nameOf(player.seat),
+      bot: this.isBot(player.seat),
+      full: player.points / Number(this.state()?.settings.points ?? 1),
       me: player.seat === this.mySeatNo(),
       turn: !this.playback.playing() && this.state()?.turnSeat === player.seat,
       spoken: this.i18n.t(player.out ? 'game.blufpoker.spokenOut' : 'game.blufpoker.spoken', {
@@ -457,6 +688,19 @@ export class Blufpoker {
     return this.seats().find((seat) => seat.seatNo === seatNo)?.name ?? '';
   }
 
+  protected isBot(seatNo: number | null): boolean {
+    return this.seats().find((seat) => seat.seatNo === seatNo)?.kind === 'bot';
+  }
+
+  /** Een melding hoger of lager. */
+  protected step(by: 1 | -1): void {
+    const options = this.options();
+    const next = options[options.indexOf(this.value() ?? 0) + by];
+    if (next !== undefined) {
+      this.chosen.set(next);
+    }
+  }
+
   protected toggle(index: number): void {
     if (!this.pickable().includes(index)) {
       return;
@@ -518,6 +762,12 @@ export class Blufpoker {
     );
   }
 
+  private clearMoment(): void {
+    this.shaking.set(false);
+    this.verdict.set(null);
+    this.hit.set(null);
+  }
+
   private async playEvent(event: GameEvent): Promise<void> {
     const seat = event['seat'] as number;
     const you = seat === this.mySeatNo();
@@ -530,6 +780,7 @@ export class Blufpoker {
         }),
       );
 
+    this.clearMoment();
     switch (event.type) {
       case 'roundStarted': {
         const starter = event['starter'] as number;
@@ -556,10 +807,13 @@ export class Blufpoker {
             open.includes(i) || !die.open ? { value: null, open: false } : die,
           ),
         }));
+        this.shaking.set(true);
+        this.fx.play('dice');
         say(event['blind'] ? 'thrownBlind' : 'thrown', { count: event['count'] as number });
         return this.playback.pause(you ? 350 : 1000);
       }
       case 'looked':
+        this.fx.play('card');
         say('looked');
         return this.playback.pause(you ? 200 : 800);
       case 'announced': {
@@ -574,15 +828,19 @@ export class Blufpoker {
             open: value !== null,
           })),
         }));
+        this.fx.play('place');
         say(event['blind'] ? 'announcedBlind' : 'announced', { value: event['value'] as number });
         return this.playback.pause(you ? 700 : 1500);
       }
       case 'believed':
+        this.fx.play('pop');
         say('believed');
         return this.playback.pause(you ? 300 : 900);
       case 'revealed': {
         this.showDice(event);
         const announcer = event['announcer'] as number;
+        this.verdict.set('call');
+        this.fx.play('boom');
         say('bluff');
         this.announcement.update(
           (text) =>
@@ -595,10 +853,16 @@ export class Blufpoker {
               { real: event['real'] as number, name: this.nameOf(announcer) },
             )}`,
         );
-        return this.playback.pause(2800);
+        // Eerst de roep en de beker die omhoog gaat, dan pas het oordeel.
+        await this.playback.pause(1000);
+        this.verdict.set(event['honest'] ? 'honest' : 'lie');
+        this.fx.play(event['honest'] ? 'coin' : 'bad');
+        return this.playback.pause(1800);
       }
       case 'pokerThrown':
         this.showDice(event);
+        this.rolls.update((rolls) => rolls + 1);
+        this.fx.play('dice');
         say('pokerThrown', { left: event['left'] as number });
         return this.playback.pause(you ? 700 : 1500);
       case 'tied':
@@ -613,6 +877,8 @@ export class Blufpoker {
               : player,
           ),
         }));
+        this.hit.set({ seat, out: event['out'] as boolean });
+        this.fx.play(event['out'] ? 'boom' : 'bad');
         say(event['out'] ? 'out' : 'penalty');
         return this.playback.pause(1600);
     }

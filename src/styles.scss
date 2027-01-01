@@ -1,69 +1,5 @@
-// Kleuren als tokens. Contrast is gekozen op WCAG AA (tekst 4.5:1).
-:root {
-  color-scheme: light dark;
-
-  --dg-bg: #f3f4f8;
-  --dg-surface: #ffffff;
-  --dg-text: #1d2330;
-  --dg-muted: #565d6c;
-  --dg-accent: #2f5fd0;
-  --dg-on-accent: #ffffff;
-  --dg-disabled: #b8bcc6;
-  --dg-on-disabled: #4b5160;
-  --dg-focus: #1a3d99;
-  --dg-danger: #b3261e;
-  --dg-border: #c9cdd8;
-
-  /* Hoogte van de bovenbalk (zie Shell); het schermvullende speelscherm begint daaronder. */
-  --dg-bar-height: 3.5rem;
-}
-
-/* Laag scherm (telefoon op zijn kant) tijdens een schermvullend spel: de bovenbalk maakt plaats. */
-@media (max-height: 30rem) {
-  :root:has(.page--immersive) {
-    --dg-bar-height: 0rem;
-
-    dg-shell > .bar {
-      display: none;
-    }
-  }
-}
-
-/* De tafels van Commander en Canasta hebben op een telefoon alle hoogte nodig. */
-@media (max-height: 50rem) and (max-width: 59.99rem) {
-  :root:has(.commander--table, .canasta) {
-    --dg-bar-height: 0rem;
-
-    dg-shell > .bar {
-      display: none;
-    }
-  }
-}
-
-/* Drie op een rij met "Groot scherm": de bovenbalk maakt plaats voor het bord. */
-:root:has(.dor-groot) {
-  --dg-bar-height: 0rem;
-
-  dg-shell > .bar {
-    display: none;
-  }
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --dg-bg: #12151f;
-    --dg-surface: #1c2130;
-    --dg-text: #e8eaf0;
-    --dg-muted: #aab0c0;
-    --dg-accent: #7aa2ff;
-    --dg-on-accent: #0b1020;
-    --dg-disabled: #4a5062;
-    --dg-on-disabled: #b4bacb;
-    --dg-focus: #b3caff;
-    --dg-danger: #ffb4ab;
-    --dg-border: #3a4157;
-  }
-}
+@use 'styles/tokens';
+@use 'styles/worlds';
 
 *,
 *::before,
@@ -82,13 +18,35 @@ body {
   min-height: 100dvh;
   background: var(--dg-bg);
   color: var(--dg-text);
-  font-family:
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    Roboto,
-    sans-serif;
+  font-family: var(--dg-body);
+  font-weight: 500;
   line-height: 1.5;
+  /* Voelt als een app: geen grijze tikflits, geen verversen door te trekken. */
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--dg-display);
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+}
+
+button,
+a,
+summary,
+label,
+select {
+  touch-action: manipulation;
+}
+
+button,
+summary {
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 // Gedeelde bouwstenen voor pagina's en formulieren.
@@ -100,9 +58,12 @@ body {
 
 .card {
   padding: 1rem;
-  border: 1px solid var(--dg-border);
-  border-radius: 1rem;
+  border: 0;
+  border-radius: var(--dg-radius);
   background: var(--dg-surface);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.08),
+    0 0.5rem 1.5rem rgb(0 0 0 / 0.22);
 }
 
 .form {
@@ -116,16 +77,16 @@ body {
 
   label,
   legend {
-    font-weight: 600;
+    font-weight: 700;
   }
 
   input[type='text'] {
     width: 100%;
-    min-height: 2.75rem;
-    padding: 0 0.75rem;
+    min-height: 3rem;
+    padding: 0 0.875rem;
     border: 2px solid var(--dg-border);
-    border-radius: 0.5rem;
-    background: var(--dg-bg);
+    border-radius: var(--dg-radius-small);
+    background: rgb(0 0 0 / 0.28);
     color: inherit;
     font: inherit;
 
@@ -146,7 +107,7 @@ body {
 .alert {
   margin: 0;
   color: var(--dg-danger);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 fieldset.field {
@@ -163,48 +124,133 @@ fieldset.field {
 }
 
 .button {
+  --button: var(--dg-accent);
+  --button-ink: var(--dg-on-accent);
+
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 2.75rem;
-  padding: 0 1.25rem;
-  border: 2px solid var(--dg-accent);
-  border-radius: 999px;
-  background: var(--dg-accent);
-  color: var(--dg-on-accent);
-  font: inherit;
-  font-weight: 700;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding: 0 1.25rem var(--dg-lip);
+  border: 0;
+  border-radius: 1rem;
+  background: var(--button);
+  /* Een lip aan de onderkant: de knop zakt erin als je drukt. */
+  box-shadow:
+    inset 0 calc(var(--dg-lip) * -1) 0 color-mix(in oklab, var(--button), black 28%),
+    inset 0 2px 0 rgb(255 255 255 / 0.28),
+    0 0.25rem 0.75rem rgb(0 0 0 / 0.28);
+  color: var(--button-ink);
+  font-family: var(--dg-display);
+  font-size: 1.0625rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+  text-align: center;
   text-decoration: none;
   cursor: pointer;
+  transition:
+    transform 90ms ease-out,
+    box-shadow 90ms ease-out,
+    filter 150ms ease-out;
+
+  &:hover:not(:disabled) {
+    filter: brightness(1.06);
+  }
+
+  &:active:not(:disabled) {
+    transform: translateY(calc(var(--dg-lip) - 1px));
+    padding-bottom: 1px;
+    box-shadow:
+      inset 0 -1px 0 color-mix(in oklab, var(--button), black 28%),
+      0 0.0625rem 0.25rem rgb(0 0 0 / 0.3);
+  }
 
   &:focus-visible {
     outline: 3px solid var(--dg-focus);
-    outline-offset: 2px;
+    outline-offset: 3px;
   }
 
   &:disabled {
-    border-color: var(--dg-disabled);
-    background: var(--dg-disabled);
+    --button: var(--dg-disabled);
+
     color: var(--dg-on-disabled);
+    box-shadow: inset 0 calc(var(--dg-lip) * -1) 0 rgb(0 0 0 / 0.16);
     cursor: not-allowed;
   }
 
   &--small {
     min-height: 2.75rem;
-    padding: 0 0.875rem;
-    font-size: 0.875rem;
+    padding-inline: 0.875rem;
+    border-radius: 0.875rem;
+    font-size: 0.9375rem;
   }
 
-  &--small {
-    min-height: 2.5rem;
-    padding: 0 0.875rem;
-    font-size: 0.875rem;
+  &--big {
+    min-height: 3.75rem;
+    padding-inline: 1.5rem;
+    border-radius: 1.25rem;
+    font-size: 1.375rem;
+  }
+
+  &--wide {
+    width: 100%;
   }
 
   &--secondary {
-    background: transparent;
-    color: var(--dg-text);
-    border-color: var(--dg-border);
+    --button: var(--dg-raised);
+    --button-ink: var(--dg-text);
+
+    box-shadow:
+      inset 0 calc(var(--dg-lip) * -1) 0 rgb(0 0 0 / 0.24),
+      inset 0 1px 0 rgb(255 255 255 / 0.14),
+      0 0.25rem 0.75rem rgb(0 0 0 / 0.18);
+  }
+
+  &--danger {
+    --button: #ff6b57;
+    --button-ink: #2b0500;
+  }
+}
+
+/* Ronde of vierkante knop met alleen een pictogram. */
+.icon-button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.9375rem;
+  background: rgb(255 255 255 / 0.12);
+  box-shadow:
+    inset 0 -3px 0 rgb(0 0 0 / 0.22),
+    inset 0 1px 0 rgb(255 255 255 / 0.14);
+  color: var(--dg-text);
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 90ms ease-out;
+
+  svg {
+    inline-size: 1.375rem;
+    block-size: 1.375rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 2.25;
+  }
+
+  &:active {
+    transform: translateY(2px) scale(0.96);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--dg-focus);
+    outline-offset: 2px;
   }
 }
 
@@ -212,8 +258,8 @@ fieldset.field {
   min-height: 2.75rem;
   padding: 0 0.75rem;
   border: 2px solid var(--dg-border);
-  border-radius: 0.5rem;
-  background: var(--dg-bg);
+  border-radius: var(--dg-radius-small);
+  background: var(--dg-raised);
   color: inherit;
   font: inherit;
 
@@ -234,5 +280,24 @@ fieldset.field {
   from {
     opacity: 0;
     transform: translateY(0.5rem);
+  }
+}
+
+// De overgang tussen schermen: de tegel van het spel groeit door naar de spelpagina.
+::view-transition-group(*) {
+  animation-duration: 220ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 160ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
   }
 }

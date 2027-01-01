@@ -72,8 +72,8 @@ interface Flying {
     .flight {
       position: absolute;
       display: grid;
-      border-radius: 0.375rem;
-      box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 0.45);
+      border-radius: 0.3125rem;
+      box-shadow: 0 0.75rem 1.5rem rgb(0 0 0 / 0.45);
       will-change: transform;
     }
     .flight__back {
@@ -198,7 +198,7 @@ export class CardFlights {
       element.animate(flightFrames(flying[index], origin), {
         duration,
         delay: index * stagger,
-        easing: 'ease-in-out',
+        easing: 'cubic-bezier(0.45, 0, 0.2, 1)',
         fill: 'both',
       });
     });
@@ -221,10 +221,15 @@ export function flightFrames(
 ): Keyframe[] {
   const at = (x: number, y: number, scale: number): string =>
     `translate(${x - origin.left - width / 2}px, ${y - origin.top - height / 2}px) scale(${scale})`;
+  // Een worp: onderweg iets omhoog, dichterbij en een beetje gedraaid in de richting van de vlucht.
+  const lift = Math.min(28, Math.hypot(to.x - from.x, to.y - from.y) * 0.12);
+  const turn = Math.sign(to.x - from.x) * 7;
   const [start, end] = [from.width / width, to.width / width];
   return [
     { transform: at(from.x, from.y, start) },
-    { transform: at((from.x + to.x) / 2, (from.y + to.y) / 2, ((start + end) / 2) * 1.15) },
+    {
+      transform: `${at((from.x + to.x) / 2, (from.y + to.y) / 2 - lift, ((start + end) / 2) * 1.2)} rotate(${turn}deg)`,
+    },
     { transform: at(to.x, to.y, end) },
   ];
 }

@@ -1,36 +1,139 @@
-:host {
-  display: block;
-}
+@use '../../../../styles/game';
 
-.hud {
-  display: grid;
-  gap: 0.5rem;
-  font-size: 1.25rem;
+// De twee delen staan in het raster van de spelpagina (vakken "top" en "dock").
+:host {
+  display: contents;
 }
 
 p {
   margin: 0;
 }
 
-.hud__level {
-  font-size: 1.5rem;
-  font-weight: 700;
-}
-
-.hud__big {
-  font-weight: 700;
-}
-
-.hud__warn {
-  padding: 0.1rem 0.5rem;
-  border-radius: 0.4rem;
-  background: var(--dg-danger);
-  color: var(--dg-on-accent);
-}
-
-.hud__goals {
+.top {
   display: grid;
-  gap: 0.4rem;
+  grid-area: top;
+  gap: 0.5rem;
+  min-inline-size: 0;
+}
+
+.top__row {
+  display: grid;
+  grid-auto-columns: minmax(min-content, 1fr);
+  grid-auto-flow: column;
+  gap: 0.5rem;
+}
+
+.level,
+.stat {
+  display: grid;
+  align-content: center;
+  min-block-size: 3.5rem;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  border-radius: 1rem;
+  background: linear-gradient(rgb(255 255 255 / 0.13), rgb(255 255 255 / 0.05));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.2),
+    inset 0 -0.1875rem 0 rgb(0 0 0 / 0.28);
+  color: var(--dg-text);
+  text-align: center;
+}
+
+.level {
+  min-inline-size: 9.5rem;
+  font: inherit;
+  cursor: pointer;
+  transition: transform 90ms ease-out;
+
+  &:active {
+    transform: translateY(2px) scale(0.98);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--dg-focus);
+    outline-offset: 2px;
+  }
+}
+
+.level__name {
+  font-family: var(--dg-display);
+  font-size: 1.25rem;
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.level__board {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-inline-size: 0;
+  color: #d8c9ff;
+  font-size: 0.75rem;
+
+  svg {
+    flex: none;
+    inline-size: 0.875rem;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 1.5;
+  }
+}
+
+// Een lang bordnummer loopt door op een tweede regel: je moet het kunnen lezen.
+.level__number {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.15;
+}
+
+.stat__label {
+  color: #d8c9ff;
+  font-size: 0.8125rem;
+  line-height: 1.1;
+}
+
+.stat__value {
+  font-family: var(--dg-display);
+  font-size: 1.625rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+  animation: bump 300ms var(--dg-spring);
+}
+
+.stat--score .stat__value {
+  color: var(--dg-accent);
+}
+
+// Bijna op: andere kleur, en het vlak klopt.
+.stat--warn {
+  background: #ffb0a3;
+  color: #3d0700;
+  animation: throb 1s ease-in-out infinite;
+
+  .stat__label {
+    color: inherit;
+  }
+}
+
+@keyframes bump {
+  from {
+    transform: scale(1.35);
+  }
+}
+
+@keyframes throb {
+  50% {
+    transform: scale(1.04);
+  }
+}
+
+// ---- Doelen ----
+.goals {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.375rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -40,147 +143,352 @@ p {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-weight: 600;
-}
-
-.goal--done {
-  text-decoration: line-through;
-  color: var(--dg-muted);
+  min-block-size: 2.5rem;
+  padding: 0.25rem 0.875rem 0.25rem 0.375rem;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.34);
+  box-shadow:
+    inset 0 0.125rem 0.25rem rgb(0 0 0 / 0.35),
+    0 1px 0 rgb(255 255 255 / 0.12);
 }
 
 .goal__icon {
   flex: none;
-  width: 2rem;
-  height: 2rem;
+  inline-size: 2rem;
+  block-size: 2rem;
 }
 
 .goal__icon--gold {
-  border-radius: 0.4rem;
-  background: repeating-linear-gradient(45deg, #e0b43a 0 0.3rem, #ecd089 0.3rem 0.6rem);
-  box-shadow: inset 0 0 0 3px #8a6400;
+  border-radius: 0.5rem;
+  background: repeating-linear-gradient(45deg, #f2b91f 0 0.3rem, #ffe27a 0.3rem 0.6rem);
+  box-shadow:
+    inset 0 0 0 0.1875rem #a86a00,
+    0 0 0.75rem rgb(255 200 60 / 0.45);
 }
 
-.hud__busy {
-  visibility: hidden;
-  color: var(--dg-muted);
-  font-style: italic;
-}
-
-.hud__busy--on {
-  visibility: visible;
-}
-
-.hud__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.hud__board {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 1.125rem;
-  color: var(--dg-muted);
-}
-
-// Grote, goed leesbare knoppen.
-.button {
-  min-height: 3rem;
-  font-size: 1.25rem;
-}
-
-.button--small {
-  min-height: 2.75rem;
-  font-size: 1.125rem;
-}
-
-.hammer {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-}
-
-.hammer__icon {
-  width: 2.5rem;
-  height: 2.5rem;
-}
-
-.hammer__info {
-  display: grid;
-  gap: 0.2rem;
-  flex: 1;
-}
-
-.hammer__label {
-  font-weight: 600;
-}
-
-.hammer__meter {
-  width: 100%;
-  height: 0.9rem;
-  accent-color: var(--dg-accent);
-}
-
-.hud__hint {
-  font-weight: 700;
-}
-
-.button--big {
-  min-height: 3.5rem;
+.goal__count {
+  font-family: var(--dg-display);
   font-size: 1.375rem;
+  line-height: 1;
+  animation: bump 320ms var(--dg-spring);
 }
 
-// Groot scherm: één smalle balk (op een liggend scherm een smalle kolom).
-.mini {
+.goal--done {
+  background: #1c6b3d;
+}
+
+.goal__check {
+  inline-size: 1.5rem;
+  fill: none;
+  stroke: #b9ffd0;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 4;
+  animation: bump 400ms var(--dg-spring);
+}
+
+// ---- Dashboard ----
+.dock {
   display: grid;
-  gap: 0.4rem;
-  font-size: 1.125rem;
+  grid-area: dock;
+  gap: 0.25rem;
+  justify-items: center;
+  min-inline-size: 0;
 }
 
-.mini__stats {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem 1rem;
-}
-
-.mini__stat {
+.dock__note {
+  display: grid;
+  place-items: center;
+  min-block-size: 1.5rem;
+  font-size: 1rem;
   font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
 }
 
-.mini__goals {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem 0.9rem;
-  margin: 0;
+.dock__note--hammer {
+  padding: 0.375rem 0.875rem;
+  border-radius: 0.875rem;
+  background: var(--dg-accent);
+  color: var(--dg-on-accent);
+}
+
+// Alleen als het wachten even duurt, anders knippert het bij elke zet.
+.dock__busy {
+  color: #d8c9ff;
+  opacity: 0;
+  transition: opacity 200ms ease-out;
+}
+
+.dock__busy--on {
+  opacity: 1;
+  transition-delay: 900ms;
+}
+
+.dock__row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.25fr 1fr 1fr;
+  align-items: start;
+  inline-size: min(100%, 27rem);
+}
+
+.tool,
+.hammer__button {
+  display: grid;
+  grid-row: 1;
+  gap: 0.25rem;
+  justify-items: center;
+  min-inline-size: 2.75rem;
   padding: 0;
-  list-style: none;
+  border: 0;
+  border-radius: 1.125rem;
+  background: none;
+  color: var(--dg-text);
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.1;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 3px solid var(--dg-focus);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+  }
 }
 
-.mini .goal__icon {
-  width: 1.75rem;
-  height: 1.75rem;
+.tool {
+  margin-block-start: 1.125rem;
 }
 
-.mini__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
+.tool--hint {
+  grid-column: 1;
 }
 
-.mini .button {
-  min-height: 2.75rem;
-  padding-inline: 0.75rem;
-  font-size: 1.125rem;
+.tool--undo {
+  grid-column: 2;
+}
+
+.tool--size {
+  grid-column: 4;
+}
+
+.tool--pause {
+  grid-column: 5;
+}
+
+.tool__face {
+  display: grid;
+  place-items: center;
+  inline-size: 3.125rem;
+  block-size: 3.125rem;
+  border-radius: 1.0625rem;
+  background: linear-gradient(#8a55ee, #5d2cc0);
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.35),
+    0 0.25rem 0 #351577,
+    0 0.5rem 0.75rem rgb(0 0 0 / 0.35);
+  transition:
+    transform 90ms ease-out,
+    filter 150ms ease-out;
+
+  svg {
+    inline-size: 1.625rem;
+  }
+
+  .tool:active:not(:disabled) & {
+    transform: translateY(0.1875rem);
+  }
+
+  .tool:disabled & {
+    filter: saturate(0.5) brightness(0.8);
+  }
+}
+
+svg {
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.5;
+}
+
+// De hamer: een ronde knop die zich vult en gloeit als hij klaar is.
+.hammer {
+  position: relative;
+  display: grid;
+  grid-column: 3;
+  grid-row: 1;
+  justify-items: center;
+}
+
+.hammer__face {
+  display: grid;
+  place-items: center;
+  inline-size: 4.5rem;
+  block-size: 4.5rem;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 35%, #55309e, #26104f 75%) content-box,
+    conic-gradient(var(--dg-accent) var(--fill), rgb(0 0 0 / 0.45) 0);
+  padding: 0.375rem;
+  box-shadow: 0 0.25rem 0 #1d0b42;
+  transition: transform 90ms ease-out;
+
+  // Het vlak binnen de ring is ook rond.
+  background-clip: content-box, border-box;
+
+  img {
+    inline-size: 2.625rem;
+    block-size: 2.625rem;
+    opacity: 0.55;
+  }
+
+  svg {
+    inline-size: 2rem;
+  }
+
+  .hammer__button:active:not(:disabled) & {
+    transform: translateY(0.1875rem) scale(0.97);
+  }
+}
+
+.hammer--ready .hammer__face {
+  background:
+    radial-gradient(circle at 50% 28%, #c79bff, #6d2fe6 65%) content-box,
+    linear-gradient(#fff0a6, #ffb01f) border-box;
+  animation: ready 1.3s ease-in-out infinite;
+
+  img {
+    opacity: 1;
+  }
+}
+
+.hammer--on .hammer__face {
+  background: radial-gradient(circle at 50% 30%, #ff9c8c, #d8362c 65%);
+  animation: none;
+}
+
+.hammer__level {
+  position: absolute;
+  top: -0.25rem;
+  right: calc(50% - 2.5rem);
+  display: grid;
+  place-items: center;
+  inline-size: 1.625rem;
+  block-size: 1.625rem;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #c2185b;
+  color: #fff;
+  font-family: var(--dg-display);
+  pointer-events: none;
+}
+
+@keyframes ready {
+  50% {
+    transform: scale(1.07);
+    filter: brightness(1.12) drop-shadow(0 0 0.75rem #ffc42e);
+  }
+}
+
+@media (min-height: 44rem) and (max-aspect-ratio: 5 / 4) {
+  .top {
+    gap: 0.75rem;
+  }
+
+  .goal {
+    min-block-size: 3rem;
+    padding-inline-end: 1.125rem;
+  }
+
+  .goal__icon {
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
+  }
+
+  .goal__count {
+    font-size: 1.625rem;
+  }
+}
+
+// Klein scherm: alles een maatje kleiner, het bord gaat voor.
+@media (max-height: 40rem) {
+  .level,
+  .stat {
+    min-block-size: 2.75rem;
+  }
+
+  .stat__value {
+    font-size: 1.375rem;
+  }
+
+  .goal {
+    min-block-size: 2rem;
+    padding-block: 0.125rem;
+  }
+
+  .goal__icon {
+    inline-size: 1.625rem;
+    block-size: 1.625rem;
+  }
+
+  .tool__face {
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+  }
+
+  .tool {
+    margin-block-start: 0.75rem;
+  }
+
+  .hammer__face {
+    inline-size: 3.625rem;
+    block-size: 3.625rem;
+  }
+
+  .hammer__face img {
+    inline-size: 2rem;
+    block-size: 2rem;
+  }
+
+  .hammer__level {
+    right: calc(50% - 2.125rem);
+  }
+}
+
+// Naast het bord: de balk en het dashboard als kolom.
+@media (min-aspect-ratio: 5 / 4) {
+  .top {
+    align-self: end;
+  }
+
+  .dock {
+    align-self: start;
+  }
 }
 
 .visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+  @include game.sr-only;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stat,
+  .stat__value,
+  .goal__count,
+  .goal__check,
+  .hammer--ready .hammer__face {
+    animation: none;
+  }
+
+  .tool__face,
+  .hammer__face,
+  .level,
+  .dock__busy {
+    transition: none;
+  }
 }

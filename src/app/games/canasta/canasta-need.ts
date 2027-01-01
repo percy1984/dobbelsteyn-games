@@ -11,9 +11,8 @@ import { I18n } from '../../core/i18n/i18n';
       display: block;
       overflow: hidden;
       padding: 0.1875rem 0.5rem;
-      border: 2px solid var(--dg-accent);
-      border-radius: 0.375rem;
-      background: var(--dg-surface);
+      border-radius: 0.75rem;
+      background: rgb(0 0 0 / 0.42);
       color: var(--dg-text);
       font-size: clamp(0.8125rem, 1.8vh, 1rem);
       font-weight: 700;
@@ -24,12 +23,12 @@ import { I18n } from '../../core/i18n/i18n';
       position: absolute;
       inset-block-end: 0;
       inset-inline-start: 0;
-      block-size: 0.1875rem;
+      block-size: 0.25rem;
       background: var(--dg-accent);
+      transition: inline-size 300ms ease-out;
     }
     :host(.enough) {
-      border-style: double;
-      border-width: 4px;
+      box-shadow: inset 0 0 0 2.5px var(--dg-accent);
     }
   `,
   template: `

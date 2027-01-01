@@ -20,6 +20,9 @@ export type AnnounceKind = 'pass' | 'last' | 'stop31';
     '[class.announce--stop31]': "kind() === 'stop31'",
   },
   template: `
+    @if (kind() === 'stop31') {
+      <div class="announce__coin">31</div>
+    }
     <p class="announce__title">{{ title() }}</p>
     @if (sub()) {
       <p class="announce__sub">{{ sub() }}</p>

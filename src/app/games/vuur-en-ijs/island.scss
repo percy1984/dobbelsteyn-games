@@ -4,89 +4,174 @@ svg {
   width: 100%;
 }
 
-// Vaste kleuren, ook in het donkere thema: het eiland is een tekening met een eigen ondergrond.
-.edge {
+svg {
+  overflow: visible;
+}
+
+// Een eiland heeft dikte: schuim in het water, een rotswand en daarop het land.
+.foam {
   fill: none;
-  stroke: #7a6238;
-  stroke-width: 44;
+  stroke: #b9f2ff;
   stroke-linejoin: round;
+  stroke-width: 62;
+  opacity: 0.2;
+}
+
+.cliff {
+  fill: var(--cliff);
+  stroke: var(--cliff);
+  stroke-linejoin: round;
+  stroke-width: 42;
 }
 
 .land {
-  fill: #ecdcb4;
-  stroke: #ecdcb4;
-  stroke-width: 38;
   stroke-linejoin: round;
+  stroke-width: 38;
+}
+
+.glade {
+  fill: var(--glade);
+  stroke: var(--glade);
+  stroke-linejoin: round;
+  stroke-width: 20;
+}
+
+svg {
+  --cliff: #6f4a26;
+  --glade: #7fae53;
+  --line: #f6e6b4;
+}
+
+[data-owner='fire'] {
+  --cliff: #210b0b;
+  --glade: #7a1f10;
+  --line: #ffb02e;
+}
+
+[data-owner='ice'] {
+  --cliff: #2b6ea6;
+  --glade: #bfe6fb;
+  --line: #2f9be8;
 }
 
 .lines {
   fill: none;
-  stroke: #7a6238;
-  stroke-width: 2;
-  opacity: 0.45;
-}
+  stroke: var(--line);
+  stroke-width: 2.5;
+  opacity: 0.75;
 
-[data-owner='fire'] .land {
-  fill: #ffb897;
-  stroke: #ffb897;
-}
-
-[data-owner='ice'] .land {
-  fill: #a9d4f7;
-  stroke: #a9d4f7;
-}
-
-.highlight {
-  .edge {
-    stroke: var(--dg-accent);
+  &--glow {
+    stroke-width: 8;
+    opacity: 0.28;
   }
+}
 
-  .land {
-    stroke-width: 32;
-  }
+// Licht om het eiland: het geopende eiland, of een eiland van de winnende lijn.
+.halo {
+  fill: none;
+  stroke: #fff2b0;
+  stroke-linejoin: round;
+  stroke-width: 64;
 }
 
 .hole {
-  fill: #fffaf0;
-  stroke: #7a6238;
-  stroke-width: 2;
+  stroke: rgb(255 255 255 / 0.5);
+  stroke-width: 1.5;
 
   &--target {
-    fill: #fff3a3;
+    fill: #fff6c9;
     stroke: #1c1c1c;
-    stroke-width: 3;
-    stroke-dasharray: 6 4;
+    stroke-width: 3.5;
+    stroke-dasharray: 7 4;
   }
 }
 
 .ring {
   fill: none;
-  stroke: #1c1c1c;
-  stroke-width: 5;
+  stroke: #fff;
+  stroke-width: 4;
 
   &--picked {
-    stroke-dasharray: 6 4;
+    stroke: #1c1c1c;
+    stroke-dasharray: 7 4;
   }
 
   &--last {
-    stroke-width: 2.5;
+    stroke: #fff;
+    stroke-width: 3;
     stroke-dasharray: 3 4;
   }
 }
 
-[data-side='fire'] {
-  fill: #c2340b;
-}
-
-[data-side='ice'] {
-  fill: #1864ab;
-}
-
-[data-owner] > [data-side] {
-  stroke: #fffaf0;
-  stroke-width: 2;
-}
-
 .ghost {
-  opacity: 0.7;
+  opacity: 0.72;
+}
+
+// Je eigen pionnen in jouw beurt, en de gekozen pion, komen omhoog.
+.lifted {
+  transform: translateY(-6px) scale(1.25);
+}
+
+.peg {
+  transform-box: fill-box;
+  transform-origin: 50% 90%;
+}
+
+.peg {
+  transition: transform 220ms var(--dg-spring);
+}
+
+.emblem {
+  filter: drop-shadow(0 3px 0 rgb(0 0 0 / 0.45));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :host(.alive) {
+    .foam {
+      animation: surf 3.2s ease-in-out infinite alternate;
+    }
+  }
+
+  .hole--target {
+    animation: beckon 800ms ease-in-out infinite alternate;
+  }
+
+  .emblem {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: erupt 620ms var(--dg-spring);
+  }
+
+  .halo--win {
+    animation: surf 700ms ease-in-out infinite alternate;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .peg {
+    transition: none;
+  }
+}
+
+@keyframes surf {
+  from {
+    opacity: 0.1;
+  }
+
+  to {
+    opacity: 0.32;
+  }
+}
+
+@keyframes beckon {
+  from {
+    opacity: 0.55;
+  }
+}
+
+@keyframes erupt {
+  from {
+    opacity: 0;
+    transform: translateY(40px) scale(0.1);
+  }
 }

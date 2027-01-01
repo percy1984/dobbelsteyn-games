@@ -1,6 +1,6 @@
 h2 {
   margin: 0 0 0.75rem;
-  font-size: 1.25rem;
+  font-size: 1.375rem;
 }
 
 .empty {
@@ -23,13 +23,14 @@ h2 {
   gap: 0.25rem 0.75rem;
   min-height: 3rem;
   padding: 0.5rem 0.75rem;
-  border: 2px solid var(--dg-disabled);
-  border-radius: 0.75rem;
+  border-radius: 1rem;
+  background: rgb(0 0 0 / 0.22);
   color: var(--dg-muted);
 }
 
 .entry--open {
-  border-color: var(--dg-accent);
+  background: var(--dg-raised);
+  box-shadow: inset 0 0 0 2px var(--dg-accent);
   color: inherit;
   text-decoration: none;
   transition: transform 150ms ease;
@@ -46,8 +47,8 @@ h2 {
 }
 
 .entry__code {
-  font-size: 1.25rem;
-  font-weight: 700;
+  font-family: var(--dg-display);
+  font-size: 1.375rem;
   letter-spacing: 0.15em;
 }
 

@@ -13,11 +13,14 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { Fx } from '../../core/fx/fx';
 import { GameEventFeed } from '../../core/games/game-event-feed';
 import { logEvents } from '../../core/games/game-log';
 import { GamePlayback } from '../../core/games/game-playback';
 import { I18n } from '../../core/i18n/i18n';
 import { GameEvent, GameResult, SeatView } from '../../core/lobby/lobby.models';
+import { Avatar } from '../../shared/avatar/avatar';
+import { BigMoment, Moment } from '../cards/big-moment';
 import { CardBackFan } from '../cards/card-back-fan';
 import { CardFan, FanCard } from '../cards/card-fan';
 import { Box, CardFlights } from '../cards/card-flights';
@@ -75,7 +78,11 @@ const PLACE_MS = 700;
 const PLACE_FAST_MS = 450;
 const TAKE_MS = 1600;
 /** Aanleggen is een klein stukje, en er volgen er vaak een paar; dat gaat sneller dan spelen. */
-const SLIDE_MS = 600;
+const SLIDE_MS = 420;
+/** Wie een rij pakt: de kaarten vliegen kort na elkaar naar hem toe. */
+const SWEEP = { duration: 520, stagger: 70 };
+/** Zo lang schudt de rij voordat hij gepakt wordt. */
+const ALARM_MS = 420;
 
 /**
  * Het bord van Zesde kaart. Iedereen kiest tegelijk een kaart; daarna worden de kaarten een voor een
@@ -83,42 +90,52 @@ const SLIDE_MS = 600;
  */
 @Component({
   selector: 'dg-zesde-kaart',
-  imports: [CardBackFan, CardFan, CardFlights, FanCard, NumberCard, RoundSummary],
+  imports: [
+    Avatar,
+    BigMoment,
+    CardBackFan,
+    CardFan,
+    CardFlights,
+    FanCard,
+    NumberCard,
+    RoundSummary,
+  ],
   styleUrl: './zesde-kaart.scss',
   template: `
     @if (state(); as state) {
-      <div class="zesde">
+      <div class="zesde" [class.zesde--over]="summary()">
         <dg-card-flights>
           <ng-template let-card><dg-number-card [card]="card" /></ng-template>
         </dg-card-flights>
-        <ul class="players" [attr.aria-label]="i18n.t('game.zesde-kaart.players')">
+        <ul
+          class="players"
+          [style.--cols]="columns()"
+          [attr.aria-label]="i18n.t('game.zesde-kaart.players')"
+        >
           @for (player of players(); track player.seat) {
             <li
               class="player"
               [class.player--me]="player.me"
-              [attr.data-spot]="'player-' + player.seat"
+              [class.player--hit]="moment()?.seat === player.seat"
             >
-              <span class="player__name">{{ player.name }}</span>
-              <span class="player__row">
-                <span class="player__points">{{ player.points }}</span>
-                <dg-card-back-fan
-                  [attr.data-spot]="'seat-' + player.seat"
-                  [count]="player.cards"
-                  [showCount]="false"
-                />
+              <span class="player__face" [attr.data-spot]="'seat-' + player.seat">
+                <dg-avatar [name]="player.name" [bot]="player.bot" [seat]="player.seat" />
+                @if (player.chosen) {
+                  <span class="player__chosen" aria-hidden="true">✓</span>
+                }
               </span>
+              <span class="player__score"
+                ><span class="player__points">{{ player.points }}</span></span
+              >
+              <span class="player__name">{{ player.name }}</span>
+              <!-- Iedereen heeft evenveel kaarten: alleen voor wie de tafel niet ziet. -->
+              <dg-card-back-fan class="sr-only" [count]="player.cards" [showCount]="false" />
               @if (player.chosen) {
-                <span class="player__chosen" aria-hidden="true">✓</span>
                 <span class="sr-only">{{ i18n.t('game.zesde-kaart.hasChosen') }}</span>
               }
             </li>
           }
         </ul>
-
-        <p class="zesde__message" aria-live="polite">
-          {{ message() }}
-          <span class="sr-only">{{ detail() }}</span>
-        </p>
 
         <div
           #board
@@ -134,6 +151,8 @@ const SLIDE_MS = 600;
               [attr.data-spot]="'row-' + rowNo"
               [class.row--picked]="pickedRow() === rowNo"
               [class.row--changed]="changedRow() === rowNo"
+              [class.row--full]="row.length === 5"
+              [class.row--taken]="takenRow() === rowNo"
             >
               @for (card of row; track card) {
                 <dg-number-card
@@ -145,8 +164,9 @@ const SLIDE_MS = 600;
                 />
               }
               @for (slot of emptySlots(row); track slot) {
-                <span class="slot slot--empty"></span>
+                <span class="slot slot--empty" [class.slot--edge]="$last"></span>
               }
+              <span class="row__end" aria-hidden="true">{{ cost(row) }}</span>
               @if (takingRow()) {
                 <button
                   type="button"
@@ -161,6 +181,25 @@ const SLIDE_MS = 600;
               }
             </div>
           }
+          @if (moment(); as moment) {
+            <dg-big-moment [moment]="moment" [seats]="seats()" />
+          }
+        </div>
+
+        <div class="prompt">
+          <p
+            class="zesde__message"
+            [class.zesde__message--button]="playable() !== ''"
+            aria-live="polite"
+          >
+            {{ message() }}
+            <span class="sr-only">{{ detail() }}</span>
+          </p>
+          @if (playable(); as text) {
+            <button type="button" class="button button--big button--wide" (click)="playSelected()">
+              {{ text }}
+            </button>
+          }
         </div>
 
         @if (summary(); as summary) {
@@ -173,11 +212,18 @@ const SLIDE_MS = 600;
             (proceed)="nextRound()"
           />
         } @else if (revealed().length > 0) {
-          <ul class="revealed" [attr.aria-label]="i18n.t('game.zesde-kaart.revealed')">
+          <ul
+            class="revealed"
+            [class.revealed--many]="revealed().length > 5"
+            [style.--cols]="revealed().length > 5 ? 5 : revealed().length"
+            [style.--face-h]="revealed().length > 5 ? '6.5dvh' : '13dvh'"
+            [attr.aria-label]="i18n.t('game.zesde-kaart.revealed')"
+          >
             @for (played of revealed(); track played.card) {
               <li
                 class="revealed__card"
                 [class.revealed__card--placed]="played.placed"
+                [class.revealed__card--next]="played.next"
                 [class.revealed__card--current]="played.card === current()"
               >
                 <dg-number-card
@@ -215,6 +261,8 @@ const SLIDE_MS = 600;
                   type="button"
                   class="hand__card"
                   [dgFanCard]="$index"
+                  [style.--i]="$index"
+                  [dimmed]="state.yourChoice !== null && state.yourChoice !== card"
                   [attr.data-card]="card"
                   [lifted]="selected() === card || state.yourChoice === card"
                   [disabled]="!canChoose()"
@@ -272,6 +320,11 @@ export class ZesdeKaart {
   /** De kaart die net aangelegd is, en de rij waar dat gebeurde. */
   protected readonly current = signal<number | null>(null);
   protected readonly changedRow = signal<number | null>(null);
+  /** De rij die zo gepakt wordt: hij schudt even. */
+  protected readonly takenRow = signal<number | null>(null);
+  /** Iemand pakt een rij: groot in beeld. */
+  protected readonly moment = signal<Moment | null>(null);
+  private readonly fx = inject(Fx);
   private readonly roundScores = signal<{ round: number; scores: readonly RoundScore[] } | null>(
     null,
   );
@@ -285,6 +338,7 @@ export class ZesdeKaart {
     return (this.state()?.players ?? []).map((player) => ({
       seat: player.seat,
       name: this.nameOf(player.seat),
+      bot: this.seats().find((seat) => seat.seatNo === player.seat)?.kind === 'bot',
       me: player.seat === this.mySeatNo(),
       points: shown?.points.get(player.seat) ?? player.points,
       // Iedereen heeft evenveel kaarten; een gekozen kaart ligt al dicht op tafel.
@@ -296,7 +350,17 @@ export class ZesdeKaart {
   /** De onthulde kaarten tijdens het afspelen. */
   protected readonly revealed = computed(() => {
     const shown = this.shown();
-    return shown?.cards.map((card, index) => ({ ...card, placed: index < shown.placed })) ?? [];
+    return (
+      shown?.cards.map((card, index) => ({
+        ...card,
+        placed: index < shown.placed,
+        next: index === shown.placed,
+      })) ?? []
+    );
+  });
+  protected readonly columns = computed(() => {
+    const count = this.players().length;
+    return count > 5 ? Math.ceil(count / 2) : count;
   });
 
   /** De tussenstand na een ronde, of de eindstand. */
@@ -376,6 +440,21 @@ export class ZesdeKaart {
       : this.i18n.t('game.zesde-kaart.confirm', { card: selected });
   });
 
+  /** De tekst op de grote knop zodra er iets gekozen is om te spelen. */
+  protected readonly playable = computed(() => {
+    const card = this.selected();
+    const row = this.pickedRow();
+    if (this.canChoose() && card !== null) {
+      return this.i18n.t('game.zesde-kaart.play', { card });
+    }
+    return this.mustTakeRow() && row !== null
+      ? this.i18n.t('game.zesde-kaart.takeRow', {
+          row: row + 1,
+          points: sumPoints(this.rows()[row]),
+        })
+      : '';
+  });
+
   protected readonly endText = computed(() => {
     const end = this.state()?.end ?? '';
     return end === 'one-round'
@@ -432,6 +511,21 @@ export class ZesdeKaart {
       return;
     }
     await this.send({ type: 'takeRow', row }, () => this.pickedRow() === row);
+  }
+
+  /** De grote knop: hetzelfde als een tweede tik op de gekozen kaart of rij. */
+  protected playSelected(): void {
+    const card = this.selected();
+    const row = this.pickedRow();
+    if (this.canChoose() && card !== null) {
+      void this.chooseCard(card);
+    } else if (row !== null) {
+      void this.chooseRow(row);
+    }
+  }
+
+  protected cost(row: readonly number[]): number {
+    return sumPoints(row);
   }
 
   protected nextRound(): void {
@@ -557,6 +651,7 @@ export class ZesdeKaart {
         const { cards } = event as RevealedEvent;
         this.announcement.set(this.i18n.t('game.zesde-kaart.allChosen'));
         this.detail.set(this.cardsText(cards));
+        this.fx.play('card');
         const flew = this.flights()?.ready() === true && (await this.flyRevealed(cards));
         this.show({ cards, placed: 0 });
         await sleep(flew ? REVEAL_MS / 2 : REVEAL_MS);
@@ -569,14 +664,27 @@ export class ZesdeKaart {
         if (placed.points > 0) {
           this.detail.set('');
           this.announcement.set(this.textOf(event));
+          this.fx.play('boom');
+          this.takenRow.set(placed.row);
+          this.moment.set({
+            tone: 'bad',
+            title: `+${placed.points}`,
+            sub: this.textOf(event),
+            seat: placed.seat,
+          });
         }
         const flew = this.flights()?.ready() === true && (await this.flyPlaced(placed));
         this.show({ rows: placed.rows, placed: this.lastPlaced + 1, points });
+        this.takenRow.set(null);
         this.current.set(placed.card);
+        if (placed.points === 0) {
+          this.fx.play('place');
+        }
         this.changedRow.set(placed.row);
         const pause =
           placed.points > 0 ? TAKE_MS : this.lastCards.length > 5 ? PLACE_FAST_MS : PLACE_MS;
         await sleep(flew ? pause / 3 : pause);
+        this.moment.set(null);
         break;
       }
       case 'roundEnded':
@@ -609,6 +717,7 @@ export class ZesdeKaart {
         from: from[index],
         to: flights.box(`revealed-${card}`),
       })),
+      { duration: 600, stagger: 60 },
     );
     this.arriving.set(new Set());
     return flew;
@@ -622,11 +731,12 @@ export class ZesdeKaart {
     }
     const from = flights.box(`revealed-${card}`);
     if (points > 0) {
+      await sleep(ALARM_MS);
       const taken = this.shown()?.rows[row] ?? [];
       const to = this.seatBox(seat);
       const list = taken.map((old) => ({ card: old, from: flights.box(`slot-${old}`), to }));
       this.show({ rows: (this.shown()?.rows ?? []).map((old, i) => (i === row ? [] : old)) });
-      await flights.fly(list);
+      await flights.fly(list, SWEEP);
     }
     this.arriving.set(new Set([card]));
     this.show({ rows });
@@ -638,9 +748,9 @@ export class ZesdeKaart {
     return flew;
   }
 
-  /** De waaier van een speler, of zijn vak als die geen kaarten meer heeft. */
+  /** Het gezicht van een speler: daar komen zijn kaarten vandaan en daar gaan ze heen. */
   private seatBox(seat: number): Box | null {
-    return this.flights()?.box(`seat-${seat}`) ?? this.flights()?.box(`player-${seat}`) ?? null;
+    return this.flights()?.box(`seat-${seat}`) ?? null;
   }
 
   /** Toont de tussenstand tot de speler verder gaat. */

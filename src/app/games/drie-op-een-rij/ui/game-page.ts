@@ -1,6 +1,18 @@
-import { Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { NgOptimizedImage } from '@angular/common';
+import {
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { Confetti } from '../../../shared/confetti/confetti';
 import { Modal } from '../../../shared/modal/modal';
+import { prefersReducedMotion } from '../../shared/reduced-motion';
 import type { InputMode, MechanicId, Pos } from '../engine';
 import { GameStore } from '../game-store';
 import { GameTexts } from '../i18n/game-texts';
@@ -12,21 +24,28 @@ import { markSeen, readJson, seen, writeJson } from '../storage/local';
 import { saveProgress } from '../storage/progress';
 import { SELECTABLE_THEMES, type ThemeId } from '../themes/themes';
 import { Board } from './board';
+import { Effects } from './effects';
 import { Hud } from './hud';
 import { IntroSteps } from './intro-steps';
 import { MechanicCard } from './mechanic-card';
 import { randomSeed } from './seeds';
+
+/** Eerst het feest op het bord, dan pas de uitslag. */
+const FINALE_MS = 1700;
 
 type Card = { kind: 'intro' } | { kind: 'mechanic'; id: MechanicId };
 
 /** Het spel: bord, HUD, meldingen en de dialogen. Bordnummer en level staan in de URL. */
 @Component({
   selector: 'dg-dor-game-page',
-  imports: [Board, Hud, Modal, IntroSteps, MechanicCard],
+  imports: [NgOptimizedImage, Board, Hud, Effects, Confetti, Modal, IntroSteps, MechanicCard],
   providers: [GameStore],
   templateUrl: './game-page.html',
   styleUrl: './game-page.scss',
   host: {
+    // `page--immersive` verbergt de bovenbalk van de site: het hele scherm is van het spel.
+    class: 'world page--immersive',
+    'data-game': 'drie-op-een-rij',
     '(document:keydown.escape)': 'onEscape()',
     '(document:visibilitychange)': 'onVisibility()',
     '[class.dor-groot]': 'large()',
@@ -64,7 +83,10 @@ export class GamePage {
       input: this.input(),
       mech: this.mech(),
     };
-    return settingsFromQuery(query, untracked(() => this.saved.settings()));
+    return settingsFromQuery(
+      query,
+      untracked(() => this.saved.settings()),
+    );
   });
 
   protected readonly themes = SELECTABLE_THEMES;
@@ -87,7 +109,14 @@ export class GamePage {
     return Number.isInteger(n) && n >= 1 && n <= 999 ? n : 1;
   });
 
-  protected readonly showResult = computed(() => !!this.store.result() && !this.resultClosed());
+  /** Bij winst wacht de uitslag op het vuurwerk boven het bord. */
+  private readonly finaleDone = signal(false);
+  protected readonly showResult = computed(
+    () =>
+      !!this.store.result() &&
+      !this.resultClosed() &&
+      (this.store.result() !== 'gewonnen' || this.finaleDone()),
+  );
 
   /**
    * Groot scherm: het bord krijgt (bijna) het hele scherm, de HUD wordt een smalle balk en de
@@ -102,6 +131,16 @@ export class GamePage {
       const setup = this.store.setup();
       if (this.store.result() === 'gewonnen' && setup) {
         saveProgress(settingsToQuery(setup.settings, setup.seed, setup.level + 1));
+      }
+    });
+    effect((onCleanup) => {
+      this.finaleDone.set(false);
+      if (this.store.result() === 'gewonnen') {
+        const timer = setTimeout(
+          () => this.finaleDone.set(true),
+          prefersReducedMotion() ? 0 : FINALE_MS,
+        );
+        onCleanup(() => clearTimeout(timer));
       }
     });
     effect(() => {

@@ -109,6 +109,12 @@ describe('Wolvenuur', () => {
     expect(el.querySelector('.night')?.textContent).not.toContain('Bram');
   });
 
+  it('laat een tik in de nacht en op je rol niet horen of voelen', async () => {
+    const { el, pad } = await render(view({ phase: 'night', awake: AWAKE }));
+    expect(el.querySelector('.target')?.closest('[data-fx="off"]')).not.toBeNull();
+    expect(pad('.role').closest('[data-fx="off"]')).not.toBeNull();
+  });
+
   it('toont het antwoord van vannacht meteen', async () => {
     const awake: AwakeView = { ...AWAKE, targets: [], pick: 3 };
     const { el } = await render(view({ phase: 'night', awake }));

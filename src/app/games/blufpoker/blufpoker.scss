@@ -1,158 +1,221 @@
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+@use '../../../styles/game';
+@use '../shared/dice-table';
+
+@include dice-table.dice-table(#14614a);
+
+// Een ring om het gezicht loopt vol met strafpunten; het getal staat op een fiche.
+.player__face {
+  --avatar-size: 2.375rem;
+
+  padding: 0.3125rem;
+  border-radius: 50%;
+  background: conic-gradient(
+    #ff5a45 calc(var(--full) * 1turn),
+    rgb(255 255 255 / 0.18) calc(var(--full) * 1turn)
+  );
+
+  dg-avatar {
+    padding: 0.1875rem;
+    border-radius: 50%;
+    background: color-mix(in oklab, var(--dg-bg), black 20%);
+  }
 }
 
-.bluf {
+.player__points,
+.chip {
   display: grid;
-  gap: 0.375rem;
+  place-items: center;
+  border: 0.1875em dashed #fff;
+  border-radius: 50%;
+  background: #b3130a;
+  box-shadow: 0 0.125em 0 rgb(0 0 0 / 0.45);
+  color: #fff;
+  font-family: var(--dg-display);
+  line-height: 1;
 }
 
-.bluf__meta,
-.bluf__value,
-.bluf__message {
-  margin: 0;
-  text-align: center;
-}
-
-.bluf__meta {
-  color: var(--dg-muted);
+.player__points {
+  position: absolute;
+  inset: auto -0.5rem -0.25rem auto;
+  inline-size: 1.625rem;
+  block-size: 1.625rem;
   font-size: 0.8125rem;
 }
 
-.bluf__board {
+.hit__mark {
+  inset-inline-end: -2.5rem;
+  inline-size: calc(var(--avatar-size) * 0.6);
+  block-size: calc(var(--avatar-size) * 0.6);
+  font-size: calc(var(--avatar-size) * 0.26);
+}
+
+.middle {
+  grid-template-rows: auto minmax(0, 1fr);
+  align-items: end;
+  justify-items: center;
+}
+
+.hit {
+  --avatar-size: min(7rem, 78cqh);
+
+  grid-area: 1 / 1 / -1 / -1;
+  align-self: center;
+}
+
+// De melding: een tekstballon van wie hem deed.
+.bluf__value {
+  display: grid;
+  grid-area: 1 / 1;
+  place-items: center;
+  min-block-size: 30cqh;
+  margin: 0;
+}
+
+.call {
+  --avatar-size: clamp(2rem, 18cqh, 3.75rem);
+
+  display: flex;
+  gap: 0.875rem;
+  align-items: end;
+  transform-origin: 10% 100%;
+}
+
+.call__bubble {
+  position: relative;
   display: grid;
   justify-items: center;
-  gap: 0.5rem;
+  min-inline-size: 8rem;
+  padding: 0.3125rem 1rem 0.375rem;
+  border-radius: 1.25rem;
+  background: linear-gradient(#fffaf0, #f5e3bd);
+  box-shadow:
+    0 0.3125rem 0 #b58d4c,
+    0 0.625rem 1.25rem rgb(0 0 0 / 0.45);
+  color: #3a1a06;
 
-  &:focus-visible {
-    outline: 3px solid var(--dg-focus);
-    outline-offset: 2px;
+  &::before {
+    position: absolute;
+    inset: auto auto 0.625rem -0.6875rem;
+    border: 0.4375rem solid transparent;
+    border-inline-start: 0;
+    border-inline-end: 0.75rem solid #f5e3bd;
+    content: '';
   }
-}
-
-.bluf__value {
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: 0.5rem;
-  min-height: 2.25rem;
 
   strong {
-    font-size: 2rem;
-    line-height: 1.1;
-    letter-spacing: 0.05em;
+    font-family: var(--dg-display);
+    font-size: clamp(1.625rem, 18cqh, 4rem);
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    line-height: 1;
   }
 }
 
-.bluf__message {
-  min-height: 2.6em;
-  line-height: 1.3;
-}
-
-.players {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
-  gap: 0.25rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.player {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.25rem;
-  min-height: 2rem;
-  padding: 0.125rem 0.375rem;
-  border: 1px solid var(--dg-border);
-  border-radius: 0.5rem;
-  line-height: 1.3;
-
-  &--me .player__name {
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
-  }
-
-  // Aan de beurt: dikke rand en vet, dus niet alleen kleur.
-  &--turn {
-    border-color: var(--dg-accent);
-    box-shadow: inset 0 0 0 2px var(--dg-accent);
-
-    .player__name {
-      font-weight: 700;
-    }
-  }
-
-  &--out {
-    border-style: dashed;
-
-    .player__name {
-      text-decoration: line-through;
-    }
-  }
-}
-
-.player__name {
+.call__name {
   overflow: hidden;
-  font-size: 0.875rem;
+  max-inline-size: 9rem;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.player__points {
-  flex: none;
-  min-width: 1.5rem;
-  border-radius: 0.75rem;
-  background: #b3261e;
-  color: #ffffff;
-  font-size: 0.8125rem;
-  font-weight: 700;
-  line-height: 1.5rem;
-  text-align: center;
+// Een poker: de ballon gloeit goud.
+.call--poker .call__bubble {
+  background: linear-gradient(#fff3a8, #ffb92e);
+  box-shadow:
+    0 0.3125rem 0 #a86400,
+    0 0 2rem #ffbf3d;
+
+  &::before {
+    border-inline-end-color: #ffb92e;
+  }
 }
 
 .tray {
+  --die-size: clamp(2.5rem, min(22cqw, 24cqh), 5.5rem);
+  --cup: min(64cqw, 66cqh, 18rem);
+
   position: relative;
   display: flex;
-  align-items: center;
+  align-items: end;
   justify-content: center;
-  gap: 0.5rem;
-  min-width: 14rem;
-  min-height: 6.5rem;
-  padding: 0.75rem 1rem 1rem;
-  border-radius: 1rem;
-  background: #1f6b4a;
+  gap: 0.25rem;
+  inline-size: 100%;
+  min-block-size: calc(var(--cup) * 0.97);
+  padding-bottom: 1.25rem;
+}
+
+.cup,
+.cup-off {
+  position: absolute;
+  inset: auto 0 0;
+  inline-size: var(--cup);
+  margin-inline: auto;
+  filter: drop-shadow(0 0.625rem 0.5rem rgb(0 0 0 / 0.5));
+  transform-origin: 50% 100%;
+  pointer-events: none;
+
+  svg {
+    display: block;
+    overflow: visible;
+  }
+}
+
+.cup {
+  transition: transform 380ms var(--dg-out);
+}
+
+// Alleen jij kijkt eronder: gekanteld achter de stenen.
+.cup--peek {
+  transform: translate(0, -34%) rotate(-16deg) scale(0.72);
+}
+
+.cup-off {
+  opacity: 0;
 }
 
 .die {
   position: relative;
-  min-width: 2.75rem;
-  padding: 0.25rem;
+  padding: 0.3125rem;
   border: 3px solid transparent;
-  border-radius: 0.875rem;
+  border-radius: 1.25rem;
   background: none;
   cursor: pointer;
+  transition:
+    transform 180ms var(--dg-spring),
+    opacity 120ms ease-out;
+
+  dg-die {
+    transform: rotate(-4deg);
+  }
+
+  &:nth-of-type(2) dg-die {
+    transform: rotate(5deg);
+  }
 
   &:disabled {
     cursor: default;
   }
 
   &:focus-visible {
-    outline: 3px solid #ffffff;
+    outline: 3px solid #fff;
     outline-offset: 1px;
   }
 
-  // Gekozen: een rand en omhoog.
+  // Aan te tikken: een zachte rand eromheen.
+  &--pickable {
+    border-color: rgb(255 255 255 / 0.55);
+    background: rgb(0 0 0 / 0.22);
+  }
+
+  // Gekozen: een volle rand en omhoog.
   &--picked {
-    border-color: #ffd34d;
-    transform: translateY(-0.5rem);
+    border-color: var(--dg-accent);
+    background: color-mix(in oklab, var(--dg-accent), transparent 55%);
+    box-shadow: 0 0.5rem 1.25rem rgb(0 0 0 / 0.45);
+    transform: translateY(-0.875rem) scale(1.06);
   }
 
   // Niet te zien, wel voor te lezen: "Steen 2: onder de beker".
@@ -167,44 +230,123 @@
 
 .die__tag {
   position: absolute;
-  inset: auto 0 -0.875rem;
-  color: #ffffff;
-  font-size: 0.75rem;
-  font-weight: 700;
-  text-align: center;
-}
-
-.cup {
-  position: absolute;
-  inset: 0.375rem 0 auto;
-  z-index: 1;
-  height: 5.75rem;
+  inset: auto 0 -0.75rem;
+  inline-size: fit-content;
   margin-inline: auto;
+  padding-inline: 0.5rem;
+  border-radius: 0.5rem;
+  background: #fff6dd;
+  color: #3a1a06;
+  font-size: 0.75rem;
+  font-weight: 800;
 }
 
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
+// De grote woorden bij bluf.
+.stamp {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  place-self: center;
+  inline-size: max-content;
+  block-size: max-content;
+  margin: auto;
+  font-family: var(--dg-display);
+  font-weight: 400;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
-.actions__label {
-  font-weight: 600;
+.stamp--call {
+  color: #ffe15c;
+  font-size: clamp(4rem, min(27vw, 17dvh), 8.5rem);
+  text-shadow:
+    0 0.06em 0 #b32200,
+    0 0.11em 0 #5c0e00,
+    0 0 0.5em rgb(255 90 40 / 0.9);
+  transform: rotate(-8deg);
+}
+
+.stamp--lie,
+.stamp--honest {
+  inset-block: 33cqh auto;
+  padding: 0.125em 0.4em 0.2em;
+  border: 0.1em solid currentColor;
+  border-radius: 0.3em;
+  font-size: clamp(2rem, min(12vw, 8dvh), 4rem);
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.5);
+  transform: rotate(-6deg);
+}
+
+.stamp--lie {
+  background: #a51005;
+  color: #fff;
+}
+
+.stamp--honest {
+  background: #0f6b3c;
+  color: #fff;
+}
+
+.message--late {
+  visibility: visible;
+}
+
+.actions__believe {
+  --button: #3fd483;
+  --button-ink: #04260f;
 }
 
 .actions__bluff {
-  border-color: #b3261e;
-  background: #b3261e;
-  color: #ffffff;
+  --button: #c4200f;
+  --button-ink: #fff;
 }
 
-.bluf__help {
-  summary {
-    padding-block: 0.625rem;
-    font-weight: 600;
-    cursor: pointer;
+.actions .actions__believe,
+.actions .actions__bluff {
+  font-size: 1.375rem;
+}
+
+.picker {
+  display: grid;
+  flex: 1 0 100%;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.step {
+  inline-size: 3.5rem;
+  block-size: 3.5rem;
+  background: var(--dg-raised);
+
+  &:disabled {
+    opacity: 0.4;
+  }
+}
+
+.picker__value {
+  position: relative;
+  display: grid;
+  border-radius: 1.125rem;
+  background: linear-gradient(#fffaf0, #f5e3bd);
+  box-shadow: inset 0 -0.25rem 0 #d3b070;
+  color: #3a1a06;
+
+  select {
+    inline-size: 100%;
+    min-block-size: 3.75rem;
+    padding: 1.125rem 1rem 0.25rem;
+    border: 0;
+    border-radius: inherit;
+    appearance: none;
+    background: none;
+    color: inherit;
+    font-family: var(--dg-display);
+    font-size: 1.875rem;
+    line-height: 1;
+    text-align: center;
+    text-align-last: center;
 
     &:focus-visible {
       outline: 3px solid var(--dg-focus);
@@ -212,106 +354,260 @@
     }
   }
 
-  p {
-    margin: 0 0 0.5rem;
+  option {
+    font-family: var(--dg-body);
+    font-size: 1rem;
   }
 }
 
+.actions__label {
+  position: absolute;
+  inset: 0.25rem 0 auto;
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .die {
-    transition: transform 0.15s;
+  .call {
+    animation: call 420ms var(--dg-spring) backwards;
   }
 
-  // Het optillen van de beker: de stenen komen van onderen tevoorschijn.
+  .cup--down {
+    animation: thud 380ms var(--dg-out);
+  }
+
+  .cup--shake {
+    animation: shake 260ms linear infinite;
+  }
+
+  .cup-off {
+    animation: off 720ms 260ms ease-in backwards;
+  }
+
   .tray--lifted .die {
-    animation: lift 0.5s ease-out;
+    animation: lift 480ms calc(440ms + var(--n, 0) * 70ms) var(--dg-spring) backwards;
+
+    &:nth-of-type(1) {
+      --x: 90%;
+    }
+
+    &:nth-of-type(2) {
+      --n: 1;
+    }
+
+    &:nth-of-type(3) {
+      --n: 2;
+      --x: -90%;
+    }
+  }
+
+  .stamp--call {
+    animation: stamp 1000ms ease-out both;
+  }
+
+  .stamp--lie,
+  .stamp--honest {
+    animation: verdict 380ms var(--dg-spring) backwards;
+  }
+
+  // Het bericht verklapt de uitkomst niet voordat de beker omhoog is.
+  .message--late {
+    animation: late 1200ms step-end;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stamp--call {
+    display: none;
+  }
+
+  .cup,
+  .die {
+    transition: none;
+  }
+}
+
+@keyframes call {
+  from {
+    opacity: 0;
+    transform: scale(0.2) rotate(-14deg);
+  }
+}
+
+@keyframes thud {
+  from {
+    transform: translateY(-35%) rotate(8deg);
+  }
+  60% {
+    transform: scale(1.05, 0.94);
+  }
+}
+
+@keyframes shake {
+  20% {
+    transform: translate(-7%, -14%) rotate(-13deg);
+  }
+  50% {
+    transform: translate(3%, -5%) rotate(4deg);
+  }
+  75% {
+    transform: translate(8%, -15%) rotate(14deg);
+  }
+}
+
+@keyframes off {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  70% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(45%, -150%) rotate(65deg);
   }
 }
 
 @keyframes lift {
   from {
     opacity: 0;
-    transform: scale(0.4) rotate(-60deg);
+    transform: translateX(var(--x, 0)) scale(0.4) rotate(-90deg);
   }
 }
 
-// Telefoon op zijn kant: spelers links, beker en keuzes rechts.
-@media (max-height: 30rem) and (min-width: 34rem) {
-  .bluf {
-    grid-template-columns: 12rem minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
-    gap: 0.25rem 0.75rem;
+@keyframes stamp {
+  0% {
+    opacity: 0;
+    transform: scale(4) rotate(-26deg);
   }
-
-  .players {
-    grid-row: 2;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-content: start;
+  18% {
+    opacity: 1;
+    transform: scale(0.92) rotate(-8deg);
   }
+  28%,
+  72% {
+    opacity: 1;
+    transform: rotate(-8deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-60%) scale(1.25) rotate(-8deg);
+  }
+}
 
-  .player {
-    min-height: 1.625rem;
-    padding-block: 0;
+@keyframes verdict {
+  from {
+    opacity: 0;
+    transform: scale(2.8) rotate(14deg);
+  }
+}
+
+@keyframes late {
+  from {
+    opacity: 0;
+  }
+}
+
+// Plaatje met ring en fiche is iets kleiner als er veel spelers zijn.
+@media (max-height: 40rem) {
+  .player__face {
+    --avatar-size: 1.875rem;
   }
 
   .player__points {
-    line-height: 1.25rem;
+    inline-size: 1.375rem;
+    block-size: 1.375rem;
+    font-size: 0.6875rem;
   }
 
-  .bluf__board {
-    grid-row: 1 / span 2;
-    grid-column: 2;
-    gap: 0.25rem;
+  .bluf__meta {
+    font-size: 0.75rem;
+  }
+
+  .table--many .bluf__meta {
+    @include game.sr-only;
+  }
+}
+
+// Weinig hoogte: de melding links en de beker rechts ernaast.
+@media (max-height: 40rem) {
+  .middle {
+    grid-template-columns: 1fr 1.3fr;
+    grid-template-rows: minmax(0, 1fr);
+    align-items: center;
   }
 
   .bluf__value {
-    min-height: 1.75rem;
-
-    strong {
-      font-size: 1.25rem;
-    }
-  }
-
-  .bluf__message {
-    min-height: 2.4em;
-    font-size: 0.875rem;
-    line-height: 1.2;
+    grid-area: 1 / 1;
   }
 
   .tray {
-    --die-size: 2.5rem;
+    --die-size: min(3.25rem, 50cqh, 13cqw);
+    --cup: min(8.5rem, 98cqh, 32cqw);
 
-    min-height: 5rem;
-    padding: 0.5rem 1rem;
+    gap: 0;
+    grid-area: 1 / 2;
+    padding-bottom: 0.875rem;
   }
 
-  .cup {
-    height: 4.25rem;
-  }
-
-  // Alles op een rij; het label blijft er voor schermlezers.
-  .actions {
-    gap: 0.25rem;
-  }
-
-  .actions .select {
-    max-width: 6.5rem;
-  }
-
-  .actions .button {
-    padding-inline: 0.625rem;
-    font-size: 0.875rem;
-  }
-
-  .actions__label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-
-  .bluf__help {
+  .middle:not(:has(.call)) .tray {
     grid-column: 1 / -1;
+  }
+
+  .call {
+    --avatar-size: 2rem;
+
+    strong {
+      font-size: 2rem;
+    }
+  }
+
+  .call__bubble {
+    min-inline-size: 5rem;
+    padding-inline: 0.625rem;
+  }
+
+  .hit {
+    grid-area: 1 / 1 / 2 / -1;
+  }
+
+  .stamp--lie,
+  .stamp--honest {
+    inset: -0.5rem 1rem auto auto;
+    font-size: 1.375rem;
+  }
+}
+
+@media (max-height: 30rem) and (min-width: 34rem) {
+  .player__face {
+    --avatar-size: 1.5rem;
+  }
+
+  .player__name {
+    grid-column: 2 / -1;
+    padding-inline-start: 0.5rem;
+  }
+
+  .bluf__meta {
+    @include game.sr-only;
+  }
+
+  .picker {
+    flex: 0 0 16.5rem;
+  }
+
+  .step {
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+  }
+
+  .picker__value select {
+    min-block-size: 3rem;
+    padding: 1rem 0 0.125rem;
+    font-size: 1.25rem;
   }
 }

@@ -1,0 +1,44 @@
+// Eén vaste, donkere speelzaal. Elk spel heeft daarin een eigen wereld (zie _worlds.scss), die alleen
+// deze tokens vervangt. Contrast is gekozen op WCAG AA (tekst 4.5:1).
+:root {
+  color-scheme: dark;
+
+  --dg-bg: #0e1a2b;
+  --dg-surface: #182a42;
+  --dg-raised: #223a59;
+  --dg-text: #fbf6ea;
+  --dg-muted: #b4c3d6;
+  --dg-accent: #ffc53d;
+  --dg-on-accent: #2b1900;
+  --dg-disabled: #3b4c63;
+  --dg-on-disabled: #c3cddb;
+  --dg-focus: #b9dcff;
+  --dg-danger: #ffb0a3;
+  --dg-good: #7fe3a1;
+  --dg-border: #3a5374;
+
+  /* Letters: dik en rond voor titels en knoppen, rustig voor de rest. */
+  --dg-display: 'Lilita One', 'Nunito Variable', system-ui, sans-serif;
+  --dg-body: 'Nunito Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /* Vormen. */
+  --dg-radius: 1.25rem;
+  --dg-radius-small: 0.875rem;
+  --dg-lip: 0.25rem;
+
+  /* Beweging: veert iets door, zoals een fiche dat je neerlegt. */
+  --dg-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dg-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Hoogte van de bovenbalk (zie Shell); het schermvullende speelscherm begint daaronder. */
+  --dg-bar-height: calc(3.75rem + env(safe-area-inset-top));
+}
+
+/* In een spel hoort het hele scherm bij het spel: de terugknop zit dan in het speelscherm zelf. */
+:root:has(.page--immersive, .dor-groot) {
+  --dg-bar-height: 0rem;
+
+  dg-shell > .bar {
+    display: none;
+  }
+}

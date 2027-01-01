@@ -36,7 +36,7 @@ export interface ThemeManifest {
 
 const DIR = 'games/drie-op-een-rij/themes';
 const OWN_WORK: ThemeCredit = {
-  asset: "Stenen en objecten (SVG)",
+  asset: 'Stenen en objecten (SVG)',
   author: 'Dobbelsteyn Games',
   license: 'Eigen werk',
   url: '',
@@ -52,7 +52,8 @@ const LABELS: readonly GameTextKey[] = [
   'steen.6',
 ];
 
-const range = (n: number, path: (k: number) => string) => Array.from({ length: n }, (_, k) => path(k));
+const range = (n: number, path: (k: number) => string) =>
+  Array.from({ length: n }, (_, k) => path(k));
 
 /** Neutraal basisthema met een afbeelding voor elk gebouwd spelelement. */
 export const BASE_THEME: ThemeManifest = {
@@ -92,8 +93,9 @@ export const BASE_THEME: ThemeManifest = {
     klimmer: `${DIR}/base/klimmer.svg`,
   },
   cssVars: {
-    '--dor-board': '#1f2638',
-    '--dor-cell': '#2b3550',
+    '--dor-frame': '#9a63ff',
+    '--dor-board': '#1a0c42',
+    '--dor-cell': '#33206f',
     '--dor-gold': '#e0b43a',
     '--dor-gold-edge': '#8a6400',
     '--dor-silver': '#c3c9d4',
@@ -120,6 +122,7 @@ export const GOUDRAND: ThemeManifest = {
   tileLabels: LABELS,
   cssVars: {
     ...BASE_THEME.cssVars,
+    '--dor-frame': '#e0a53a',
     '--dor-board': '#3a2716',
     '--dor-cell': '#4d3520',
     '--dor-accent': '#ffe08a',

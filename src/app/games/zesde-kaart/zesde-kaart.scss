@@ -1,135 +1,185 @@
+@use '../../../styles/game';
+
 .sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+  @include game.sr-only;
 }
 
+:host {
+  display: block;
+}
+
+// Vult de hoogte van de telefoon: banen in het midden, je hand bij je duim.
 .zesde {
-  display: grid;
+  --spike: polygon(
+    50% 0,
+    62% 26%,
+    88% 12%,
+    76% 38%,
+    100% 50%,
+    76% 62%,
+    88% 88%,
+    62% 74%,
+    50% 100%,
+    38% 74%,
+    12% 88%,
+    24% 62%,
+    0 50%,
+    24% 38%,
+    12% 12%,
+    38% 26%
+  );
+
+  display: flex;
+  flex-direction: column;
   gap: 0.5rem;
+  width: min(100%, 34rem);
+  height: min(100dvh - 5.75rem, 50rem);
+  margin-inline: auto;
+
+  &--over {
+    height: auto;
+    gap: 0.75rem;
+
+    // De tussenstand heeft zelf al die titel.
+    .zesde__message {
+      @include game.sr-only;
+    }
+
+    .prompt {
+      min-height: 0;
+    }
+
+    .rows {
+      flex: none;
+      grid-auto-rows: 2.75rem;
+    }
+  }
 }
 
 .players,
-.revealed {
-  display: grid;
-  gap: 0.25rem;
+.revealed,
+.queue {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+// ---- Spelers ----
 .players {
-  grid-template-columns: repeat(auto-fit, minmax(3.375rem, 1fr));
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: 0.375rem;
 }
 
 .player {
-  position: relative;
+  --avatar-size: 1.875rem;
+
+  @include game.seat;
+
   display: grid;
-  justify-items: center;
+  grid-template-columns: auto auto;
+  align-items: center;
+  justify-content: center;
+  gap: 0.125rem 0.375rem;
   min-width: 0;
-  padding: 0.125rem 0.25rem;
-  border: 1px solid var(--dg-border);
-  border-radius: 0.375rem;
-  line-height: 1.2;
+  padding: 0.3125rem 0.25rem 0.25rem;
+  line-height: 1.15;
 
   &--me {
-    border-color: var(--dg-accent);
-    box-shadow: inset 0 0 0 1px var(--dg-accent);
+    background: color-mix(in oklab, var(--g-tile) 70%, transparent);
+    box-shadow:
+      inset 0 0 0 2px rgb(255 255 255 / 0.28),
+      inset 0 1px 0 rgb(255 255 255 / 0.3);
+  }
+
+  &--hit {
+    background: #a80f1f;
+    animation: shake 420ms linear;
   }
 }
 
-.player__name,
-.revealed__name {
+.player__face {
+  position: relative;
+  display: grid;
+}
+
+.player__name {
+  grid-column: 1 / -1;
+  justify-self: center;
   overflow: hidden;
   max-width: 100%;
   font-size: 0.75rem;
+  font-weight: 800;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.player__row {
-  display: flex;
+.player__score {
+  display: inline-flex;
   align-items: center;
-  gap: 0.1875rem;
+  gap: 0.125rem;
+  color: #fff;
+  font-family: var(--dg-display);
+  font-size: 1.25rem;
 
-  dg-card-back-fan {
-    --back: 0.5625rem;
-    --fan: 0.875rem;
+  &::after {
+    width: 0.75rem;
+    height: 0.75rem;
+    background: #ff8a7a;
+    clip-path: var(--spike);
+    content: '';
   }
 }
 
-.player__points {
-  font-weight: 800;
-}
-
+// Gekozen: er ligt een dicht kaartje met een vinkje voor je neus.
 .player__chosen {
   position: absolute;
-  right: 0.25rem;
-  bottom: 0.125rem;
-  // Een eigen vlakje, want het vinkje ligt over de waaier.
-  padding-inline: 0.125rem;
-  border-radius: 0.1875rem;
-  background: var(--dg-surface);
-  color: var(--dg-accent);
-  font-weight: 800;
+  inset: auto auto -0.25rem -0.5rem;
+  display: grid;
+  place-items: center;
+  width: 1.125rem;
+  height: 1.4375rem;
+  border: 2px solid #fff;
+  border-radius: 0.25rem;
+  background: #137a45;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 900;
+  rotate: -10deg;
+}
+
+// ---- Melding, of de grote knop ----
+.prompt {
+  display: grid;
+  align-items: center;
+  min-height: 3.25rem;
 }
 
 .zesde__message {
-  min-height: 3em;
-  margin: 0;
-  text-align: center;
+  @include game.message;
+
+  &--button {
+    @include game.sr-only;
+  }
 }
 
+// ---- De vier banen ----
 .rows {
-  display: grid;
-  gap: 0.25rem;
-  width: min(100%, 24rem);
-  margin-inline: auto;
-}
-
-.row {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  grid-auto-rows: 3.5rem;
-  gap: 0.25rem;
-  border-radius: 0.5rem;
-
-  &--changed {
-    box-shadow: 0 0 0 2px var(--dg-accent);
-  }
-
-  &--picked {
-    box-shadow: 0 0 0 4px var(--dg-accent);
-  }
-}
-
-.slot--empty {
-  border: 1px dashed var(--dg-border);
-  border-radius: 0.375rem;
-}
-
-.slot--new {
-  outline: 3px solid var(--dg-accent);
-  outline-offset: -1px;
-  animation: land 250ms ease-out;
-}
-
-.row__take {
-  position: absolute;
-  inset: 0;
-  border: 0;
-  border-radius: inherit;
-  background: none;
-  cursor: pointer;
-
-  &:hover {
-    box-shadow: 0 0 0 3px var(--dg-accent);
-  }
+  flex: 1 1 0;
+  grid-auto-rows: minmax(2.625rem, 1fr);
+  max-height: 27rem;
+  gap: 0.5rem;
+  padding: 0.625rem;
+  border-radius: 1.5rem;
+  background:
+    radial-gradient(90% 70% at 50% 20%, rgb(255 255 255 / 0.14), transparent),
+    linear-gradient(165deg, #6c2a7c, #43195f);
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.25),
+    0 0.375rem 0 #250c38,
+    0 1rem 2rem rgb(0 0 0 / 0.45);
 
   &:focus-visible {
     outline: 3px solid var(--dg-focus);
@@ -137,135 +187,334 @@
   }
 }
 
-.revealed {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  width: min(100%, 24rem);
-  margin-inline: auto;
-}
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(2.5rem, 0.62fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0.3125rem;
+  padding: 0.3125rem;
+  border-radius: 0.875rem;
+  background: rgb(0 0 0 / 0.3);
+  box-shadow:
+    inset 0 0.25rem 0.5rem rgb(0 0 0 / 0.45),
+    inset 0 -1px 0 rgb(255 255 255 / 0.16);
 
-// Het getal staat linksboven: dat deel blijft in de waaier zichtbaar.
-.hand {
-  --card: 3.5rem;
-  --ratio: 1.35;
-  --spread: 0.68;
-
-  dg-number-card {
-    align-content: start;
-    justify-items: start;
-    padding: 0.3125rem 0.25rem;
+  &--changed {
+    box-shadow:
+      inset 0 0.25rem 0.5rem rgb(0 0 0 / 0.45),
+      0 0 0 3px var(--dg-accent);
   }
 }
 
-// Terwijl iemand een rij kiest: de kaarten die nog komen klein op een regel, met je hand eronder.
+.slot--empty {
+  border-radius: 0.5rem;
+  background: rgb(255 255 255 / 0.07);
+}
+
+// De laatste veilige plek.
+.slot--edge {
+  background: rgb(255 158 46 / 0.2);
+  box-shadow: inset 0 0 0 2px rgb(255 178 84 / 0.55);
+}
+
+// Het einde van de baan: wat de rij kost, en gevaarlijk zodra hij vol is.
+.row__end {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.125rem;
+  border-radius: 0.5rem 0.625rem 0.625rem 0.5rem;
+  background: rgb(0 0 0 / 0.34);
+  color: #fff;
+  font-family: var(--dg-display);
+  font-size: 1.25rem;
+  line-height: 1;
+
+  &::after {
+    width: 1rem;
+    height: 1rem;
+    background: #ff8a7a;
+    clip-path: var(--spike);
+    content: '';
+  }
+}
+
+.row--full .row__end {
+  background:
+    linear-gradient(rgb(150 12 24 / 0.86), rgb(150 12 24 / 0.86)) center / calc(100% - 0.5rem)
+      calc(100% - 0.5rem) no-repeat,
+    repeating-linear-gradient(-45deg, #ffcf2e 0 0.5rem, #241000 0.5rem 1rem);
+  box-shadow: 0 0 1rem rgb(255 59 48 / 0.75);
+
+  &::after {
+    background: #ffd34d;
+  }
+}
+
+.slot--new {
+  animation: land 420ms var(--dg-spring);
+}
+
+// Rij pakken: de hele baan is een knop.
+.row__take {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  box-shadow: 0 0 0 2.5px rgb(255 255 255 / 0.75);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 3px solid var(--dg-focus);
+    outline-offset: 3px;
+  }
+}
+
+.row--picked {
+  background: rgb(190 20 40 / 0.55);
+  scale: 1.02;
+
+  .row__take {
+    box-shadow:
+      0 0 0 4px var(--dg-accent),
+      0 0 1.5rem color-mix(in oklab, var(--dg-accent), transparent 40%);
+  }
+}
+
+// ---- Je hand ----
+.hand {
+  --card: clamp(3.25rem, 9dvh, 5rem);
+  --ratio: 1.42;
+  --spread: 0.72;
+  --select-up: 1.375rem;
+  --lift: 1.375rem;
+
+  // Het getal staat linksboven: dat deel blijft in de waaier zichtbaar.
+  dg-number-card {
+    --number-size: 37cqi;
+
+    align-content: start;
+    justify-items: start;
+    padding: 0.4375rem 0.3125rem;
+  }
+}
+
+.hand__card {
+  border-radius: 0.5rem;
+}
+
+// Terwijl iemand een rij kiest: de kaarten die nog komen, klein op een regel.
 .queue {
   display: grid;
-  grid-template-columns: repeat(10, minmax(0, 1fr));
-  grid-auto-rows: 1.625rem;
-  gap: 0.125rem;
-  width: min(100%, 24rem);
-  margin: 0 auto;
-  padding: 0;
-  list-style: none;
+  grid-template-columns: repeat(10, minmax(0, 2.5rem));
+  grid-auto-rows: 2.25rem;
+  justify-content: center;
+  gap: 0.25rem;
+
+  li {
+    display: grid;
+  }
+
+  li:first-child {
+    border-radius: 0.5rem;
+    outline: 3px solid var(--dg-accent);
+  }
 
   dg-number-card {
     --number-card-points: none;
-
-    font-size: 0.6875rem;
   }
 }
 
 .hand--waiting {
-  --card: 2.5rem;
-  --ratio: 1.1;
+  --card: clamp(2.75rem, 7dvh, 4rem);
+  --lift: 0.25rem;
+}
+
+// ---- De onthulde kaarten ----
+.revealed {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 4.75rem));
+  align-content: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-height: clamp(6.5rem, 20dvh, 10rem);
 }
 
 .revealed__card {
   display: grid;
-  align-content: start;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: 2.75rem auto;
+  grid-template-rows: clamp(2.125rem, var(--face-h), 6.5rem) auto;
   justify-items: center;
+  gap: 0.125rem;
   min-width: 0;
+  transition: opacity 200ms ease-out;
 
-  // Al aangelegd: kleiner in beeld, de naam blijft gewoon leesbaar.
+  // Al aangelegd: de plek is leeg, de naam blijft leesbaar.
   &--placed .revealed__face {
-    transform: scale(0.7);
+    opacity: 0.22;
+    filter: grayscale(1);
+    transform: scale(0.8);
+  }
+
+  &--next .revealed__face {
+    box-shadow:
+      0 0 0 3px var(--dg-accent),
+      0 0 1.25rem var(--dg-accent);
   }
 
   &--current .revealed__name {
-    font-weight: 800;
+    color: var(--dg-accent);
     text-decoration: underline;
   }
 }
 
+.revealed__face {
+  transition: transform 220ms var(--dg-spring);
+}
+
+.revealed__name {
+  overflow: hidden;
+  max-width: 100%;
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .zesde__help {
-  summary {
-    padding-block: 0.625rem;
-    font-weight: 600;
-    cursor: pointer;
-
-    &:focus-visible {
-      outline: 3px solid var(--dg-focus);
-      outline-offset: 2px;
-    }
-  }
-
-  p {
-    margin: 0 0 0.5rem;
-  }
+  @include game.help;
 }
 
 @keyframes land {
   from {
-    transform: translateY(1rem);
+    transform: scale(1.5) rotate(-6deg);
+  }
+}
+
+@keyframes shake {
+  20%,
+  60% {
+    transform: translateX(-0.375rem);
+  }
+  40%,
+  80% {
+    transform: translateX(0.375rem);
+  }
+}
+
+@keyframes alarm {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(1rem) scale(0.2);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .row--full .row__end::after {
+    animation: alarm 1s ease-in-out infinite;
+  }
+
+  .row--taken {
+    animation: shake 420ms linear;
+  }
+
+  .player__chosen {
+    animation: pop 420ms var(--dg-spring);
+  }
+
+  .prompt .button {
+    animation: pop 320ms var(--dg-spring);
+  }
+
+  .hand__card {
+    animation: deal 360ms calc(var(--i) * 25ms) var(--dg-spring) backwards;
+  }
+}
+
+@keyframes deal {
+  from {
+    opacity: 0;
+    translate: 0 4rem;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .slot--new {
+  .slot--new,
+  .player--hit {
     animation: none;
+  }
+
+  .revealed__face,
+  .revealed__card {
+    transition: none;
   }
 }
 
-// Laag scherm: lagere kaarten, zodat rijen en hand samen passen zonder scrollen.
-@media (max-height: 48rem) {
+// Kleine telefoon.
+@media (max-height: 42rem) {
   .zesde {
     gap: 0.375rem;
+    // De uitleg mag hier onder de rand vallen: naar beneden vegen.
+    height: calc(100dvh - 2.75rem);
   }
 
-  .row {
-    grid-auto-rows: 2.75rem;
+  .player {
+    --avatar-size: 1.5rem;
+
+    padding-block: 0.1875rem 0.125rem;
+  }
+
+  .rows {
+    gap: 0.3125rem;
+    padding: 0.4375rem;
+  }
+
+  .prompt {
+    min-height: 2.875rem;
+  }
+
+  // Tien kaarten met namen: lager, dan passen de twee rijen.
+  .revealed--many {
+    gap: 0.125rem 0.375rem;
+    min-height: 0;
+
+    .revealed__face {
+      --number-size: 38cqi;
+    }
+
+    .revealed__name {
+      line-height: 1.1;
+    }
   }
 
   .hand:not(.hand--waiting) {
-    --card: 3rem;
-  }
-
-  // Getal en punten naast elkaar: ook tien kaarten met namen passen dan.
-  .revealed__card {
-    grid-template-rows: 1.75rem auto;
-  }
-
-  .revealed__face {
-    grid-auto-flow: column;
-    align-items: center;
-    align-content: center;
-    justify-content: center;
-    gap: 0.1875rem;
-    font-size: 0.8em;
+    --lift: 0.875rem;
+    --select-up: 0.875rem;
   }
 }
 
-// Telefoon op zijn kant: de rijen links, de rest rechts.
+// Telefoon op zijn kant: de banen links, de rest rechts.
 @media (max-height: 30rem) and (min-width: 34rem) {
   .zesde {
+    display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: repeat(3, auto) 1fr;
+    grid-template-rows: repeat(4, auto) 1fr auto;
     gap: 0.25rem 0.75rem;
+    width: 100%;
+    height: calc(100dvh - 2.5rem);
   }
 
   .players,
-  .zesde__message,
+  .prompt,
   .queue,
   .hand,
   .revealed,
@@ -277,39 +526,29 @@
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 
-  .player__points {
-    font-size: 0.8125rem;
-  }
-
-  .zesde__message {
-    min-height: 2.5em;
-    font-size: 0.8125rem;
-    line-height: 1.25;
-  }
-
   .rows {
-    grid-area: 1 / 1 / 5 / 2;
-    align-self: start;
+    grid-area: 1 / 1 / 6 / 2;
+    max-height: none;
   }
 
   .hand {
-    align-self: start;
+    --card: 3.25rem;
+    --ratio: 1.3;
   }
 
   .hand--waiting {
-    --card: 2.25rem;
+    --card: 2.5rem;
   }
 
-  .queue dg-number-card {
-    font-size: 0.5625rem;
-  }
-
-  .hand:not(.hand--waiting) {
-    --card: 2.75rem;
-    --ratio: 1.2;
+  .revealed {
+    min-height: 6rem;
   }
 
   .zesde__help {
     grid-column: 1 / -1;
+  }
+
+  .zesde--over .rows {
+    align-self: start;
   }
 }

@@ -1,5 +1,6 @@
 import { Component, ElementRef, computed, inject, input, output } from '@angular/core';
 import { I18n } from '../../core/i18n/i18n';
+import { Avatar } from '../../shared/avatar/avatar';
 import { PlayingCard } from '../cards/playing-card';
 
 /** Zo ver (in pixels) moet de aanraking bewegen voordat het een sleepbeweging is en geen tik. */
@@ -18,7 +19,7 @@ const DRAG_THRESHOLD = 8;
  * vinger), of met de pijltjestoetsen als een kaart de focus heeft.
  */
 @Component({
-  imports: [PlayingCard],
+  imports: [Avatar, PlayingCard],
   selector: 'dg-thirty-one-seat',
   styleUrl: './thirty-one-seat.scss',
   host: {
@@ -27,6 +28,7 @@ const DRAG_THRESHOLD = 8;
     '[class.seat--locked]': 'locked()',
     '[class.seat--out]': 'eliminated()',
     '[class.seat--lost]': 'lost()',
+    '[class.seat--best]': 'best()',
     '[class.seat--dealing]': 'dealing()',
     '[class.seat--revealing]': 'score() !== null',
     '[class.seat--swapped]': 'markColor() !== null',
@@ -34,6 +36,7 @@ const DRAG_THRESHOLD = 8;
   },
   template: `
     <div class="seat__head">
+      <dg-avatar class="seat__face" [name]="name()" [bot]="bot()" [seat]="seat()" />
       <span class="seat__name">
         {{ name() }}
         @if (isMe()) {
@@ -130,6 +133,9 @@ export class ThirtyOneSeat {
   readonly away = input(false);
   /** Verliest bij deze afrekening een leven. */
   readonly lost = input(false);
+  /** Heeft bij deze afrekening de hoogste hand. */
+  readonly best = input(false);
+  readonly bot = input(false);
   /** Laatste ronde: deze speler krijgt nog één beurt. */
   readonly lastTurn = input(false);
   /** Bij de afrekening: deze speler riep Stop 31. */

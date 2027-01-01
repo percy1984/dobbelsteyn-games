@@ -129,13 +129,18 @@ describe('SuperTicTacToe', () => {
         compact: true,
       });
 
-      expect(el.querySelector('.zoom__grid')?.getAttribute('aria-label')).toBe('Bord 7, vergroot');
+      expect(el.querySelector('.small--zoomed')?.getAttribute('aria-label')).toBe(
+        'Bord 7, vergroot',
+      );
+      expect(el.querySelector('.small--next')).toBeNull();
       expect(playable()).toHaveLength(9);
       await click('Bord 7, vakje 1: leeg');
       await click('Bord 7, vakje 9: leeg');
       expect(submit).not.toHaveBeenCalled();
       expect(message()).toBe('Vakje 9 gekozen. Tik nog een keer om te plaatsen.');
       expect(el.querySelectorAll('[aria-pressed="true"]')).toHaveLength(1);
+      // Vakje 9 stuurt de ander naar bord 9.
+      expect(el.querySelectorAll('.small')[8].classList).toContain('small--next');
 
       await click('Bord 7, vakje 9: leeg');
       expect(submit).toHaveBeenCalledTimes(1);
@@ -143,9 +148,11 @@ describe('SuperTicTacToe', () => {
     });
 
     it('laat bij een vrije keuze eerst een bord kiezen, en onthoudt dat tijdens het pollen', async () => {
-      const { el, playable, click, set, stable } = await render(view(), { compact: true });
+      const { el, playable, click, set, stable, message } = await render(view(), {
+        compact: true,
+      });
       expect(playable()).toHaveLength(0);
-      expect(el.querySelector('.zoom__hint')).not.toBeNull();
+      expect(message()).toBe('Tik een bord aan om erin te spelen.');
 
       await click('Kies bord 2');
       expect(playable()).toHaveLength(9);
@@ -155,13 +162,30 @@ describe('SuperTicTacToe', () => {
       expect(playable()).toHaveLength(9);
 
       await click('Kies bord 3');
-      expect(el.querySelector('.zoom__grid')?.getAttribute('aria-label')).toBe('Bord 3, vergroot');
+      expect(el.querySelector('.small--zoomed')?.getAttribute('aria-label')).toBe(
+        'Bord 3, vergroot',
+      );
+    });
+
+    it('wijst geen volgend bord aan als het eigen bord met de zet klaar is', async () => {
+      const boards = view().boards.map((cells, b) =>
+        b === 2 ? cells.map((_, c) => (c < 2 ? ('X' as const) : null)) : cells,
+      );
+      const { el, click } = await render(view({ boards, allowedBoards: [2] }), { compact: true });
+
+      await click('Bord 3, vakje 4: leeg');
+      expect(el.querySelectorAll('.small')[3].classList).toContain('small--next');
+      await click('Bord 3, vakje 3: leeg');
+      expect(el.querySelector('.small--next')).toBeNull();
     });
 
     it('vraagt de ander niet om een bord te kiezen', async () => {
-      const { el } = await render(view({ turnSeat: 1 }), { compact: true, activeSeats: [1] });
+      const { el, message } = await render(view({ turnSeat: 1 }), {
+        compact: true,
+        activeSeats: [1],
+      });
 
-      expect(el.querySelector('.zoom__hint')).toBeNull();
+      expect(message()).toBe('');
       expect(el.querySelector('.small__choose')).toBeNull();
     });
 
@@ -173,7 +197,8 @@ describe('SuperTicTacToe', () => {
         result: { winners: [0] },
       });
 
-      expect(el.querySelector('.zoom')).toBeNull();
+      expect(el.querySelector('.small--zoomed')).toBeNull();
+      expect(el.querySelector('.grid')?.hasAttribute('data-column')).toBe(false);
     });
   });
 

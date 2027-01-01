@@ -6,7 +6,7 @@ import { LobbyApi } from '../../core/lobby/lobby-api';
 import { GamePage } from './game-page';
 
 describe('GamePage', () => {
-  let api: { create: ReturnType<typeof vi.fn>; list: ReturnType<typeof vi.fn> };
+  let api: Record<'create' | 'list' | 'addBot' | 'start', ReturnType<typeof vi.fn>>;
   let fixture: ComponentFixture<GamePage>;
   let el: HTMLElement;
   let navigate: ReturnType<typeof vi.fn>;
@@ -26,7 +26,12 @@ describe('GamePage', () => {
 
   beforeEach(async () => {
     localStorage.clear();
-    api = { create: vi.fn(), list: vi.fn().mockResolvedValue([]) };
+    api = {
+      create: vi.fn(),
+      list: vi.fn().mockResolvedValue([]),
+      addBot: vi.fn().mockResolvedValue({}),
+      start: vi.fn().mockResolvedValue({}),
+    };
     TestBed.configureTestingModule({
       providers: [provideRouter([]), { provide: LobbyApi, useValue: api }],
     });
@@ -50,6 +55,23 @@ describe('GamePage', () => {
 
     expect(api.create).toHaveBeenCalledWith('tic-tac-toe', 'Percy', false, '');
     expect(navigate).toHaveBeenCalledWith(['/lobby', 'ABCD']);
+  });
+
+  it('zet je met één tik aan tafel tegen bots van de gekozen sterkte', async () => {
+    api.create.mockResolvedValue({ code: 'QRST' });
+    fixture.componentRef.setInput('slug', 'zesde-kaart');
+    await fixture.whenStable();
+
+    el.querySelectorAll<HTMLButtonElement>('.quick .segment')[2].click();
+    el.querySelector<HTMLButtonElement>('.quick .button')!.click();
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+
+    expect(api.create).toHaveBeenCalledWith('zesde-kaart', 'Speler', true, '');
+    expect(api.addBot).toHaveBeenCalledTimes(3);
+    expect(api.addBot).toHaveBeenCalledWith('QRST', 9);
+    expect(api.start).toHaveBeenCalledWith('QRST');
+    expect(navigate).toHaveBeenCalledWith(['/lobby', 'QRST']);
   });
 
   it('vraagt om een PIN bij een privélobby en stuurt die mee', async () => {
