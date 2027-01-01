@@ -306,7 +306,7 @@ final class Canasta implements EventedGame
         $frozen = self::isFrozen($state, $side);
 
         $options = [];
-        if (!$frozen && isset($state['melds'][$side][$top[1]])) {
+        if (!$frozen && CanastaRules::isMeld($top[1], [...($state['melds'][$side][$top[1]] ?? []), $top])) {
             $options[] = [];
         }
         if (count($same) >= 2) {
@@ -334,7 +334,7 @@ final class Canasta implements EventedGame
         $melds = array_filter(
             $state['melds'][$state['side'][$state['turn']]],
             static fn (array $cards, int|string $rank): bool => (string) $rank !== CanastaRules::BLACK_THREE
-                && count(array_filter($cards, CanastaRules::isWild(...))) < CanastaRules::MAX_WILD,
+                && CanastaRules::wildRoom($cards) > 0,
             ARRAY_FILTER_USE_BOTH
         );
         $progress = static fn (array $cards): int => count($cards) < CanastaRules::CANASTA ? count($cards) : 0;
@@ -402,7 +402,7 @@ final class Canasta implements EventedGame
         $used = array_merge(...array_column($groups, 'cards'));
         $hand = CanastaRules::without([...$state['hands'][$player], $top], $used)
             ?? throw new InvalidMove('Die kaarten heb je niet.');
-        $melds = $this->withGroups($state, $side, $groups);
+        $melds = $this->withGroups($state, $side, $groups, $top);
 
         // De rest van de stapel, en bij een stapel van een kaart nog een kaart van de stok.
         $rest = array_slice($reach, 0, -1);
@@ -470,26 +470,27 @@ final class Canasta implements EventedGame
 
     /**
      * De combinaties van een partij als deze groepen erbij komen. Controleert elke combinatie, en het
-     * minimum als het de eerste van de ronde zijn.
+     * minimum als het de eerste van de ronde zijn. De kaart die je van de stapel pakt (`$taken`) telt
+     * daarvoor niet mee: de punten komen uit je eigen hand.
      *
      * @param array<string, mixed> $state
      * @param list<array{rank: string, cards: list<string>}> $groups
      * @return array<string, list<string>>
      */
-    private function withGroups(array $state, int $side, array $groups): array
+    private function withGroups(array $state, int $side, array $groups, ?string $taken = null): array
     {
         $melds = $state['melds'][$side];
-        $value = 0;
+        $value = $taken === null ? 0 : -CanastaRules::value($taken);
         foreach ($groups as ['rank' => $rank, 'cards' => $cards]) {
             $melds[$rank] = [...($melds[$rank] ?? []), ...$cards];
             if (!CanastaRules::isMeld($rank, $melds[$rank], self::isShuffled($state))) {
-                throw new InvalidMove('Een combinatie heeft minstens twee echte kaarten en hooguit drie wilde.');
+                throw new InvalidMove('Een combinatie heeft minstens drie kaarten, met meer echte dan wilde en hooguit drie wilde.');
             }
             $value += CanastaRules::valueOf($cards);
         }
         $minimum = CanastaRules::minimum($state['totals'][$side]);
         if ($state['melds'][$side] === [] && $value < $minimum) {
-            throw new InvalidMove("Je eerste combinaties moeten samen minstens {$minimum} punten zijn.");
+            throw new InvalidMove("Je eerste combinaties moeten samen minstens {$minimum} punten zijn." . ($taken === null ? '' : ' De kaart van de stapel telt niet mee.'));
         }
 
         return $melds;

@@ -886,8 +886,10 @@ export const EN = {
   'game.canasta.melds': 'Melds',
   'game.canasta.need': 'To get on the table: {minimum} points needed',
   'game.canasta.need.staged': 'Set aside: {points} of {minimum} points, {left} to go',
-  'game.canasta.need.pile': 'With the pile: {points} of {minimum} points, {left} to go',
-  'game.canasta.need.pileEnough': 'With the pile: {points} of {minimum} points, enough',
+  'game.canasta.need.pile':
+    'For the pile, from your hand: {points} of {minimum} points, {left} to go',
+  'game.canasta.need.pileEnough':
+    'For the pile, from your hand: {points} of {minimum} points, enough',
   'game.canasta.field': 'Field',
   'game.canasta.field.you': 'Your field',
   'game.canasta.field.us': 'Our field',
@@ -939,13 +941,15 @@ export const EN = {
   'game.canasta.turn.draw': 'Your turn. Draw 2 cards; you cannot use the pile now.',
   'game.canasta.turn.shuffled': 'Your turn. Draw 2 cards from the stock; the pile is closed.',
   'game.canasta.turn.take': 'Your turn. Draw 2 cards or take the pile.',
-  'game.canasta.turn.takeMore': 'Draw 2 cards. To take the pile, set aside more melds first.',
+  'game.canasta.turn.takeMore':
+    'Draw 2 cards. To take the pile, first set aside enough points from your hand.',
   'game.canasta.turn.play': 'Your turn: meld cards, or discard one.',
   'game.canasta.turn.red': 'Red three played. You may still meld; you do not discard.',
   'game.canasta.refused.wildOnly':
     'Tap the meld for this wild card, or select cards to go with it.',
   'game.canasta.refused.oneRank': 'With wild cards, select only one rank at a time.',
-  'game.canasta.refused.invalid': 'Needed: at least 3 cards, 2 of them natural and at most 3 wild.',
+  'game.canasta.refused.invalid':
+    'Needed: at least 3 cards, more natural than wild and at most 3 wild.',
   'game.canasta.refused.keepOne': 'Keep one card: you can only go out by discarding.',
   'game.canasta.refused.keepTwo': 'Keep two cards: you may not go out yet.',
   'game.canasta.refused.blackThrees': 'You may only meld black threes when you go out.',
@@ -981,9 +985,9 @@ export const EN = {
   'game.canasta.help.turn':
     'Draw two cards or take the whole discard pile, meld, and discard one card. If the pile is one card, you also draw one from the stock.',
   'game.canasta.help.meld':
-    'A meld is at least three cards of the same rank, with at least two natural and at most three wild cards (twos and jokers). Seven or more is a canasta. Your first melds of a round must be worth 60 points together, 90 from 1500, 120 from 3000, or 15 if you are below zero.',
+    'A meld is at least three cards of the same rank, always with more natural than wild cards (twos and jokers): three sevens take at most two wild cards. More than three wild cards is never allowed. Seven or more is a canasta. Your first melds of a round must be worth 60 points together, 90 from 1500, 120 from 3000, or 15 if you are below zero.',
   'game.canasta.help.pile':
-    'You may only take the pile if you meld the top card at once: with two natural cards of that rank from your hand, or on a meld you already have. A joker or two does not count for this. If there is a wild card in the pile, only two natural cards will do. A three, red or black, locks itself and everything underneath: you only take what lies above it. If someone discards a joker or two, you may take the pile if you use that card at once: on a meld you already have, or with two natural cards of one rank from your hand. You do not need any jokers or twos yourself.',
+    'You may only take the pile if you meld the top card at once: with two natural cards of that rank from your hand, or on a meld you already have. A joker or two does not count for this. If there is a wild card in the pile, only two natural cards will do. A three, red or black, locks itself and everything underneath: you only take what lies above it. If someone discards a joker or two, you may take the pile if you use that card at once: on a meld you already have, or with two natural cards of one rank from your hand. You do not need any jokers or twos yourself. If you have nothing on the table yet, the points you need must come from your own hand: the card you take from the pile does not count.',
   'game.canasta.help.red':
     'A red three gives 100 points and two extra cards; the fourth of your side gives 500 points. You do not discard that turn. Everything underneath is locked.',
   'game.canasta.help.shuffled':
