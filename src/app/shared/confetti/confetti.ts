@@ -6,6 +6,7 @@ import {
   inject,
   viewChild,
 } from '@angular/core';
+import { SeasonWardrobe } from '../season/season-art';
 import { prefersReducedMotion } from '../../games/shared/reduced-motion';
 
 const COLORS = ['#ffc53d', '#ff6b57', '#4fc3a1', '#6cc5f5', '#d79bf2', '#fbf6ea'];
@@ -21,9 +22,11 @@ interface Piece {
   angle: number;
   size: number;
   color: string;
+  /** Welke tekening uit het thema dit is, of -1 voor een papiertje. */
+  art: number;
 }
 
-/** Eén regen van confetti over het hele scherm. Niets bij "minder beweging"; je kunt erdoorheen tikken. */
+/** Eén regen van confetti over het hele scherm, met dingen uit het thema ertussen. Niets bij "minder beweging"; je kunt erdoorheen tikken. */
 @Component({
   selector: 'dg-confetti',
   host: { 'aria-hidden': 'true' },
@@ -41,6 +44,7 @@ interface Piece {
 })
 export class Confetti {
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
+  private readonly wardrobe = inject(SeasonWardrobe);
   private frame = 0;
 
   constructor() {
@@ -59,6 +63,10 @@ export class Confetti {
     }
     const width = (canvas.width = innerWidth);
     const height = (canvas.height = innerHeight);
+    const art = this.wardrobe.art();
+    const shapes = [...new Set(art ? (this.wardrobe.look()?.garland ?? []) : [])].map((name) =>
+      art![name].map(([color, path, line]) => ({ color, line, path: new Path2D(path) })),
+    );
     // Twee kanonnen onderin, schuin naar het midden.
     const pieces: Piece[] = Array.from({ length: PIECES }, (_, index) => {
       const left = index % 2 === 0;
@@ -72,6 +80,7 @@ export class Confetti {
         angle: Math.random() * Math.PI,
         size: 7 + Math.random() * 7,
         color: COLORS[index % COLORS.length],
+        art: shapes.length && index % 4 === 0 ? (index / 4) % shapes.length : -1,
       };
     });
 
@@ -96,6 +105,25 @@ export class Confetti {
         ctx.save();
         ctx.translate(piece.x, piece.y);
         ctx.rotate(piece.angle);
+        if (piece.art >= 0) {
+          const scale = (piece.size * 2.2) / 32;
+          ctx.rotate(-piece.angle + Math.sin(piece.angle) * 0.6);
+          ctx.scale(scale, scale);
+          ctx.translate(-16, -16);
+          ctx.lineCap = ctx.lineJoin = 'round';
+          for (const { color, line, path } of shapes[piece.art]) {
+            if (line) {
+              ctx.strokeStyle = color;
+              ctx.lineWidth = line;
+              ctx.stroke(path);
+            } else {
+              ctx.fillStyle = color;
+              ctx.fill(path);
+            }
+          }
+          ctx.restore();
+          continue;
+        }
         // De breedte wisselt mee, zodat het papiertje lijkt te dwarrelen.
         ctx.scale(Math.cos(piece.angle * 1.7), 1);
         ctx.fillStyle = piece.color;

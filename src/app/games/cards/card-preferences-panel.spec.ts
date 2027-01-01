@@ -101,7 +101,7 @@ describe('CardPreferencesPanel', () => {
 
     const cards = el().querySelectorAll('dg-card');
     expect(cards).toHaveLength(5);
-    expect(cards[0].querySelector('svg')).toBeNull();
+    expect(cards[0].querySelector('.pcard__index')).toBeNull();
     const texts = [...el().querySelectorAll('svg text')].map((t) => t.textContent?.trim());
     // HA, SK, DJ en CQ, elk twee keer, in de Nederlandse letters.
     expect(texts).toEqual(['A', 'A', 'H', 'H', 'B', 'B', 'V', 'V']);

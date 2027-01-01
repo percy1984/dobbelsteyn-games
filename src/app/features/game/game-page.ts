@@ -6,12 +6,13 @@ import { gameInfo } from '../../core/games/game-catalog';
 import { I18n } from '../../core/i18n/i18n';
 import { LobbyApi } from '../../core/lobby/lobby-api';
 import { BOT_STRENGTHS, PlayerPrefs, STRENGTH_LEVEL } from '../../core/player/player-prefs';
+import { SeasonSky } from '../../shared/season/season-sky';
 import { GameIntro } from '../guide/game-intro';
 import { LobbyList } from './lobby-list';
 
 /** Pagina van één game: meteen tegen bots spelen, een lobby voor vrienden maken of meedoen met een code. */
 @Component({
-  imports: [FormField, GameIntro, LobbyList, NgOptimizedImage],
+  imports: [FormField, GameIntro, SeasonSky, LobbyList, NgOptimizedImage],
   selector: 'dg-game-page',
   styleUrl: './game-page.scss',
   templateUrl: './game-page.html',

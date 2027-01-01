@@ -29,3 +29,17 @@ img {
 .pcard__index {
   pointer-events: none;
 }
+
+.pcard__season {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+
+  circle {
+    fill: color-mix(in oklab, var(--s-glow), black 30%);
+    stroke: var(--s-accent);
+    stroke-width: 9;
+  }
+}

@@ -3,15 +3,27 @@ import { Component, DestroyRef, inject } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
 import { Fx } from '../../core/fx/fx';
 import { I18n } from '../../core/i18n/i18n';
+import { Season } from '../../core/season/season';
+import { Modal } from '../../shared/modal/modal';
+import { SeasonPicker } from '../../shared/season/season-picker';
 import { LanguageSwitcher } from './language-switcher';
+import { SeasonButton } from './season-button';
 import { SoundButton } from './sound-button';
 
 /**
- * Vaste omlijsting: home-knop (altijd naar de platformroot), geluid en taal. Tijdens een spel valt de
+ * Vaste omlijsting: home-knop (altijd naar de platformroot), thema, geluid en taal. Tijdens een spel valt de
  * balk weg. Elke knop en link geeft hier één gedeelde tik: hoorbaar en voelbaar.
  */
 @Component({
-  imports: [RouterLink, RouterOutlet, LanguageSwitcher, SoundButton],
+  imports: [
+    RouterLink,
+    RouterOutlet,
+    LanguageSwitcher,
+    Modal,
+    SeasonButton,
+    SeasonPicker,
+    SoundButton,
+  ],
   selector: 'dg-shell',
   styleUrl: './shell.scss',
   template: `
@@ -34,14 +46,27 @@ import { SoundButton } from './sound-button';
         </svg>
         <span class="bar__name">{{ i18n.t('app.title') }}</span>
       </a>
+      <dg-season-button />
       <dg-sound-button />
       <dg-language-switcher />
     </header>
     <router-outlet />
+    <dg-modal
+      [title]="i18n.t('season.title')"
+      [open]="season.choosing()"
+      (closed)="season.choosing.set(false)"
+    >
+      @defer (when season.choosing()) {
+        @if (season.choosing()) {
+          <dg-season-picker />
+        }
+      }
+    </dg-modal>
   `,
 })
 export class Shell {
   protected readonly i18n = inject(I18n);
+  protected readonly season = inject(Season);
 
   constructor() {
     const document = inject(DOCUMENT);

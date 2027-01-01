@@ -7,6 +7,7 @@ import { LobbyPoller } from '../../core/lobby/lobby-poller';
 import { LobbyView } from '../../core/lobby/lobby.models';
 import { SeatSessions } from '../../core/lobby/seat-sessions';
 import { WIDE_GAMES } from '../../games/game-components';
+import { SeasonSky } from '../../shared/season/season-sky';
 import { GameStage } from './game-stage';
 import { LobbyJoinForm } from './lobby-join-form';
 import { LobbyRoom } from './lobby-room';
@@ -19,7 +20,7 @@ type PageState = 'loading' | 'join' | 'room' | 'game' | 'error';
  * De pagina blijft de lobby volgen door te pollen.
  */
 @Component({
-  imports: [GameStage, LobbyJoinForm, LobbyRoom, RouterLink],
+  imports: [GameStage, LobbyJoinForm, LobbyRoom, RouterLink, SeasonSky],
   providers: [LobbyPoller],
   selector: 'dg-lobby-page',
   template: `
@@ -29,6 +30,7 @@ type PageState = 'loading' | 'join' | 'room' | 'game' | 'error';
       [class.narrow]="!wide()"
       [class.page--immersive]="immersive()"
     >
+      <dg-season-sky />
       @if (poller.offline() && state() !== 'error') {
         <p class="alert" role="status">{{ i18n.t('lobby.offline') }}</p>
       }
@@ -72,7 +74,7 @@ type PageState = 'loading' | 'join' | 'room' | 'game' | 'error';
       min-height: 100dvh;
       max-width: none;
       margin-top: calc(var(--dg-bar-height) * -1);
-      padding-top: calc(var(--dg-bar-height) + 0.5rem);
+      padding-top: calc(var(--dg-bar-height) + var(--season-hang) + 0.5rem);
     }
 
     .narrow:not(.page--immersive) > * {

@@ -1,8 +1,9 @@
 .game {
   min-height: 100dvh;
   margin-top: calc(var(--dg-bar-height) * -1);
-  padding: calc(var(--dg-bar-height) + 0.5rem) max(1rem, env(safe-area-inset-right))
-    calc(2rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  padding: calc(var(--dg-bar-height) + var(--season-hang) + 0.5rem)
+    max(1rem, env(safe-area-inset-right)) calc(2rem + env(safe-area-inset-bottom))
+    max(1rem, env(safe-area-inset-left));
 
   > * {
     max-width: 56rem;

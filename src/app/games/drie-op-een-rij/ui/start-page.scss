@@ -11,7 +11,7 @@
   // De kleuren lopen door achter de balk van de site.
   min-block-size: 100dvh;
   margin-top: calc(var(--dg-bar-height) * -1);
-  padding-top: var(--dg-bar-height);
+  padding-top: calc(var(--dg-bar-height) + var(--season-hang));
   overflow: clip;
   font-family: 'Atkinson Hyperlegible', system-ui, sans-serif;
   font-size: 1.125rem;

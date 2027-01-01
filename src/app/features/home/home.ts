@@ -8,6 +8,8 @@ import { LastLobby } from '../../core/lobby/last-lobby';
 import { PlayerPrefs } from '../../core/player/player-prefs';
 import { Avatar } from '../../shared/avatar/avatar';
 import { ArrangeGames } from './arrange-games';
+import { SeasonBanner } from '../../shared/season/season-banner';
+import { SeasonSky } from '../../shared/season/season-sky';
 import { GameTile } from './game-tile/game-tile';
 import { InstallButton } from './install-button';
 
@@ -25,7 +27,17 @@ type Filter = keyof typeof FILTERS;
 
 /** De spellenkast: verder spelen, een code invullen of een spel uit de kast pakken. */
 @Component({
-  imports: [ArrangeGames, Avatar, FormField, GameTile, InstallButton, NgOptimizedImage, RouterLink],
+  imports: [
+    ArrangeGames,
+    Avatar,
+    FormField,
+    GameTile,
+    InstallButton,
+    SeasonBanner,
+    SeasonSky,
+    NgOptimizedImage,
+    RouterLink,
+  ],
   selector: 'dg-home',
   styleUrl: './home.scss',
   templateUrl: './home.html',

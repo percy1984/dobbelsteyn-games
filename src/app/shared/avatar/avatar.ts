@@ -1,4 +1,8 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
+import { SEASONS, SeasonName } from '../../core/season/calendar';
+import { Season } from '../../core/season/season';
+import { SeasonShapes, SeasonWardrobe } from '../season/season-art';
+import type { HatPlace } from '../season/season-looks';
 
 /** Achtergrond en vorm van de poppetjes: fel genoeg om elkaar op tafel uit elkaar te houden. */
 const COLORS: readonly (readonly [string, string])[] = [
@@ -14,12 +18,21 @@ const COLORS: readonly (readonly [string, string])[] = [
   ['#7be0d6', '#08474a'],
 ];
 
+/** Waar de versiering van het thema op het hoofd zit: [voor een mens, voor een bot]. */
+const PLACES: Readonly<Record<HatPlace, readonly [string, string]>> = {
+  top: ['translate(15 -9) scale(1.06)', 'translate(15 -8) scale(1.06)'],
+  side: ['translate(39 -3) rotate(14) scale(0.72)', 'translate(41 -2) rotate(14) scale(0.72)'],
+  lip: ['translate(21 23.5) scale(0.7)', 'translate(21 38) scale(0.7)'],
+};
+
 /**
  * Het gezicht van een speler, getekend uit de naam: dezelfde naam geeft altijd hetzelfde poppetje. Een
- * bot is een robot. Alleen beeld; de naam staat er als tekst bij.
+ * bot is een robot. Bij een feestdag draagt iedereen iets van het thema, in een gewoon jaargetijde een
+ * deel van de poppetjes. Alleen beeld; de naam staat er als tekst bij.
  */
 @Component({
   selector: 'dg-avatar',
+  imports: [SeasonShapes],
   host: { 'aria-hidden': 'true', '[style.--avatar]': 'color()[0]' },
   styles: `
     :host {
@@ -57,8 +70,10 @@ const COLORS: readonly (readonly [string, string])[] = [
   template: `
     <svg viewBox="0 0 64 64" focusable="false" [style.--blink]="blink()">
       @if (bot()) {
-        <path d="M32 12V5" [attr.stroke]="color()[0]" stroke-width="4" stroke-linecap="round" />
-        <circle cx="32" cy="5" r="4.5" [attr.fill]="color()[0]" />
+        @if (!festive()) {
+          <path d="M32 12V5" [attr.stroke]="color()[0]" stroke-width="4" stroke-linecap="round" />
+          <circle cx="32" cy="5" r="4.5" [attr.fill]="color()[0]" />
+        }
         <rect x="1" y="27" width="62" height="16" rx="6" [attr.fill]="color()[1]" />
         <rect x="6" y="11" width="52" height="48" rx="14" [attr.fill]="color()[0]" />
         <rect x="6" y="11" width="52" height="24" rx="14" fill="#fff" opacity="0.18" />
@@ -155,6 +170,9 @@ const COLORS: readonly (readonly [string, string])[] = [
           }
         }
       }
+      @if (festive(); as festive) {
+        <g [dgSeasonArt]="festive.hat" [attr.transform]="festive.at" />
+      }
     </svg>
   `,
 })
@@ -163,6 +181,9 @@ export class Avatar {
   readonly bot = input(false);
   /** Plaats aan tafel: zo hebben spelers in hetzelfde spel nooit dezelfde kleur. */
   readonly seat = input<number | null>(null);
+
+  private readonly season = inject(Season);
+  private readonly wardrobe = inject(SeasonWardrobe);
 
   private readonly hash = computed(() => {
     let hash = 7;
@@ -173,6 +194,18 @@ export class Avatar {
   });
   protected readonly color = computed(() => COLORS[(this.seat() ?? this.hash()) % COLORS.length]);
   protected readonly face = computed(() => (this.hash() >>> 3) % 3);
-  protected readonly hat = computed(() => (this.hash() >>> 5) % 5);
+  /** Wat dit poppetje van het thema draagt. */
+  protected readonly festive = computed(() => {
+    const look = this.wardrobe.look();
+    const everyday = SEASONS.includes(this.season.look() as SeasonName);
+    return look && (!everyday || this.hash() % 2 === 0)
+      ? { hat: look.hat, at: PLACES[look.place][this.bot() ? 1 : 0], place: look.place }
+      : null;
+  });
+  /** De eigen hoofddeksels (0, 1 en 2) gaan af als er iets van het thema op het hoofd staat. */
+  protected readonly hat = computed(() => {
+    const hat = (this.hash() >>> 5) % 5;
+    return this.festive()?.place === 'top' && hat < 3 ? null : hat;
+  });
   protected readonly blink = computed(() => `${-(this.hash() % 50) / 10}s`);
 }

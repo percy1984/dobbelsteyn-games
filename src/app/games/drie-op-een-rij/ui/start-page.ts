@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { FormField, disabled, form, max, min, validate } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
+import { SeasonSky } from '../../../shared/season/season-sky';
 import { Modal } from '../../../shared/modal/modal';
 import { BOARD } from '../engine/config';
 import type { MechanicId } from '../engine';
@@ -44,7 +45,7 @@ const range = (from: number, to: number) =>
  */
 @Component({
   selector: 'dg-dor-start-page',
-  imports: [NgOptimizedImage, RouterLink, FormField, Modal, MechanicsPanel],
+  imports: [NgOptimizedImage, SeasonSky, RouterLink, FormField, Modal, MechanicsPanel],
   templateUrl: './start-page.html',
   styleUrl: './start-page.scss',
   host: { class: 'world', 'data-game': 'drie-op-een-rij' },
