@@ -1,4 +1,5 @@
 <main class="world home">
+  <dg-season-sky />
   <header class="hello">
     @if (prefs.name(); as name) {
       <dg-avatar class="hello__avatar" [name]="name" />
@@ -8,6 +9,8 @@
     }
     <p>{{ i18n.t('home.tagline') }}</p>
   </header>
+
+  <dg-season-banner />
 
   @if (resume(); as resume) {
     <a class="resume" [attr.data-game]="resume.game" [routerLink]="['/lobby', resume.code]">

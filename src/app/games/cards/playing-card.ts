@@ -1,6 +1,7 @@
 import { NgOptimizedImage } from '@angular/common';
 import { Component, computed, inject, input } from '@angular/core';
 import { I18n } from '../../core/i18n/i18n';
+import { SeasonShapes, SeasonWardrobe } from '../../shared/season/season-art';
 import { cardLabel } from './card-label';
 import { CardPreferences } from './card-preferences';
 import { parseCard, rankLabel } from './card.models';
@@ -17,7 +18,7 @@ const CONDENSE = 0.55;
  * de voorkeuren van de speler (`CardPreferences`).
  */
 @Component({
-  imports: [NgOptimizedImage],
+  imports: [NgOptimizedImage, SeasonShapes],
   selector: 'dg-card',
   styleUrl: './playing-card.scss',
   template: `
@@ -76,11 +77,19 @@ const CONDENSE = 0.55;
       </svg>
     } @else if (backUrl(); as url) {
       <img [ngSrc]="url" width="250" height="350" [alt]="i18n.t('cards.faceDown')" />
+      @if (wardrobe.look(); as look) {
+        <!-- Een medaillon van het thema op de achterkant die de speler koos. -->
+        <svg class="pcard__season" viewBox="0 0 250 350" aria-hidden="true" focusable="false">
+          <circle cx="125" cy="175" r="72" />
+          <g [dgSeasonArt]="look.props[1]" transform="translate(72 122) scale(3.3)" />
+        </svg>
+      }
     }
   `,
 })
 export class PlayingCard {
   protected readonly i18n = inject(I18n);
+  protected readonly wardrobe = inject(SeasonWardrobe);
   private readonly prefs = inject(CardPreferences);
 
   /** De kaart, bijvoorbeeld `HT` (harten tien) of `XX` (joker). Leeg of null: de achterkant. */

@@ -1,0 +1,137 @@
+@use 'sass:list';
+
+// De kleuren van elk thema: licht, kamer, accent en de grond op de banner. `Season` zet het thema op
+// <html data-season>. Een spel houdt zijn eigen wereld en krijgt alleen onderin een gloed van het thema.
+$seasons: (
+  'nieuwjaar': (
+    #3d4bb8,
+    #11132f,
+    #ffd86b,
+    #2a2f78,
+  ),
+  'oud-en-nieuw': (
+    #54309e,
+    #140f2c,
+    #ffcf4a,
+    #33206a,
+  ),
+  'winter': (
+    #2f75a8,
+    #0e2036,
+    #bfe9ff,
+    #e6f4ff,
+  ),
+  'kerst': (
+    #a8242e,
+    #0f2a1c,
+    #ffd257,
+    #eef7ff,
+  ),
+  'carnaval': (
+    #b8322a,
+    #1d1a3a,
+    #ffe03d,
+    #2f8a4c,
+  ),
+  'valentijn': (
+    #b82a57,
+    #33101f,
+    #ffb3c7,
+    #8c1c41,
+  ),
+  'lente': (
+    #3d8040,
+    #12291c,
+    #d3f27a,
+    #6db04a,
+  ),
+  'pasen': (
+    #3f7f35,
+    #1b2c14,
+    #ffe680,
+    #86bf45,
+  ),
+  'koningsdag': (
+    #b9540c,
+    #2d1608,
+    #ffb04d,
+    #5f9a3c,
+  ),
+  'bevrijdingsdag': (
+    #2c5fb8,
+    #0f1a33,
+    #ffdf8a,
+    #5f9a4c,
+  ),
+  'moederdag': (
+    #a34584,
+    #2a1230,
+    #ffc2dd,
+    #7fae58,
+  ),
+  'vaderdag': (
+    #2f6d8a,
+    #0f2330,
+    #ffc46b,
+    #8a5a34,
+  ),
+  'zomer': (
+    #12779a,
+    #07283a,
+    #ffe04a,
+    #f0d08a,
+  ),
+  'school': (
+    #2f7d5b,
+    #0f2620,
+    #ffd65c,
+    #b98a52,
+  ),
+  'herfst': (
+    #a84a16,
+    #2a1509,
+    #ffb84d,
+    #7a4a1c,
+  ),
+  'dierendag': (
+    #2f7a72,
+    #132723,
+    #ffc98a,
+    #5f9a4c,
+  ),
+  'halloween': (
+    #6b329a,
+    #160d22,
+    #ff9a3d,
+    #2b1a3f,
+  ),
+  'sint-maarten': (
+    #27407f,
+    #0b1226,
+    #ffcf5e,
+    #1c2c56,
+  ),
+  'sinterklaas': (
+    #a81f2c,
+    #2a0d14,
+    #ffd057,
+    #7a4a2a,
+  ),
+);
+
+:root {
+  /* Ruimte voor de slinger onder de bovenbalk. */
+  --season-hang: 0rem;
+}
+
+@each $name, $colors in $seasons {
+  :root[data-season='#{$name}'] {
+    --season-hang: 1.25rem;
+    --s-glow: #{list.nth($colors, 1)};
+    --s-accent: #{list.nth($colors, 3)};
+    --s-ground: #{list.nth($colors, 4)};
+    --g-tile: #{list.nth($colors, 1)};
+    --g-base: #{list.nth($colors, 2)};
+    --g-accent: #{list.nth($colors, 3)};
+  }
+}

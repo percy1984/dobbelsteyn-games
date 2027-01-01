@@ -1,4 +1,5 @@
 <main class="world game" [attr.data-game]="slug()">
+  <dg-season-sky />
   <header class="hero">
     @if (game()?.image; as image) {
       <div class="hero__art"><img [ngSrc]="image" width="300" height="300" alt="" priority /></div>

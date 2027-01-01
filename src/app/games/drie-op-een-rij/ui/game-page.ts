@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Confetti } from '../../../shared/confetti/confetti';
+import { SeasonSky } from '../../../shared/season/season-sky';
 import { Modal } from '../../../shared/modal/modal';
 import { prefersReducedMotion } from '../../shared/reduced-motion';
 import type { InputMode, MechanicId, Pos } from '../engine';
@@ -38,7 +39,17 @@ type Card = { kind: 'intro' } | { kind: 'mechanic'; id: MechanicId };
 /** Het spel: bord, HUD, meldingen en de dialogen. Bordnummer en level staan in de URL. */
 @Component({
   selector: 'dg-dor-game-page',
-  imports: [NgOptimizedImage, Board, Hud, Effects, Confetti, Modal, IntroSteps, MechanicCard],
+  imports: [
+    NgOptimizedImage,
+    SeasonSky,
+    Board,
+    Hud,
+    Effects,
+    Confetti,
+    Modal,
+    IntroSteps,
+    MechanicCard,
+  ],
   providers: [GameStore],
   templateUrl: './game-page.html',
   styleUrl: './game-page.scss',

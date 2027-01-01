@@ -1,0 +1,138 @@
+.garland {
+  position: absolute;
+  inset: calc(var(--dg-bar-height) - 0.25rem) 0 auto;
+  z-index: -1;
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+  block-size: 3rem;
+  pointer-events: none;
+}
+
+.flag {
+  position: relative;
+  flex: none;
+  inline-size: 4rem;
+
+  > svg {
+    display: block;
+    inline-size: 100%;
+    fill: none;
+    stroke: rgb(255 255 255 / 0.55);
+    stroke-width: 1.5;
+  }
+
+  dg-season-art {
+    position: absolute;
+    inset: 0.5625rem auto auto 1.25rem;
+    inline-size: 1.5rem;
+    transform-origin: 50% 0;
+  }
+}
+
+.air {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.drift {
+  position: absolute;
+  inset: var(--y) auto auto var(--x);
+  inline-size: var(--size);
+  opacity: 0.6;
+}
+
+// Ook zonder beweging een verzorgd plaatje; voor de tegels langs alleen als het beweegt.
+.air--front {
+  z-index: 5;
+  display: none;
+}
+
+// Tijdens het spel is het scherm van het spel.
+:host-context(.page--immersive) .garland {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .flag dg-season-art {
+    animation: dangle 3.4s calc(var(--i) * -0.7s) ease-in-out infinite alternate;
+  }
+
+  .air--fall .drift,
+  .air--rise .drift {
+    inset-block-start: 0;
+    animation: fall var(--time) var(--wait) linear infinite;
+    will-change: transform;
+
+    dg-season-art {
+      animation: sway calc(var(--time) / 4) ease-in-out infinite alternate;
+    }
+  }
+
+  .air--rise .drift {
+    animation-name: rise;
+  }
+
+  .air--twinkle .drift {
+    animation: twinkle calc(var(--time) / 3) var(--wait) ease-in-out infinite;
+  }
+
+  // Ligt boven alles van de pagina, maar onder de balk en popups.
+  .air--front {
+    display: block;
+  }
+}
+
+:host-context(.page--immersive) .air--front {
+  display: none;
+}
+
+@keyframes dangle {
+  from {
+    transform: rotate(-9deg);
+  }
+  to {
+    transform: rotate(9deg);
+  }
+}
+
+@keyframes fall {
+  from {
+    transform: translateY(-3rem);
+  }
+  to {
+    transform: translateY(105vh);
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(105vh);
+  }
+  to {
+    transform: translateY(-3rem);
+  }
+}
+
+@keyframes sway {
+  from {
+    transform: translateX(-1.25rem) rotate(-35deg);
+  }
+  to {
+    transform: translateX(1.25rem) rotate(35deg);
+  }
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.4) rotate(-15deg);
+  }
+  50% {
+    opacity: 0.8;
+    transform: scale(1.15) rotate(15deg);
+  }
+}

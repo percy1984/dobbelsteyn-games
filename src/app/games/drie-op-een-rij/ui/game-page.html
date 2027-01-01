@@ -1,5 +1,6 @@
 @let s = store.state();
 @let setup = store.setup();
+<dg-season-sky />
 <main class="game" [attr.data-fx]="setup?.settings?.sound === false ? 'off' : null">
   <h1 class="visually-hidden">{{ texts.t('titel') }}</h1>
   @if (s && setup) {

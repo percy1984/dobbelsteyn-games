@@ -118,7 +118,8 @@ $worlds: (
   }
 }
 
-[data-game] {
+[data-game],
+:root[data-season]:not([data-season='geen']) {
   --dg-bg: var(--g-base);
   --dg-surface: color-mix(in oklab, var(--g-base), white 9%);
   --dg-raised: color-mix(in oklab, var(--g-base), white 17%);
@@ -130,9 +131,20 @@ $worlds: (
   --dg-on-accent: #211503;
 }
 
-// De kamer zelf: licht van boven in de kleur van de doos, donker naar de randen.
-.world {
+// De kamer zelf: licht van boven in de kleur van de doos, donker naar de randen, en onderin een gloed van
+// het thema. Op een eigen laag helemaal achteraan: de versiering (dg-season-sky) hangt daar net voor.
+.world::before {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  content: '';
+  pointer-events: none;
   background:
+    radial-gradient(
+      110% 38% at 50% 108%,
+      color-mix(in oklab, var(--s-glow, transparent), transparent 25%),
+      transparent 100%
+    ),
     radial-gradient(
       120% 55% at 50% -8%,
       color-mix(in oklab, var(--g-tile, #2b5f9e), white 10%) 0%,

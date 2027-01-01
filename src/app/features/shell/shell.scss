@@ -43,4 +43,9 @@
   font-family: var(--dg-display);
   font-size: 1.1875rem;
   line-height: 1;
+
+  // Vier knoppen op een smalle telefoon: de naam past dan op twee regels.
+  @media (max-width: 27rem) {
+    font-size: 1rem;
+  }
 }

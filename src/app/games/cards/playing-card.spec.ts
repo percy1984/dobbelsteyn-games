@@ -121,7 +121,7 @@ describe('PlayingCard', () => {
     const img = el().querySelector('img');
     expect(img?.getAttribute('src')).toContain('cards/backs/maastricht/back.svg');
     expect(img?.getAttribute('alt')).toBe('Kaart met de achterkant boven');
-    expect(el().querySelector('svg')).toBeNull();
+    expect(el().querySelector('.pcard__index')).toBeNull();
   });
 
   it('valt terug op de dobbelstenen als de gekozen achterkant niet bestaat', async () => {
