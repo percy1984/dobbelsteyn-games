@@ -45,26 +45,50 @@
     }
   </form>
 
-  <div class="filters" role="group" [attr.aria-label]="i18n.t('home.filter')">
-    @for (option of filters; track option) {
-      <button
-        type="button"
-        class="chip"
-        [attr.aria-pressed]="filter() === option"
-        (click)="filter.set(option)"
-      >
-        {{ i18n.text('home.filter.' + option) }}
-      </button>
-    }
-  </div>
+  @if (!arranging()) {
+    <div class="filters" role="group" [attr.aria-label]="i18n.t('home.filter')">
+      @for (option of filters; track option) {
+        <button
+          type="button"
+          class="chip"
+          [attr.aria-pressed]="filter() === option"
+          (click)="filter.set(option)"
+        >
+          {{ i18n.text('home.filter.' + option) }}
+        </button>
+      }
+    </div>
+  }
 
-  <ul class="grid">
-    @for (game of games(); track game.slug) {
-      <li class="grid__item" [style.--i]="$index">
-        <dg-game-tile [game]="game" [priority]="$index < 4" />
-      </li>
+  <button
+    type="button"
+    class="chip arrange"
+    [attr.aria-pressed]="arranging()"
+    (click)="toggleArranging()"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      @if (arranging()) {
+        <path d="M5 12.500l4.500 4.500L19 7.500" />
+      } @else {
+        <path d="M8 20V5M4 9l4-4 4 4M16 4v15M12 15l4 4 4-4" />
+      }
+    </svg>
+    {{ i18n.t(arranging() ? 'home.arrange.done' : 'home.arrange') }}
+  </button>
+
+  @if (arranging()) {
+    @defer (on immediate) {
+      <dg-arrange-games [games]="games()" />
     }
-  </ul>
+  } @else {
+    <ul class="grid">
+      @for (game of games(); track game.slug) {
+        <li class="grid__item" [style.--i]="$index">
+          <dg-game-tile [game]="game" [priority]="$index < 4" />
+        </li>
+      }
+    </ul>
+  }
 
   <dg-install-button />
 </main>

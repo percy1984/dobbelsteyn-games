@@ -32,6 +32,11 @@
     margin: auto;
     border-radius: 1.75rem;
   }
+
+  // Liggende telefoon: de breedte benutten, hoogte is er weinig.
+  @media (max-height: 30rem) and (min-width: 40rem) {
+    width: min(46rem, calc(100vw - 2rem));
+  }
 }
 
 .modal__box {

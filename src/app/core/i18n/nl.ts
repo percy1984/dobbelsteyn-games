@@ -20,6 +20,14 @@ export const NL = {
   'home.filter.puzzle': 'Puzzel',
   'home.filter.duo': "Met z'n tweeën",
   'home.filter.group': 'Groep',
+  'home.arrange': 'Pas volgorde aan',
+  'home.arrange.done': 'Klaar',
+  'home.arrange.hint':
+    'Houd een spel even vast en sleep het naar een andere plek, of gebruik de pijltjes. We onthouden het op dit apparaat.',
+  'home.arrange.reset': 'Standaardvolgorde',
+  'home.arrange.earlier': 'Zet {game} eerder',
+  'home.arrange.later': 'Zet {game} later',
+  'home.arrange.moved': '{game} staat nu op plek {place}',
   'home.install': 'Zet op je beginscherm',
   'tile.players': '{count} spelers',
   'tile.solo': 'Solo',
@@ -38,6 +46,71 @@ export const NL = {
   'seat.free': 'Vrije plek',
   'tile.play': 'Spelen',
   'tile.soon': 'Binnenkort',
+
+  'guide.play': 'Speel de uitleg',
+  'guide.rules': 'Alle spelregels',
+  'guide.play.title': 'Zo speel je {game}',
+  'guide.rules.title': 'Spelregels van {game}',
+  'guide.step': 'Stap {step} van {total}',
+  'guide.back': 'Terug',
+  'guide.next': 'Verder',
+  'guide.show': 'Doe maar voor',
+  'guide.finish': 'Ik snap het!',
+  'guide.error': 'De uitleg laden lukte niet. Probeer het nog eens.',
+  'guide.roll': 'Gooi de weerdobbelsteen',
+  'guide.draw': 'Trek een kaart',
+  'guide.call': 'Roep de rollen',
+  'guide.gold': 'Pak goud',
+  'guide.income': 'Haal inkomsten op',
+  'guide.count': 'Tel de punten',
+  'guide.h.goal': 'Doel van het spel',
+  'guide.h.setup': 'Zo begin je',
+  'guide.h.turn': 'Je beurt',
+  'guide.h.end': 'Einde en winnaar',
+  'guide.h.score': 'Punten',
+  'guide.h.special': 'Bijzonder',
+  'guide.h.options': 'Te kiezen in de lobby',
+
+  'game.mancala.pitch':
+    'Een plank, een handvol stenen en één zet die alles omgooit. Zaai slim rond, pak extra beurten en plunder de kuiltjes van de ander.',
+  'game.nim.pitch':
+    'Vijftien lucifers, één gouden regel: pak nooit de laatste. Het lijkt kinderspel, tot je doorhebt dat de ander al drie zetten vooruit denkt.',
+  'game.tic-tac-toe.pitch':
+    'Boter-kaas-en-eieren, zoals op de achterkant van je schoolschrift. Snel, simpel en toch balen als je verliest.',
+  'game.super-tic-tac-toe.pitch':
+    'Negen borden in één, en elke zet bepaalt waar de ander moet spelen. Boter-kaas-en-eieren, maar nu moet je echt nadenken.',
+  'game.zesde-kaart.pitch':
+    'Iedereen gooit tegelijk een kaart op tafel en hoopt op het beste. Ligt jouw kaart als zesde in de rij? Dan is de hele rij voor jou. Gefeliciteerd.',
+  'game.31-en.pitch':
+    'Drie kaarten, één doel: 31. Ruil slim met de pot, pas op het juiste moment en zorg dat een ander de laagste is.',
+  'game.blufpoker.pitch':
+    'Drie dobbelstenen onder een beker, en niemand weet of je de waarheid vertelt. Trek je pokergezicht en lieg erop los.',
+  'game.klein-hartenjagen.pitch':
+    'Ontwijk de harten, vrees de schoppenvrouw en schuif haar met een glimlach door naar je beste vriend.',
+  'game.canasta-1v1.pitch':
+    'Sparen, leggen en op het juiste moment de hele stapel grijpen. Canasta voor twee: geen teamgenoot, dus ook niemand om de schuld te geven.',
+  'game.canasta-2v2.pitch':
+    "De klassieker aan de keukentafel. Bouw samen met je maatje canasta's en duim dat die jouw hint begrijpt.",
+  'game.canasta-1v1v1.pitch':
+    "Canasta met z'n drieën: ieder voor zich, en altijd twee paar ogen gericht op de stapel die jij wilt hebben.",
+  'game.hofpost.pitch':
+    'Jouw liefdesbrief moet bij de prinses komen, en het hele hof zit in de weg. Eén kaart in je hand, één slimme gok en je rivaal ligt eruit.',
+  'game.stad-en-kroon.pitch':
+    'Vandaag koning, morgen dief. Kies elke ronde stiekem een andere rol, graai goud bij elkaar en bouw de mooiste stad voordat iemand hem sloopt.',
+  'game.pandatuin.pitch':
+    'Jij legt een prachtige bamboetuin aan. De tuinier laat hem groeien. En de panda? Die eet alles op. Gelukkig kun je daar punten mee verdienen.',
+  'game.vuur-en-ijs.pitch':
+    'Zeven eilanden, twee elementen. Elke stap die je zet, laat een pion van je vijand achter. Verover de archipel voordat je hem cadeau doet.',
+  'game.maxxen.pitch':
+    'Twee dobbelstenen, drie worpen en veel te veel lef. Stop je op tijd, of ga je voor Mex?',
+  'game.vechtschaak.pitch':
+    'Schaken zoals je het stiekem altijd al wilde: wie een stuk slaat, doet dat ook echt. Met zwaarden, hoeven en een K.O.',
+  'game.schaken-zonder-beurten.pitch':
+    'Wachten op je beurt? Vergeet het maar. Jullie zetten allebei tegelijk, dus wie twijfelt, is zijn koning kwijt.',
+  'game.commander.pitch':
+    'Honderd kaarten, één legendarische aanvoerder en drie anderen die jou eruit willen hebben. Kies je deck en trek ten strijde.',
+  'game.wolvenuur.pitch':
+    'Eén van jullie liegt dat het gedrukt staat. Ga in een kring zitten, doe je ogen dicht en vind de wolf voordat hij jou vindt.',
 
   'game.mancala.name': 'Mancala',
   'game.nim.name': 'Nim',

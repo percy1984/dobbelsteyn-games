@@ -22,6 +22,14 @@ export const EN = {
   'home.filter.puzzle': 'Puzzle',
   'home.filter.duo': 'For two',
   'home.filter.group': 'Groups',
+  'home.arrange': 'Change order',
+  'home.arrange.done': 'Done',
+  'home.arrange.hint':
+    'Hold a game and drag it to another spot, or use the arrows. We remember it on this device.',
+  'home.arrange.reset': 'Default order',
+  'home.arrange.earlier': 'Move {game} earlier',
+  'home.arrange.later': 'Move {game} later',
+  'home.arrange.moved': '{game} is now in position {place}',
   'home.install': 'Add to your home screen',
   'tile.players': '{count} players',
   'tile.solo': 'Solo',
@@ -40,6 +48,71 @@ export const EN = {
   'seat.free': 'Free seat',
   'tile.play': 'Play',
   'tile.soon': 'Coming soon',
+
+  'guide.play': 'Play the tutorial',
+  'guide.rules': 'Full rules',
+  'guide.play.title': 'How to play {game}',
+  'guide.rules.title': 'Rules of {game}',
+  'guide.step': 'Step {step} of {total}',
+  'guide.back': 'Back',
+  'guide.next': 'Next',
+  'guide.show': 'Show me',
+  'guide.finish': 'Got it!',
+  'guide.error': 'The tutorial could not be loaded. Please try again.',
+  'guide.roll': 'Roll the weather die',
+  'guide.draw': 'Draw a card',
+  'guide.call': 'Call the roles',
+  'guide.gold': 'Take gold',
+  'guide.income': 'Collect income',
+  'guide.count': 'Count the points',
+  'guide.h.goal': 'Goal of the game',
+  'guide.h.setup': 'Setup',
+  'guide.h.turn': 'Your turn',
+  'guide.h.end': 'End and winner',
+  'guide.h.score': 'Points',
+  'guide.h.special': 'Special',
+  'guide.h.options': 'Lobby options',
+
+  'game.mancala.pitch':
+    "A wooden board, a handful of stones and one move that turns everything around. Sow cleverly, grab extra turns and raid your opponent's pits.",
+  'game.nim.pitch':
+    "Fifteen matches, one golden rule: never take the last. It looks like child's play, until you notice your opponent is thinking three moves ahead.",
+  'game.tic-tac-toe.pitch':
+    'Noughts and crosses, just like in the back of your school notebook. Quick, simple, and still annoying to lose.',
+  'game.super-tic-tac-toe.pitch':
+    'Nine boards in one, and every move decides where your opponent must play. Noughts and crosses, but now you really have to think.',
+  'game.zesde-kaart.pitch':
+    'Everyone plays a card at once and hopes for the best. Is yours the sixth in a row? Then the whole row is yours. Congratulations.',
+  'game.31-en.pitch':
+    'Three cards, one goal: 31. Swap cleverly with the pot, pass at the right moment and make sure someone else is lowest.',
+  'game.blufpoker.pitch':
+    'Three dice under a cup, and nobody knows if you are telling the truth. Put on your poker face and lie away.',
+  'game.klein-hartenjagen.pitch':
+    'Dodge the hearts, fear the queen of spades, and pass her to your best friend with a smile.',
+  'game.canasta-1v1.pitch':
+    'Collect, lay down and grab the whole pile at just the right time. Canasta for two: no team-mate, so nobody to blame either.',
+  'game.canasta-2v2.pitch':
+    'The kitchen table classic. Build canastas with your partner and hope they get your hint.',
+  'game.canasta-1v1v1.pitch':
+    'Canasta for three: everyone for themselves, and always two pairs of eyes on the pile you want.',
+  'game.hofpost.pitch':
+    'Your love letter must reach the princess, and the whole court is in the way. One card in your hand, one clever guess and your rival is out.',
+  'game.stad-en-kroon.pitch':
+    'King today, thief tomorrow. Secretly pick a new role every round, grab gold and build the finest city before someone tears it down.',
+  'game.pandatuin.pitch':
+    'You lay out a beautiful bamboo garden. The gardener makes it grow. And the panda? It eats everything. Luckily, that can earn you points.',
+  'game.vuur-en-ijs.pitch':
+    "Seven islands, two elements. Every step you take leaves one of your enemy's pegs behind. Conquer the islands before you give them away.",
+  'game.maxxen.pitch':
+    'Two dice, three rolls and far too much nerve. Do you stop in time, or go for Mex?',
+  'game.vechtschaak.pitch':
+    'Chess the way you secretly always wanted it: capture a piece and you really do hit it. With swords, hooves and a K.O.',
+  'game.schaken-zonder-beurten.pitch':
+    'Waiting for your turn? Forget it. You both move at once, and if you hesitate, you lose your king.',
+  'game.commander.pitch':
+    'One hundred cards, one legendary leader and up to three others who want you gone. Choose your deck and go to war.',
+  'game.wolvenuur.pitch':
+    'One of you is lying through their teeth. Sit in a circle, close your eyes and find the wolf before it finds you.',
 
   'game.mancala.name': 'Mancala',
   'game.nim.name': 'Nim',

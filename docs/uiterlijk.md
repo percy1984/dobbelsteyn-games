@@ -31,6 +31,8 @@ Letters: Lilita One voor titels en knoppen, Nunito voor de rest. Beide komen mee
 2. Voeg een wereld toe in `_worlds.scss` en gebruik dezelfde kleur als achtergrond van het plaatje op de tegel.
 3. Gebruik `dg-avatar` in elk spelersplaatje en `Fx` voor wat er op tafel gebeurt. De beurt, winst, verlies en tikken op knoppen doet het platform.
 4. Vult het spel het hele scherm (`WIDE_GAMES`), laat dan links in de bovenste balk `var(--stage-lead)` vrij voor de terugknop. Let op de liggende stand, als de balk daar ergens anders staat.
+5. Schrijf een korte, pakkende intro (`game.<slug>.pitch`, in beide talen) en een uitleg in `features/guide/content/<slug>.ts`, en zet die in `features/guide/guides.ts`. De uitleg bestaat uit `steps` (een oefenpotje op een gewone oefentafel, met per stap hooguit één ding om te doen) en `rules` (de complete spelregels). Een ingewikkeld spel krijgt een eigen `scene`, zoals Pandatuin, Hofpost en Stad en Kroon. De intro staat op de spelpagina en in de wachtkamer; de test `game-intro.spec.ts` speelt elke uitleg door.
+6. De plek in `GAMES` is de standaardplek in het overzicht: na de favorieten op alfabet. Wie zelf een volgorde heeft gesleept, houdt die (`dg.order` in de browser) en ziet een nieuw spel achteraan.
 
 Tic-Tac-Toe is ook hiervoor het voorbeeld.
 

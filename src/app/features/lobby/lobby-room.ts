@@ -8,6 +8,7 @@ import { LobbyApi } from '../../core/lobby/lobby-api';
 import { LobbyView, SeatView } from '../../core/lobby/lobby.models';
 import { Avatar } from '../../shared/avatar/avatar';
 import { ChatPanel } from '../chat/chat-panel';
+import { GameIntro } from '../guide/game-intro';
 import { AwayNotice } from './away-notice';
 import { Countdown } from './countdown';
 import { PreferencesButton } from './preferences-button';
@@ -29,6 +30,7 @@ const BOT_LEVELS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
     AwayNotice,
     ChatPanel,
     Countdown,
+    GameIntro,
     LobbySettings,
     NgOptimizedImage,
     PreferencesButton,
@@ -59,6 +61,10 @@ const BOT_LEVELS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
           <dg-qr-share [lobby]="lobby()" />
         }
       </div>
+
+      @if (waiting()) {
+        <dg-game-intro class="room__guide" [slug]="lobby().game" [compact]="true" />
+      }
 
       <h2>
         {{ i18n.t('lobby.players', { count: lobby().seats.length, max: lobby().maxPlayers }) }}

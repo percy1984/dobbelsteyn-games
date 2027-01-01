@@ -11,12 +11,17 @@ export const STRENGTH_LEVEL: Readonly<Record<BotStrength, number>> = {
   hard: 9,
 };
 
-/** Wat dit toestel over de speler onthoudt: de naam en de gekozen sterkte van de bots. */
+/** Wat dit toestel over de speler onthoudt: de naam, de sterkte van de bots en de volgorde van de spellen. */
 @Service()
 export class PlayerPrefs {
   readonly name = signal(read('dg.name') ?? '');
   readonly strength = signal<BotStrength>(
     BOT_STRENGTHS.find((strength) => strength === read('dg.bots')) ?? 'medium',
+  );
+
+  /** De eigen volgorde van het overzicht, als slugs. Leeg: de standaardvolgorde. */
+  readonly gameOrder = signal<readonly string[]>(
+    (read('dg.order') ?? '').split(',').filter(Boolean),
   );
 
   setName(name: string): void {
@@ -27,6 +32,11 @@ export class PlayerPrefs {
   setStrength(strength: BotStrength): void {
     this.strength.set(strength);
     write('dg.bots', strength);
+  }
+
+  setGameOrder(slugs: readonly string[]): void {
+    this.gameOrder.set(slugs);
+    write('dg.order', slugs.join(','));
   }
 }
 

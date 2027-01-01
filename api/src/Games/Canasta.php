@@ -59,7 +59,7 @@ final class Canasta implements EventedGame
     {
         $schema = [['key' => 'target', 'type' => 'choice', 'default' => '5000', 'choices' => ['4000', '5000']]];
         if ($this->variant === '2v2') {
-            $schema[] = ['key' => 'askPartner', 'type' => 'choice', 'default' => 'on', 'choices' => ['on', 'off']];
+            $schema[] = ['key' => 'askPartner', 'type' => 'choice', 'default' => 'off', 'choices' => ['on', 'off']];
         }
 
         return $schema;

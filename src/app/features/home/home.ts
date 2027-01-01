@@ -7,6 +7,7 @@ import { I18n } from '../../core/i18n/i18n';
 import { LastLobby } from '../../core/lobby/last-lobby';
 import { PlayerPrefs } from '../../core/player/player-prefs';
 import { Avatar } from '../../shared/avatar/avatar';
+import { ArrangeGames } from './arrange-games';
 import { GameTile } from './game-tile/game-tile';
 import { InstallButton } from './install-button';
 
@@ -24,7 +25,7 @@ type Filter = keyof typeof FILTERS;
 
 /** De spellenkast: verder spelen, een code invullen of een spel uit de kast pakken. */
 @Component({
-  imports: [Avatar, FormField, GameTile, InstallButton, NgOptimizedImage, RouterLink],
+  imports: [ArrangeGames, Avatar, FormField, GameTile, InstallButton, NgOptimizedImage, RouterLink],
   selector: 'dg-home',
   styleUrl: './home.scss',
   templateUrl: './home.html',
@@ -37,7 +38,15 @@ export class Home {
 
   protected readonly filters = Object.keys(FILTERS) as Filter[];
   protected readonly filter = signal<Filter>('all');
-  protected readonly games = computed(() => GAMES.filter(FILTERS[this.filter()]));
+  /** In je eigen volgorde; spellen die er later bij kwamen, staan achteraan. */
+  private readonly ordered = computed(() => {
+    const order = this.prefs.gameOrder();
+    const place = (game: GameInfo) => order.indexOf(game.slug) + 1 || GAMES.length + 1;
+    return [...GAMES].sort((a, b) => place(a) - place(b));
+  });
+  protected readonly games = computed(() => this.ordered().filter(FILTERS[this.filter()]));
+  /** Ben je de volgorde aan het aanpassen? Dan staan alle spellen er, zonder filter. */
+  protected readonly arranging = signal(false);
 
   /** Het spel dat nog loopt, met de tegelafbeelding erbij. */
   protected readonly resume = computed(() => {
@@ -53,6 +62,11 @@ export class Home {
 
   constructor() {
     void this.lastLobby.refresh();
+  }
+
+  protected toggleArranging(): void {
+    this.filter.set('all');
+    this.arranging.update((on) => !on);
   }
 
   protected openCode(event: Event): void {

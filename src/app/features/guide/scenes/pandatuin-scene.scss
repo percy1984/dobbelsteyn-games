@@ -1,0 +1,209 @@
+@use '../../../../styles/game';
+
+:host {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 0.375rem;
+  min-block-size: 0;
+  padding: 0.375rem;
+}
+
+.sr-only {
+  @include game.sr-only;
+}
+
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--dg-focus);
+    outline-offset: 2px;
+  }
+}
+
+.middle {
+  position: relative;
+  display: grid;
+  grid-row: 1 / -1;
+  place-items: center;
+  min-block-size: 0;
+  overflow: auto;
+}
+
+.goal {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 9rem;
+  block-size: 11.5rem;
+  border: 0.375rem solid #fff8e2;
+  border-radius: 1.125rem;
+  background: repeating-linear-gradient(45deg, #b9472f 0 10px, #a63c26 10px 20px);
+  box-shadow: 0 0.625rem 1.25rem rgb(0 0 0 / 0.45);
+  color: #33210a;
+  font-size: 5rem;
+
+  dg-goal-picture {
+    --picture: 4.25rem;
+  }
+
+  b {
+    position: absolute;
+    inset: auto 0.5rem 0.5rem auto;
+    display: grid;
+    place-items: center;
+    inline-size: 2.25rem;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #33210a;
+    color: #ffd873;
+    font-size: 1.25rem;
+  }
+}
+
+.goal--open {
+  background: #fff4d2;
+}
+
+.goal--done {
+  border-color: #6fc257;
+}
+
+.points {
+  position: absolute;
+  inset-block-start: 4%;
+  color: #ffe08a;
+  font-family: var(--dg-display);
+  font-size: 4rem;
+  font-weight: 400;
+  text-shadow: 0 0.25rem 0 #5a3500;
+}
+
+.die {
+  border-radius: 1.75rem;
+  font-size: 7rem;
+  line-height: 0;
+}
+
+.weather {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0.25rem;
+  list-style: none;
+
+  li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.3125rem 0.625rem;
+    border-radius: 0.875rem;
+    background: rgb(0 0 0 / 0.35);
+    font-size: 0.9375rem;
+    line-height: 1.2;
+  }
+
+  dg-garden-art {
+    font-size: 1.875rem;
+  }
+
+  .now {
+    background: #fff0c0;
+    color: #33210a;
+  }
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.25rem;
+
+  button {
+    display: grid;
+    justify-items: center;
+    gap: 0.125rem;
+    min-block-size: 3.5rem;
+    padding: 0.25rem 0;
+    border-radius: 0.75rem;
+    background: #fff4d2;
+    color: #33210a;
+    font-size: 0.75rem;
+    font-weight: 800;
+  }
+
+  dg-garden-art {
+    font-size: 1.75rem;
+  }
+
+  button:disabled:not(.used) {
+    background: #cdc3a4;
+  }
+
+  [aria-pressed='true'] {
+    box-shadow: inset 0 0 0 3px #b9472f;
+  }
+
+  // Deze beurt al gedaan.
+  .used {
+    background: #6fc257;
+  }
+}
+
+.eaten {
+  position: absolute;
+  inset: 0.75rem auto auto 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.75rem 0.25rem 0.375rem;
+  border-radius: 99px;
+  background: #fff4d2;
+  color: #33210a;
+  font-weight: 800;
+
+  dg-garden-art {
+    font-size: 1.75rem;
+  }
+}
+
+.tap {
+  outline: 3px solid var(--dg-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tap {
+    animation: beat 1.2s ease-in-out infinite;
+  }
+
+  .goal--open,
+  .points,
+  .eaten,
+  .weather li {
+    animation: arrive 480ms var(--dg-spring) backwards;
+  }
+}
+
+@keyframes beat {
+  50% {
+    scale: 1.04;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    scale: 0.5;
+  }
+}
