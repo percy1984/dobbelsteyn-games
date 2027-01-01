@@ -1,16 +1,19 @@
 import { Component, input } from '@angular/core';
 import { PlayingCard } from '../cards/playing-card';
 
-/** De stok of de aflegstapel. `note` is een bijzondere stand, zoals "gedraaid" of "dicht". */
+/**
+ * De stok of de aflegstapel. Met `--stack-direction: row` staat de tekst naast de kaart. `note` is een bijzondere stand, zoals "gedraaid" of
+ * "dicht".
+ */
 @Component({
   selector: 'dg-canasta-stack',
   imports: [PlayingCard],
   styles: `
     :host {
       display: flex;
-      flex-direction: column;
+      flex-direction: var(--stack-direction, column);
       align-items: center;
-      gap: 0.25rem;
+      gap: var(--stack-gap, 0.25rem);
     }
 
     .stack__card {
@@ -63,7 +66,7 @@ import { PlayingCard } from '../cards/playing-card';
       flex-direction: column;
       align-items: center;
       gap: 0.125rem;
-      max-inline-size: clamp(3.25rem, 14vw, 7rem);
+      max-inline-size: var(--stack-text, clamp(3.25rem, 14vw, 7rem));
       font-size: clamp(0.75rem, 1.8vh, 1rem);
       line-height: 1.25;
       text-align: center;
@@ -81,13 +84,6 @@ import { PlayingCard } from '../cards/playing-card';
       .stack__note {
         padding-inline: 0.125rem;
         font-size: 0.6875rem;
-      }
-    }
-
-    @media (max-aspect-ratio: 1 / 1) and (min-height: 52rem) and (min-width: 40rem) {
-      :host {
-        flex-direction: row;
-        gap: 0.75rem;
       }
     }
   `,

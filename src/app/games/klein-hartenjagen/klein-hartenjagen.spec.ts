@@ -185,7 +185,7 @@ describe('KleinHartenjagen', () => {
   });
 
   it('toont na een ronde de stand en verbergt de nieuwe hand tot je verder gaat', async () => {
-    const { set, fixture, el, advance, busy, hand } = await render(view());
+    const { set, fixture, el, advance, busy, hand, message } = await render(view());
     vi.useFakeTimers();
     set('events', [
       DEALT,
@@ -208,6 +208,9 @@ describe('KleinHartenjagen', () => {
     fixture.detectChanges();
     expect(hand()).toHaveLength(0);
     await advance(2200);
+    expect(el.querySelector('caption')).toBeNull();
+    expect(message()).toBe('Dit was de laatste slag');
+    await advance(3000);
 
     expect(el.querySelector('caption')?.textContent?.trim()).toBe('Stand na ronde 1');
     expect([...el.querySelectorAll('tbody th')].map((node) => node.textContent)).toEqual([
@@ -218,7 +221,7 @@ describe('KleinHartenjagen', () => {
     expect(el.querySelector('.harten__turned')).not.toBeNull();
     await advance(60_000);
     expect(busy()).toBe(false);
-    el.querySelector<HTMLButtonElement>('dg-round-summary .button')!.click();
+    el.querySelector<HTMLButtonElement>('dg-round-nav .button')!.click();
     await advance(1);
     expect(el.querySelector('dg-round-summary')).toBeNull();
     expect(hand()).toHaveLength(3);
@@ -297,7 +300,7 @@ describe('KleinHartenjagen', () => {
       '15',
       '51',
     ]);
-    expect(el.querySelector('dg-round-summary .button')).toBeNull();
+    expect(el.querySelector('dg-round-nav')?.textContent?.trim()).toBe('Bekijk de tafel');
     expect(points()).toEqual(['10', '51', '20']);
     expect(message()).toBe('Stand na ronde 1');
   });

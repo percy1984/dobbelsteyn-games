@@ -270,14 +270,26 @@ describe('Jokeren', () => {
         out: 1,
         double: true,
         scores: [
-          { seat: 0, round: 40, total: 60 },
-          { seat: 1, round: 0, total: 10 },
-          { seat: 2, round: 12, total: 32 },
+          { seat: 0, round: 40, total: 60, cards: ['SA', 'XX'] },
+          { seat: 1, round: 0, total: 10, cards: [] },
+          { seat: 2, round: 12, total: 32, cards: ['H2', 'HT'] },
         ],
       },
     ]);
     await fixture.whenStable();
     expect(el.querySelector('tbody tr')?.textContent).toContain('Anna');
     expect(message()).toContain('dubbele strafpunten');
+
+    // Ook na de laatste ronde kun je terug naar ieders kaarten.
+    const toggle = () => el.querySelector<HTMLButtonElement>('dg-round-nav .button')!;
+    expect(el.querySelectorAll('dg-round-nav .button')).toHaveLength(1);
+    toggle().click();
+    await fixture.whenStable();
+    expect(el.querySelector('tbody')).toBeNull();
+    expect(el.querySelector('.hand--out .name')?.textContent).toBe('Anna');
+    expect(el.querySelectorAll('.strip .slot')).toHaveLength(4);
+    toggle().click();
+    await fixture.whenStable();
+    expect(el.querySelector('tbody')).not.toBeNull();
   });
 });

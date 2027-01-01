@@ -1,6 +1,6 @@
 # Credits kaartsets
 
-Beide kaartsets zijn CC0 (publiek domein), vrij voor commercieel gebruik. Naamsvermelding is niet verplicht, maar wel gewenst.
+De kaartsets van anderen zijn CC0 (publiek domein), vrij voor commercieel gebruik. Naamsvermelding is niet verplicht, maar wel gewenst.
 
 | Set | Maker | Bron | Licentie |
 | --- | --- | --- | --- |
@@ -14,7 +14,9 @@ Wijzigingen ten opzichte van de originelen (gedaan door `scripts/import-cards.mj
 - `austingabriel`: de kleurtekens zijn omgekleurd naar het vierkleurendeck (schoppen zwart, harten rood, klaveren groen, ruiten blauw). De illustraties van de plaatjes zijn niet gewijzigd.
 - `<set>/two-colour/`: ruiten rood en klaveren zwart, voor spelers die liever met twee kleuren spelen (gemaakt door `scripts/two-colour-cards.mjs`). Verder gelijk aan de kaarten hierboven.
 
-Elke map bevat het licentiebestand van de bron (`LICENSE.txt`).
+De derde set, `large-print`, is een eigen ontwerp met extra grote letters en zonder plaatjes, gemaakt door `scripts/large-print-cards.mjs`.
+
+Elke map van een ander bevat het licentiebestand van de bron (`LICENSE.txt`).
 
 ## Achterkanten
 

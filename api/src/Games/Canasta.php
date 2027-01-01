@@ -192,7 +192,27 @@ final class Canasta implements EventedGame
             default => throw new InvalidMove('Deze zet kan nu niet.'),
         };
 
-        return new GameStep($state, $events);
+        return new GameStep($this->discardLast($state, $rng, $events), $events);
+    }
+
+    /**
+     * Houdt de speler na een zet een kaart over, dan is weggooien en uitgaan het enige wat nog kan. Dat gaat
+     * dan vanzelf. Een rode drie niet: die levert twee nieuwe kaarten op.
+     *
+     * @param array<string, mixed> $state
+     * @param list<array<string, mixed>> $events
+     * @return array<string, mixed>
+     */
+    private function discardLast(array $state, Rng $rng, array &$events): array
+    {
+        $hand = $state['hands'][$state['turn']];
+        if ($state['phase'] !== 'play' || count($hand) !== 1 || $state['redPlayed'] > 0 || $state['answer'] === false
+            || (CanastaRules::isRedThree($hand[0]) && !self::isShuffled($state))
+            || !self::hasCanasta($state['melds'][$state['side'][$state['turn']]])) {
+            return $state;
+        }
+
+        return $this->discard($state, ['card' => $hand[0]], $rng, $events);
     }
 
     /**

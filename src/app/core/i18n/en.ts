@@ -704,6 +704,13 @@ export const EN = {
   'summary.round': 'This round',
   'summary.total': 'Total',
   'summary.next': 'Next round',
+  'summary.cards': 'Show the cards',
+  'summary.table': 'Show the table',
+  'summary.points': 'Show the points',
+  'summary.hands': 'Everyone’s cards',
+  'summary.out': 'Out!',
+  'summary.noCards': 'No cards left',
+  'summary.lastTrick': 'This was the last trick',
   'game.hofpost.setting.edition': 'Cards',
   'game.hofpost.setting.edition.16-cards': 'Classic, 16 cards (2 to 4 players)',
   'game.hofpost.setting.edition.21-cards': 'Extended, 21 cards (2 to 6 players)',
@@ -1022,7 +1029,8 @@ export const EN = {
   'game.jokeren.help.add': 'Once you are on the table, you may also add to other players’ melds.',
   'game.jokeren.help.swap':
     'Is there a joker on the table and do you have the card it stands for? Then you may swap them, once you are on the table yourself.',
-  'game.jokeren.help.out': 'You are out when you discard your last card. So always keep one card.',
+  'game.jokeren.help.out':
+    'You are out when you discard your last card. So always keep one card. If you have one card left after melding and nothing else to do, it is discarded for you.',
   'game.jokeren.help.outFree':
     'You are out when you have no cards left: by discarding the last one, or by laying down everything.',
   'game.jokeren.help.points':
@@ -1168,7 +1176,7 @@ export const EN = {
   'game.canasta.help.shuffled':
     'When the stock is empty, the pile is shuffled once and becomes the new stock. After that nobody can take the pile for the rest of the round: you always draw two cards from the stock. Red and black threes are then ordinary cards worth 5 points, just like a four: a red one no longer gives 100 points. When the stock is empty again, whoever drew the last card finishes the turn and the round is over.',
   'game.canasta.help.out':
-    'You need at least one canasta to go out, and you can only do it by discarding your last card. That gives 100 points, but nothing once the pile has been shuffled.',
+    'You need at least one canasta to go out, and you can only do it by discarding your last card. That gives 100 points, but nothing once the pile has been shuffled. If you have one card left after melding and nothing else to do, it is discarded for you.',
   'game.canasta.help.score':
     'Joker 50, ace and two 20, eight to king 10, the rest 5. A canasta without wild cards is 700 extra, with wild cards 300. Cards in your hand are subtracted.',
   'chess.piece.p': 'pawn',

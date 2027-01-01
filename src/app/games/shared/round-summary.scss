@@ -85,13 +85,8 @@ tbody {
   }
 }
 
-// Weinig hoogte (telefoon op zijn kant): de knop boven de tabel, zodat hij altijd in beeld is, of
-// ernaast als er genoeg breedte is.
+// Weinig hoogte (telefoon op zijn kant): wat er nog bij staat komt naast de tabel, als dat past.
 @media (max-height: 30rem) {
-  .button {
-    order: -1;
-  }
-
   table {
     line-height: 1.25;
   }

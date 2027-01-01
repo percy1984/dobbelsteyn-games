@@ -23,7 +23,10 @@ import { Avatar } from '../../shared/avatar/avatar';
 import { BigMoment, Moment } from '../cards/big-moment';
 import { CardBackFan } from '../cards/card-back-fan';
 import { Box, CardFlights } from '../cards/card-flights';
+import { OpenHands } from '../cards/open-hands';
 import { PlayingCard } from '../cards/playing-card';
+import { RoundEnd } from '../shared/round-end';
+import { RoundNav } from '../shared/round-nav';
 import { RoundScore, RoundSummary } from '../shared/round-summary';
 import { COURT_TONES, CourtArt } from './court-art';
 import { CourtCardFace } from './court-card';
@@ -107,13 +110,15 @@ const CARD = { width: 104, height: 146 };
     CardFlights,
     CourtArt,
     CourtCardFace,
+    OpenHands,
     PlayingCard,
+    RoundNav,
     RoundSummary,
   ],
   styleUrl: './hofpost.scss',
   template: `
     @if (state(); as state) {
-      <div class="hof" [class.hof--summary]="summary()" [class.hof--choosing]="choice()">
+      <div class="hof" [class.hof--summary]="points()" [class.hof--choosing]="choice()">
         <dg-card-flights>
           <ng-template let-card>
             <dg-court-card [card]="card" [edition]="state.settings.edition" />
@@ -219,17 +224,26 @@ const CARD = { width: 104, height: 146 };
           <p class="hof__message" aria-live="polite">{{ message() }}</p>
           <p class="sr-only" aria-live="polite">{{ news() }}</p>
 
-          @if (summary(); as summary) {
+          @if (points(); as summary) {
             <dg-round-summary
               [caption]="i18n.t('game.hofpost.roundDone', { round: summary.round })"
               [scores]="summary.scores"
               [seats]="seats()"
               [highestFirst]="true"
-              [next]="ended() !== null"
-              (proceed)="nextRound()"
             >
               <p class="hof__result">{{ resultText() }}</p>
             </dg-round-summary>
+          } @else if (summary()) {
+            <dg-open-hands
+              [hands]="openHands()"
+              [seats]="seats()"
+              [headline]="resultText()"
+              [labelOf]="labelOf"
+            >
+              <ng-template let-card>
+                <dg-court-card [card]="card" [edition]="state.settings.edition" />
+              </ng-template>
+            </dg-open-hands>
           } @else {
             <div class="desk">
               <div class="hand" data-spot="hand" [class.hand--compact]="detail()">
@@ -302,6 +316,17 @@ const CARD = { width: 104, height: 146 };
             }
           }
         </div>
+
+        @if (summary()) {
+          <dg-round-nav
+            class="hof__nav"
+            [cards]="end.cards()"
+            [next]="end.next()"
+            [hands]="openHands().length > 0"
+            (toggled)="end.toggle()"
+            (proceed)="end.proceed()"
+          />
+        }
 
         <details class="hof__help">
           <summary>{{ i18n.t('game.hofpost.help') }}</summary>
@@ -377,15 +402,15 @@ export class Hofpost {
   private readonly announcement = signal('');
   /** Wat jij na het afspelen te weten kwam; staat ook in beeld, maar wordt zo voorgelezen. */
   protected readonly news = signal('');
-  /** De ronde die net klaar is, zolang de speler de stand bekijkt. */
-  protected readonly ended = signal<RoundEndedEvent | null>(null);
-  private continueRound: (() => void) | null = null;
+  /** De ronde die net klaar is: eerst de kaarten, dan de zegels, tot de speler verdergaat. */
+  protected readonly end = new RoundEnd<RoundEndedEvent>();
+  protected readonly labelOf = (card: string): string => this.name(card as CourtCard);
 
   protected readonly table = computed(() => this.shown() ?? tableOf(this.state()));
 
   /** De tussenstand, of na de laatste ronde de eindstand. */
   protected readonly summary = computed(() => {
-    const ended = this.ended();
+    const ended = this.end.round();
     if (ended || this.shown() || this.state()?.phase !== 'over') {
       return ended;
     }
@@ -394,6 +419,12 @@ export class Hofpost {
       .at(-1);
     return (last as RoundEndedEvent | undefined) ?? null;
   });
+  /** De zegels, als die in beeld zijn in plaats van de kaarten. */
+  protected readonly points = computed(() => (this.end.cards() ? null : this.summary()));
+  /** De kaarten die aan het eind vergeleken zijn; leeg als er maar een speler overbleef. */
+  protected readonly openHands = computed(() =>
+    (this.summary()?.hands ?? []).map(({ seat, card }) => ({ seat, cards: [card] })),
+  );
 
   protected readonly myTurn = computed(
     () => !this.disabled() && !this.shown() && this.activeSeats().includes(this.mySeatNo()),
@@ -674,10 +705,6 @@ export class Hofpost {
     );
   }
 
-  protected nextRound(): void {
-    this.continueRound?.();
-  }
-
   private nameOf(seatNo: number): string {
     return this.seats().find((seat) => seat.seatNo === seatNo)?.name ?? '';
   }
@@ -923,20 +950,13 @@ export class Hofpost {
           })),
         },
     );
-    if (this.feed.pending() === 0) {
-      return;
-    }
+    const next = this.feed.pending() > 0;
     this.announcement.set(this.i18n.t('game.hofpost.roundDone', { round: event.round }));
     this.fx.play('coin');
     // Nu wacht het spel op de speler, niet op het afspelen.
-    this.playback?.set(false);
-    await new Promise<void>((resolve) => {
-      this.continueRound = resolve;
-      this.ended.set(event);
-    });
+    this.playback?.set(!next);
+    await this.end.show(event, next);
     this.playback?.set(true);
-    this.continueRound = null;
-    this.ended.set(null);
     afterNextRender(() => this.board()?.nativeElement.focus({ preventScroll: true }), {
       injector: this.injector,
     });

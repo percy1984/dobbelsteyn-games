@@ -1,13 +1,4 @@
-import {
-  Component,
-  ElementRef,
-  afterNextRender,
-  computed,
-  inject,
-  input,
-  output,
-  viewChild,
-} from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { I18n } from '../../core/i18n/i18n';
 import { SeatView } from '../../core/lobby/lobby.models';
 import { Avatar } from '../../shared/avatar/avatar';
@@ -19,10 +10,7 @@ export interface RoundScore {
   readonly total: number;
 }
 
-/**
- * De stand na een ronde, van laag naar hoog (of andersom met `highestFirst`). Met `next` staat er
- * een knop bij om verder te gaan; die krijgt meteen de focus.
- */
+/** De stand na een ronde, van laag naar hoog (of andersom met `highestFirst`). De knoppen: `dg-round-nav`. */
 @Component({
   selector: 'dg-round-summary',
   imports: [Avatar],
@@ -59,11 +47,6 @@ export interface RoundScore {
         </tbody>
       </table>
       <ng-content />
-      @if (next()) {
-        <button #button type="button" class="button" (click)="proceed.emit()">
-          {{ i18n.t('summary.next') }}
-        </button>
-      }
     </div>
   `,
 })
@@ -74,10 +57,6 @@ export class RoundSummary {
   readonly scores = input.required<readonly RoundScore[]>();
   readonly seats = input<readonly SeatView[]>([]);
   readonly highestFirst = input(false);
-  readonly next = input(false);
-  readonly proceed = output<void>();
-
-  private readonly button = viewChild<ElementRef<HTMLElement>>('button');
 
   protected readonly sorted = computed(() =>
     [...this.scores()]
@@ -88,8 +67,4 @@ export class RoundSummary {
         bot: this.seats().find((seat) => seat.seatNo === score.seat)?.kind === 'bot',
       })),
   );
-
-  constructor() {
-    afterNextRender(() => this.button()?.nativeElement.focus({ preventScroll: true }));
-  }
 }

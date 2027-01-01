@@ -518,8 +518,13 @@
   .queue,
   .hand,
   .revealed,
-  .summary {
+  .summary,
+  .zesde__nav {
     grid-column: 2;
+  }
+
+  .zesde__nav {
+    align-self: start;
   }
 
   .players {

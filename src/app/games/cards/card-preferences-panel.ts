@@ -4,7 +4,7 @@ import { TranslationKey } from '../../core/i18n/nl';
 import { CardBacks } from './card-backs';
 import { CARD_MOVEMENTS, CardPreferences } from './card-preferences';
 import { CardSets } from './card-sets';
-import { CARD_COLOURS, LETTER_SET_IDS, LetterSetId } from './card.models';
+import { CARD_COLOURS, CardSetManifest, LETTER_SET_IDS, LetterSetId } from './card.models';
 import { PlayingCard } from './playing-card';
 
 /**
@@ -31,7 +31,7 @@ import { PlayingCard } from './playing-card';
           >
             @for (set of sets.sets(); track set.id) {
               <option [value]="set.id" [selected]="set.id === prefs.set()?.id">
-                {{ set.name }}
+                {{ setName(set) }}
               </option>
             }
           </select>
@@ -127,6 +127,10 @@ export class CardPreferencesPanel {
 
   constructor() {
     void this.prefs.load();
+  }
+
+  protected setName({ name }: CardSetManifest): string {
+    return typeof name === 'string' ? name : name[this.i18n.lang()];
   }
 
   protected letterName(letters: LetterSetId): string {

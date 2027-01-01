@@ -36,7 +36,7 @@ export class CardSets {
    * bestandsnaam dan de gewone, bijvoorbeeld die van de tweekleurige kaarten.
    */
   cardUrl(set: CardSetManifest, card: string, file = set.cardFile): string {
-    return `${this.root}${set.id}/${file.replace('{card}', card)}`;
+    return `${this.root}${set.id}/${file.replace('{card}', card).replace('{suit}', card[0])}`;
   }
 
   private async fetchAll(): Promise<void> {

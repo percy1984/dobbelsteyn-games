@@ -101,6 +101,23 @@ describe('PlayingCard', () => {
     expect(letters()).toEqual(['B', 'B']);
   });
 
+  it('geeft in een set met grote letters elke rang dezelfde breedte', async () => {
+    create('HT');
+    const index = {
+      viewBox: [250, 350] as const,
+      centerX: 0.3,
+      top: 0.06,
+      height: 0.36,
+      width: 0.4,
+    };
+    await flushCardAssets(http, [testSet('heratexx', { index, cardFile: '{suit}.svg' })]);
+    await fixture.whenStable();
+
+    expect(el().querySelector('img')?.getAttribute('src')).toContain('/heratexx/H.svg');
+    expect(letters()).toEqual(['10', '10']);
+    expect(el().querySelector('svg text')?.getAttribute('textLength')).toBe('100');
+  });
+
   it('gebruikt de gekozen set', async () => {
     prefs.setId.set('austingabriel');
     create('H7');

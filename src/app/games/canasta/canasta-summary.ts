@@ -1,13 +1,4 @@
-import {
-  Component,
-  ElementRef,
-  afterNextRender,
-  computed,
-  inject,
-  input,
-  output,
-  viewChild,
-} from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { I18n } from '../../core/i18n/i18n';
 import { SeatView } from '../../core/lobby/lobby.models';
 
@@ -56,11 +47,6 @@ const ROWS = ['cards', 'canastas', 'redThrees', 'out', 'hand', 'round', 'total']
           }
         </tbody>
       </table>
-      @if (next()) {
-        <button #button type="button" class="button" (click)="proceed.emit()">
-          {{ i18n.t('summary.next') }}
-        </button>
-      }
     </div>
   `,
 })
@@ -70,10 +56,6 @@ export class CanastaSummary {
   readonly caption = input.required<string>();
   readonly scores = input.required<readonly SideScore[]>();
   readonly seats = input<readonly SeatView[]>([]);
-  readonly next = input(false);
-  readonly proceed = output<void>();
-
-  private readonly button = viewChild<ElementRef<HTMLElement>>('button');
 
   protected readonly names = computed(() =>
     this.scores().map((score) =>
@@ -89,8 +71,4 @@ export class CanastaSummary {
       points: this.scores().map((score) => score[key]),
     })),
   );
-
-  constructor() {
-    afterNextRender(() => this.button()?.nativeElement.focus({ preventScroll: true }));
-  }
 }

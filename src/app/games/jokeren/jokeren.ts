@@ -21,7 +21,10 @@ import { CardBackFan } from '../cards/card-back-fan';
 import { CardFan, FanCard } from '../cards/card-fan';
 import { CardFlights, Flight } from '../cards/card-flights';
 import { cardLabel } from '../cards/card-label';
+import { OpenHands } from '../cards/open-hands';
 import { PlayingCard } from '../cards/playing-card';
+import { RoundEnd } from '../shared/round-end';
+import { RoundNav } from '../shared/round-nav';
 import { RoundScore, RoundSummary } from '../shared/round-summary';
 import { TablePlayback } from '../shared/table-playback';
 import { JokerenMeld } from './jokeren-meld';
@@ -87,7 +90,10 @@ interface Summary {
   readonly round: number;
   readonly out: number | null;
   readonly double: boolean;
-  readonly scores: readonly RoundScore[];
+  readonly scores: readonly (RoundScore & {
+    /** Wat deze speler nog in zijn hand had. */
+    readonly cards: readonly string[];
+  })[];
 }
 
 type Refusal = 'invalid' | 'keepOne' | 'locked' | null;
@@ -133,13 +139,15 @@ const SORT_KEY = 'dg.jokeren.sort';
     FanCard,
     JokerenMeld,
     Modal,
+    OpenHands,
     PlayingCard,
+    RoundNav,
     RoundSummary,
   ],
   styleUrl: './jokeren.scss',
   template: `
     @if (state(); as state) {
-      <div class="jokeren" [class.jokeren--summary]="summary()">
+      <div class="jokeren" [class.jokeren--summary]="points()">
         <dg-card-flights />
         <div class="bar">
           <button type="button" class="bar__help" (click)="helpOpen.set(true)">
@@ -149,14 +157,12 @@ const SORT_KEY = 'dg.jokeren.sort';
           <p class="meta">{{ metaText() }}</p>
         </div>
 
-        @if (summary(); as summary) {
+        @if (points(); as summary) {
           <p class="message" aria-live="polite">{{ summaryText() }}</p>
           <dg-round-summary
             [caption]="i18n.t('game.jokeren.roundDone', { round: summary.round })"
             [scores]="summary.scores"
             [seats]="seats()"
-            [next]="waiting() !== null"
-            (proceed)="proceed()"
           />
         } @else {
           <ul
@@ -274,79 +280,100 @@ const SORT_KEY = 'dg.jokeren.sort';
             }
           </div>
 
-          <div class="foot">
-            @if (need(); as need) {
-              <p class="need" [class.need--enough]="need.enough">
-                {{ need.text }}
-                <span class="need__bar" [style.inline-size.%]="need.part"></span>
-              </p>
-            }
-            <p class="message" aria-live="polite">{{ message() }}</p>
-            <div class="actions">
-              @if (canDraw()) {
-                <button type="button" class="button" (click)="send({ type: 'draw' })">
-                  {{ i18n.t('game.jokeren.draw') }}
-                </button>
-                <button
-                  type="button"
-                  class="button button--secondary"
-                  [disabled]="!canTake()"
-                  (click)="send({ type: 'takePile' })"
-                >
-                  {{ i18n.t('game.jokeren.take') }}
-                </button>
-              } @else if (canPlay()) {
-                <button type="button" class="button" [disabled]="!chosenMeld()" (click)="lay()">
-                  {{ i18n.t(completes() ? 'game.jokeren.meld' : 'game.jokeren.stage') }}
-                </button>
-                <button
-                  type="button"
-                  class="button button--secondary"
-                  [disabled]="discardCard() === null"
-                  (click)="discard()"
-                >
+          @if (summary(); as summary) {
+            <dg-open-hands
+              [hands]="summary.scores"
+              [seats]="seats()"
+              [out]="summary.out"
+              [headline]="summaryText()"
+            />
+          } @else {
+            <div class="foot">
+              @if (need(); as need) {
+                <p class="need" [class.need--enough]="need.enough">
+                  {{ need.text }}
+                  <span class="need__bar" [style.inline-size.%]="need.part"></span>
+                </p>
+              }
+              <p class="message" aria-live="polite">{{ message() }}</p>
+              <div class="actions">
+                @if (canDraw()) {
+                  <button type="button" class="button" (click)="send({ type: 'draw' })">
+                    {{ i18n.t('game.jokeren.draw') }}
+                  </button>
+                  <button
+                    type="button"
+                    class="button button--secondary"
+                    [disabled]="!canTake()"
+                    (click)="send({ type: 'takePile' })"
+                  >
+                    {{ i18n.t('game.jokeren.take') }}
+                  </button>
+                } @else if (canPlay()) {
+                  <button type="button" class="button" [disabled]="!chosenMeld()" (click)="lay()">
+                    {{ i18n.t(completes() ? 'game.jokeren.meld' : 'game.jokeren.stage') }}
+                  </button>
+                  <button
+                    type="button"
+                    class="button button--secondary"
+                    [disabled]="discardCard() === null"
+                    (click)="discard()"
+                  >
+                    {{
+                      i18n.t(
+                        state.hand.length === 1 ? 'game.jokeren.goOut' : 'game.jokeren.discard'
+                      )
+                    }}
+                  </button>
+                  @if (staged().length) {
+                    <button type="button" class="button button--secondary" (click)="staged.set([])">
+                      {{ i18n.t('game.jokeren.unstage') }}
+                    </button>
+                  }
+                }
+                <button type="button" class="sort" (click)="toggleSort()">
                   {{
-                    i18n.t(state.hand.length === 1 ? 'game.jokeren.goOut' : 'game.jokeren.discard')
+                    i18n.t(sort() === 'suit' ? 'game.jokeren.sortRank' : 'game.jokeren.sortSuit')
                   }}
                 </button>
-                @if (staged().length) {
-                  <button type="button" class="button button--secondary" (click)="staged.set([])">
-                    {{ i18n.t('game.jokeren.unstage') }}
+              </div>
+            </div>
+
+            <div
+              class="hand"
+              data-spot="hand"
+              role="group"
+              [attr.aria-label]="i18n.t('game.jokeren.hand')"
+            >
+              <dg-card-fan [count]="hand().length">
+                @for (item of hand(); track item.id) {
+                  <button
+                    type="button"
+                    [dgFanCard]="$index"
+                    [attr.data-card]="item.card"
+                    [class.card--new]="item.fresh"
+                    [lifted]="item.selected"
+                    [disabled]="!canPlay()"
+                    [attr.aria-pressed]="item.selected"
+                    (click)="choose(item.id)"
+                  >
+                    <span class="sr-only"
+                      >{{ item.label }}{{ item.fresh ? i18n.t('game.jokeren.new') : '' }}</span
+                    >
+                    <dg-card aria-hidden="true" [card]="item.card" />
                   </button>
                 }
-              }
-              <button type="button" class="sort" (click)="toggleSort()">
-                {{ i18n.t(sort() === 'suit' ? 'game.jokeren.sortRank' : 'game.jokeren.sortSuit') }}
-              </button>
+              </dg-card-fan>
             </div>
-          </div>
-
-          <div
-            class="hand"
-            data-spot="hand"
-            role="group"
-            [attr.aria-label]="i18n.t('game.jokeren.hand')"
-          >
-            <dg-card-fan [count]="hand().length">
-              @for (item of hand(); track item.id) {
-                <button
-                  type="button"
-                  [dgFanCard]="$index"
-                  [attr.data-card]="item.card"
-                  [class.card--new]="item.fresh"
-                  [lifted]="item.selected"
-                  [disabled]="!canPlay()"
-                  [attr.aria-pressed]="item.selected"
-                  (click)="choose(item.id)"
-                >
-                  <span class="sr-only"
-                    >{{ item.label }}{{ item.fresh ? i18n.t('game.jokeren.new') : '' }}</span
-                  >
-                  <dg-card aria-hidden="true" [card]="item.card" />
-                </button>
-              }
-            </dg-card-fan>
-          </div>
+          }
+        }
+        @if (summary()) {
+          <dg-round-nav
+            [cards]="end.cards()"
+            [next]="end.next()"
+            (toggled)="end.toggle()"
+            (proceed)="end.proceed()"
+          />
         }
 
         <dg-modal
@@ -414,12 +441,12 @@ export class Jokeren {
   );
   protected readonly table = this.playback.table;
 
-  /** De telling waar je op "Volgende ronde" moet drukken. */
-  protected readonly waiting = signal<Summary | null>(null);
-  private continueRound: (() => void) | null = null;
+  /** Eerst ieders kaarten, dan de telling, tot je op "Volgende ronde" drukt. */
+  protected readonly end = new RoundEnd<Summary>();
   protected readonly summary = computed<Summary | null>(() => {
-    if (this.waiting()) {
-      return this.waiting();
+    const round = this.end.round();
+    if (round) {
+      return round;
     }
     if (this.playback.playing() || this.state()?.phase !== 'over') {
       return null;
@@ -427,6 +454,8 @@ export class Jokeren {
     const last = [...this.events()].reverse().find((event) => event.type === 'roundEnded');
     return last ? (last as unknown as Summary) : null;
   });
+  /** De telling, als die in beeld is in plaats van de kaarten. */
+  protected readonly points = computed(() => (this.end.cards() ? null : this.summary()));
 
   private readonly myTurn = computed(
     () =>
@@ -726,10 +755,6 @@ export class Jokeren {
     }
   }
 
-  protected proceed(): void {
-    this.continueRound?.();
-  }
-
   protected async send(move: unknown): Promise<void> {
     if (!this.myTurn()) {
       return;
@@ -965,15 +990,12 @@ export class Jokeren {
         total: summary.scores.find((score) => score.seat === player.seat)?.total ?? player.total,
       })),
     }));
+    this.announcement.set('');
+    this.acting.set(null);
     // Na de laatste ronde blijft de telling vanzelf staan.
-    if (this.state()?.phase !== 'over' || this.state()?.round !== summary.round) {
-      this.announcement.set('');
-      this.waiting.set(summary);
-      await new Promise<void>((resolve) => (this.continueRound = resolve));
-      this.waiting.set(null);
-      this.continueRound = null;
-      this.keepFocus();
-    }
+    const next = this.state()?.phase !== 'over' || this.state()?.round !== summary.round;
+    await this.end.show(summary, next);
+    this.keepFocus();
   }
 
   /** De kaart onder de gepakte; alleen bekend als het de stand van nu is. */

@@ -175,7 +175,13 @@ final class CanastaTest extends GameContractTestCase
         // Zonder canasta: twee kaarten over.
         $this->assertRefused($state, ['type' => 'meld', 'groups' => $kings], 'twee kaarten');
         $with = [...$state, 'melds' => [['4' => $this->canasta()], []]];
-        $this->assertSame(['S5'], $this->step($with, ['type' => 'meld', 'groups' => $kings])->state['hands'][0]);
+        // De laatste kaart is dan het enige wat nog weg kan, dus dat gaat vanzelf.
+        $out = $this->step($with, ['type' => 'meld', 'groups' => $kings]);
+        $this->assertSame(['melded', 'discarded', 'roundEnded', 'dealt'], $this->types($out));
+        $this->assertSame(['S5', 0], [$out->events[1]['card'], $out->events[2]['out']]);
+        // Met twee kaarten over kiest de speler zelf, en een rode drie levert nog kaarten op.
+        $this->assertSame(['S5', 'S6'], $this->step([...$with, 'hands' => [['SK', 'HK', 'DK', 'S5', 'S6'], ['S9']]], ['type' => 'meld', 'groups' => $kings])->state['hands'][0]);
+        $this->assertSame(['H3'], $this->step([...$with, 'hands' => [['SK', 'HK', 'DK', 'H3'], ['S9']]], ['type' => 'meld', 'groups' => $kings])->state['hands'][0]);
         // Ook met canasta nooit alles neerleggen.
         $this->assertRefused([...$with, 'hands' => [['SK', 'HK', 'DK'], ['S9']]], ['type' => 'meld', 'groups' => $kings], 'Houd een kaart');
     }
@@ -305,7 +311,8 @@ final class CanastaTest extends GameContractTestCase
     {
         $state = $this->state(['phase' => 'draw', 'pile' => ['CK'], 'hands' => [['SK', 'HK'], ['S9']], 'stock' => ['DT'], 'melds' => [['4' => $this->canasta()], []]]);
         $step = $this->step($state, ['type' => 'takePile', 'cards' => ['SK', 'HK']]);
-        $this->assertSame(['DT'], $step->state['hands'][0]);
+        $this->assertSame(['tookPile', 'melded', 'drew', 'discarded', 'roundEnded', 'dealt'], $this->types($step));
+        $this->assertSame('DT', $step->events[3]['card']);
         $this->assertRefused([...$state, 'stock' => []], ['type' => 'takePile', 'cards' => ['SK', 'HK']]);
     }
 
@@ -586,10 +593,10 @@ final class CanastaTest extends GameContractTestCase
     public function testGoingOutIsAlwaysAHundredUntilTheReshuffle(): void
     {
         $state = $this->state(['hands' => [[...$this->canasta(), 'SA', 'HA', 'DA', 'S6'], ['S9']]]);
-        $step = $this->step($state, ['type' => 'meld', 'groups' => [$this->group('4', ...$this->canasta()), $this->group('A', 'SA', 'HA', 'DA')]]);
+        $all = ['type' => 'meld', 'groups' => [$this->group('4', ...$this->canasta()), $this->group('A', 'SA', 'HA', 'DA')]];
         // Ook wie alles in een keer neerlegt krijgt 100.
         foreach ([[false, 100], [true, 0]] as [$shuffled, $points]) {
-            $out = $this->step([...$step->state, 'shuffled' => $shuffled], ['type' => 'discard', 'card' => 'S6'])->events[1];
+            $out = $this->step([...$state, 'shuffled' => $shuffled], $all)->events[2];
             $this->assertSame([0, $points], [$out['out'], $out['scores'][0]['out']]);
         }
     }
@@ -635,8 +642,8 @@ final class CanastaTest extends GameContractTestCase
         $this->assertNull($this->step($no, ['type' => 'discard', 'card' => 'S6'])->state['answer']);
 
         $yes = $this->step($asked, ['type' => 'answerOut', 'yes' => true], 2)->state;
-        $out = $this->step($this->step($yes, $kings)->state, ['type' => 'discard', 'card' => 'S6']);
-        $this->assertSame([[0, 2], [1, 3]], array_column($out->events[1]['scores'], 'seats'));
+        $out = $this->step($yes, $kings);
+        $this->assertSame([[0, 2], [1, 3]], array_column($out->events[2]['scores'], 'seats'));
 
         // Standaard staat vragen uit.
         $this->assertRefused($this->state([], '2v2'), ['type' => 'askOut']);

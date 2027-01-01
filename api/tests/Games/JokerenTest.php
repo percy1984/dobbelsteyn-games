@@ -123,13 +123,13 @@ final class JokerenTest extends GameContractTestCase
 
     public function testOpeningNeedsFortyPointsInOneSuit(): void
     {
-        $state = $this->state(['hands' => [['HT', 'HJ', 'HQ', 'HK', 'S5', 'H5', 'D5', 'C2'], ['S9']]]);
+        $state = $this->state(['hands' => [['HT', 'HJ', 'HQ', 'HK', 'S5', 'H5', 'D5', 'C2', 'C3'], ['S9']]]);
         // 30 in harten plus een setje is niet genoeg, ook al is het samen meer dan 40.
         $this->assertRefused($state, ['type' => 'meld', 'groups' => [['HT', 'HJ', 'HQ'], ['S5', 'H5', 'D5']]], 'van een kleur');
         $step = $this->step($state, ['type' => 'meld', 'groups' => [['HT', 'HJ', 'HQ', 'HK'], ['S5', 'H5', 'D5']]]);
         $this->assertTrue($step->state['opened'][0]);
         $this->assertSame([0, 1], array_column($step->state['melds'], 'id'));
-        $this->assertSame(['C2'], $step->state['hands'][0]);
+        $this->assertSame(['C2', 'C3'], $step->state['hands'][0]);
 
         // Twee straatjes van dezelfde kleur tellen samen; van twee kleuren niet.
         $this->assertTrue(Jokeren::meets('suit40', [JokerMelds::make(['H5', 'H6', 'H7']), JokerMelds::make(['HT', 'HJ', 'HQ'])], 3));
@@ -226,6 +226,25 @@ final class JokerenTest extends GameContractTestCase
         $this->assertRefused($state, $all, 'Houd een kaart over');
         $free = $this->step([...$state, 'settings' => [...$state['settings'], 'goOut' => 'free']], $all);
         $this->assertSame(['melded', 'roundEnded', 'dealt'], array_column($free->events, 'type'));
+    }
+
+    public function testTheLastCardGoesByItselfIfNothingElseIsPossible(): void
+    {
+        $laid = ['id' => 0, 'seat' => 1, ...(JokerMelds::make(['S5', 'XX', 'S7']) ?? [])];
+        $state = $this->state(['hands' => [['H2', 'H3', 'H4', 'C9'], ['S9']], 'opened' => [true, false], 'melds' => [$laid]]);
+        $meld = ['type' => 'meld', 'groups' => [['H2', 'H3', 'H4']]];
+        $out = $this->step($state, $meld);
+        $this->assertSame(['melded', 'discarded', 'roundEnded', 'dealt'], array_column($out->events, 'type'));
+        $this->assertSame(0, $out->events[2]['out']);
+
+        // Met deze kaart kan hij nog een joker ruilen: dan kiest de speler. Zonder ruilen is er geen keus.
+        $swap = [...$state, 'hands' => [['H2', 'H3', 'H4', 'S6'], ['S9']]];
+        $this->assertSame(['S6'], $this->step($swap, $meld)->state['hands'][0]);
+        $this->assertCount(4, $this->step([...$swap, 'settings' => [...$state['settings'], 'swap' => 'off']], $meld)->events);
+        // Aanleggen kan alleen als je ook zonder weggooien uit mag.
+        $add = [...$state, 'hands' => [['H2', 'H3', 'H4', 'S8'], ['S9']]];
+        $this->assertCount(4, $this->step($add, $meld)->events);
+        $this->assertSame(['S8'], $this->step([...$add, 'settings' => [...$state['settings'], 'goOut' => 'free']], $meld)->state['hands'][0]);
     }
 
     public function testTheGameEndsAfterTheChosenRoundsOrPoints(): void

@@ -311,6 +311,9 @@ describe('Hofpost', () => {
     set('view', view({ round: 2 }));
     refresh();
 
+    expect(text('tbody th')).toEqual([]);
+    expect(text('dg-open-hands .court__name')).toEqual(['Wachter', 'Koning']);
+    await advance(3000);
     expect(text('tbody th')).toEqual(['Anna', 'Percy', 'Bram']);
     expect(text('.hof__result')).toEqual([
       'De stapel is op. Percy: Wachter, Anna: Koning. Zegel voor: Anna. Extra zegel voor de spion van Percy.',
@@ -318,7 +321,7 @@ describe('Hofpost', () => {
     expect(el.querySelector('.hof__meta')?.textContent).toContain('Ronde 1');
     await advance(60_000);
     expect(busy()).toBe(false);
-    el.querySelector<HTMLButtonElement>('dg-round-summary .button')!.click();
+    el.querySelector<HTMLButtonElement>('dg-round-nav .button')!.click();
     await advance(1);
     expect(el.querySelector('dg-round-summary')).toBeNull();
     // Wat je vorige ronde zag, geldt niet meer.
@@ -328,13 +331,15 @@ describe('Hofpost', () => {
   });
 
   it('toont na afloop de eindstand zonder verder-knop', async () => {
-    const { el, text } = await render(
-      view({ phase: 'over', turnSeat: null, hand: [], moves: [] }),
-      { activeSeats: [], events: [DEALT, ENDED] },
-    );
+    const { text } = await render(view({ phase: 'over', turnSeat: null, hand: [], moves: [] }), {
+      activeSeats: [],
+      events: [DEALT, ENDED],
+    });
 
     expect(text('tbody th')).toHaveLength(3);
-    expect(el.querySelector('dg-round-summary .button')).toBeNull();
+    expect(text('dg-round-nav .button').map((label) => label.trim())).toEqual([
+      'Bekijk de kaarten',
+    ]);
   });
 
   it('geeft de focus terug aan de knop als de zet mislukt', async () => {

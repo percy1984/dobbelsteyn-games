@@ -10,6 +10,10 @@ import { parseCard, rankLabel } from './card.models';
 const CAP_HEIGHT = 0.72;
 /** De letters zijn smal getekend, zoals de indexen in de kaartsets. */
 const CONDENSE = 0.55;
+const NARROW = "'Arial Narrow', 'Roboto Condensed', Arial, Helvetica, sans-serif";
+const WIDE = 'Arial, Helvetica, sans-serif';
+/** Grote letters krijgen op elk toestel dezelfde breedte; deze zijn van zichzelf smaller. */
+const SLIM: Readonly<Record<string, number>> = { '1': 0.6, J: 0.8 };
 
 /**
  * Eén speelkaart. Zonder `card` ligt hij met de achterkant boven. De voorkant is de SVG uit de
@@ -39,16 +43,29 @@ const CONDENSE = 0.55;
           stroke="#8a8a8a"
           stroke-width="2"
         />
-        <path d="M125 85l26 54 59 8-43 41 11 59-53-29-53 29 11-59-43-41 59-8z" fill="#b3261e" />
+        <path
+          d="M125 85l26 54 59 8-43 41 11 59-53-29-53 29 11-59-43-41 59-8z"
+          fill="#b3261e"
+          [attr.transform]="large() ? 'translate(-31 -44) scale(1.25)' : null"
+        />
         <g
           font-family="Arial, Helvetica, sans-serif"
           font-weight="700"
-          font-size="54"
+          [attr.font-size]="large() ? 72 : 54"
           fill="#1c1c1c"
           text-anchor="middle"
         >
-          <text x="125" y="62">JOKER</text>
-          <text x="125" y="62" transform="rotate(180 125 175)">JOKER</text>
+          @for (flip of [null, 'rotate(180 125 175)']; track $index) {
+            <text
+              x="125"
+              y="62"
+              [attr.textLength]="large() ? 234 : null"
+              lengthAdjust="spacingAndGlyphs"
+              [attr.transform]="flip"
+            >
+              JOKER
+            </text>
+          }
         </g>
       </svg>
     } @else if (face(); as f) {
@@ -65,7 +82,9 @@ const CONDENSE = 0.55;
             <text
               [attr.transform]="f.transform"
               text-anchor="middle"
-              font-family="'Arial Narrow', 'Roboto Condensed', Arial, Helvetica, sans-serif"
+              [attr.font-family]="f.font"
+              [attr.textLength]="f.textLength"
+              lengthAdjust="spacingAndGlyphs"
               font-weight="700"
               [attr.font-size]="f.fontSize"
               [attr.fill]="f.color"
@@ -99,6 +118,7 @@ export class PlayingCard {
     void this.prefs.load();
   }
 
+  protected readonly large = computed(() => this.prefs.set()?.index.width !== undefined);
   protected readonly backUrl = computed(() => this.prefs.backUrl());
 
   /** Alles om de voorkant te tekenen, of null als de achterkant boven ligt (of de set nog laadt). */
@@ -120,14 +140,19 @@ export class PlayingCard {
     const x = set.index.centerX * width;
     const baseline = (set.index.top + set.index.height) * height;
 
+    const text = rankLabel(rank, this.prefs.letters());
+    const wide = set.index.width;
+
     return {
       url,
       label: cardLabel(this.i18n, card),
-      text: rankLabel(rank, this.prefs.letters()),
+      text,
+      font: wide ? WIDE : NARROW,
+      textLength: wide ? wide * width * (SLIM[text] ?? 1) : null,
       color,
       viewBox: `0 0 ${width} ${height}`,
       fontSize: capHeight / CAP_HEIGHT,
-      transform: `translate(${x} ${baseline}) scale(${CONDENSE} 1)`,
+      transform: `translate(${x} ${baseline}) scale(${wide ? 1 : CONDENSE} 1)`,
       flip: `rotate(180 ${width / 2} ${height / 2})`,
     };
   });

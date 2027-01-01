@@ -709,6 +709,13 @@ export const NL = {
   'summary.round': 'Deze ronde',
   'summary.total': 'Totaal',
   'summary.next': 'Volgende ronde',
+  'summary.cards': 'Bekijk de kaarten',
+  'summary.table': 'Bekijk de tafel',
+  'summary.points': 'Bekijk de punten',
+  'summary.hands': 'De kaarten van iedereen',
+  'summary.out': 'Uit!',
+  'summary.noCards': 'Geen kaarten meer',
+  'summary.lastTrick': 'Dit was de laatste slag',
   'game.hofpost.setting.edition': 'Kaarten',
   'game.hofpost.setting.edition.16-cards': 'Klassiek, 16 kaarten (2 tot 4 spelers)',
   'game.hofpost.setting.edition.21-cards': 'Uitgebreid, 21 kaarten (2 tot 6 spelers)',
@@ -1030,7 +1037,7 @@ export const NL = {
   'game.jokeren.help.swap':
     'Ligt er een joker op tafel en heb jij de kaart waar hij voor ligt? Dan mag je ze omruilen, zodra je zelf op tafel ligt.',
   'game.jokeren.help.out':
-    'Je bent uit als je je laatste kaart weggooit. Houd dus altijd een kaart over.',
+    'Je bent uit als je je laatste kaart weggooit. Houd dus altijd een kaart over. Heb je na het neerleggen nog één kaart over en kun je verder niets meer, dan gaat die vanzelf weg.',
   'game.jokeren.help.outFree':
     'Je bent uit als je kaarten op zijn: door de laatste weg te gooien, of door alles neer te leggen.',
   'game.jokeren.help.points':
@@ -1177,7 +1184,7 @@ export const NL = {
   'game.canasta.help.shuffled':
     'Is de stok leeg, dan wordt de stapel een keer geschud als nieuwe stok. Daarna kun je de stapel die ronde niet meer pakken: je pakt altijd twee kaarten van de stok. Rode en zwarte drieën zijn dan gewone kaarten van 5 punten, net als een vier: een rode geeft geen 100 punten meer. Is de stok weer leeg, dan maakt wie de laatste kaart pakte de beurt af en is de ronde klaar.',
   'game.canasta.help.out':
-    'Uitgaan kan met minstens een canasta, en alleen door je laatste kaart weg te gooien. Dat levert 100 punten op, maar niets meer als de stapel al geschud is.',
+    'Uitgaan kan met minstens een canasta, en alleen door je laatste kaart weg te gooien. Dat levert 100 punten op, maar niets meer als de stapel al geschud is. Heb je na het neerleggen nog één kaart over en kun je verder niets meer, dan gaat die vanzelf weg.',
   'game.canasta.help.score':
     'Joker 50, aas en twee 20, acht tot en met heer 10, de rest 5. Een canasta zonder wilde kaarten is 700 extra, met wilde kaarten 300. Kaarten in je hand gaan eraf.',
   'chess.piece.p': 'pion',
