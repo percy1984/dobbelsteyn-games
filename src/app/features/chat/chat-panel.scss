@@ -52,7 +52,7 @@
     color: var(--dg-muted);
   }
 
-  &--mine time {
+  .message--mine & time {
     color: inherit;
   }
 }
