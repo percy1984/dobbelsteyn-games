@@ -476,8 +476,13 @@
 
   .harten__meta,
   .prompt,
+  .harten__nav,
   .harten__hand {
     grid-column: 2;
+  }
+
+  .harten__nav {
+    align-self: start;
   }
 
   .table {

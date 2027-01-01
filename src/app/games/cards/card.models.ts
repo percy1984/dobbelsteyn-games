@@ -41,7 +41,8 @@ export function parseCard(card: string): { suit: Suit; rank: Rank } {
  */
 export interface CardSetManifest {
   readonly id: string;
-  readonly name: string;
+  /** De naam, of een naam per taal. */
+  readonly name: string | Readonly<Record<'nl' | 'en', string>>;
   readonly credit: string;
   readonly license: string;
   readonly source: { readonly url: string; readonly commit?: string };
@@ -57,8 +58,13 @@ export interface CardSetManifest {
     readonly centerX: number;
     readonly top: number;
     readonly height: number;
+    /**
+     * Grote letters: de breedte die een rang krijgt (deel van de breedte). Ontbreekt dit, dan is het een
+     * smalle letter in de hoek. Een set met grote letters heeft zelf geen plaatjes.
+     */
+    readonly width?: number;
   };
-  /** Bestandsnaam van een kaart, met `{card}` voor het kaart-id. */
+  /** Bestandsnaam van een kaart, met `{card}` voor het kaart-id of `{suit}` als alleen de kleur telt. */
   readonly cardFile: string;
   /**
    * De ruiten en klaveren in rood en zwart (`scripts/two-colour-cards.mjs`). Ontbreekt dit, dan heeft

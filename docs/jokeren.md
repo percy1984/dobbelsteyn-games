@@ -12,7 +12,7 @@ Jokeren kent geen officiële regels; elke familie speelt het anders. De basis ko
 - In een combinatie liggen altijd meer echte kaarten dan jokers.
 - Op tafel komen kan met straatjes in een kleur die samen minstens 40 punten zijn, in een beurt. Andere combinaties mogen er meteen bij. Plaatjes zijn 10, de aas 11 (1 onder de twee), een joker telt als de kaart waar hij voor ligt.
 - Lig je op tafel, dan leg je ook aan bij anderen, en ruil je een joker voor de kaart waar hij voor ligt. In een setje van twee echte kaarten is dat elke kleur die ontbreekt.
-- Uit ben je als je je laatste kaart weggooit. De anderen krijgen strafpunten voor hun hand, met 25 voor een joker.
+- Uit ben je als je je laatste kaart weggooit. Houd je na een zet één kaart over en kun je er niets anders mee, dan gaat die vanzelf weg. De anderen krijgen strafpunten voor hun hand, met 25 voor een joker.
 - Is de stok op, dan wordt de stapel geschud. Heeft iedereen dan al dertig beurten gehad (`MAX_TURNS`), dan stopt de ronde zonder winnaar.
 - De minste strafpunten wint.
 

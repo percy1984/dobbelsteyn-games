@@ -26,6 +26,8 @@ import { CardFlights } from '../cards/card-flights';
 import { CardHand } from '../cards/card-hand';
 import { cardLabel } from '../cards/card-label';
 import { PlayingCard } from '../cards/playing-card';
+import { RoundEnd } from '../shared/round-end';
+import { RoundNav } from '../shared/round-nav';
 import { RoundScore, RoundSummary } from '../shared/round-summary';
 
 interface PlayedCard {
@@ -101,11 +103,20 @@ const ALL_PLACES: readonly Place[] = ['me', 'left', 'top', 'right'];
 /** De tafel van Klein Hartenjagen. Kaarten worden een voor een afgespeeld uit de zetlog. */
 @Component({
   selector: 'dg-klein-hartenjagen',
-  imports: [Avatar, BigMoment, CardBackFan, CardFlights, CardHand, PlayingCard, RoundSummary],
+  imports: [
+    Avatar,
+    BigMoment,
+    CardBackFan,
+    CardFlights,
+    CardHand,
+    PlayingCard,
+    RoundNav,
+    RoundSummary,
+  ],
   styleUrl: './klein-hartenjagen.scss',
   template: `
     @if (state(); as state) {
-      <div class="harten" [class.harten--summary]="summary()">
+      <div class="harten" [class.harten--summary]="points()">
         <dg-card-flights />
         <p class="harten__meta">{{ metaText() }}</p>
         <div class="table" [class.table--three]="players().length === 3">
@@ -137,7 +148,7 @@ const ALL_PLACES: readonly Place[] = ['me', 'left', 'top', 'right'];
               </li>
             }
           </ul>
-          @if (!summary()) {
+          @if (!points()) {
             <div
               #trickArea
               class="trick"
@@ -190,20 +201,18 @@ const ALL_PLACES: readonly Place[] = ['me', 'left', 'top', 'right'];
           }
         </div>
 
-        @if (summary(); as summary) {
+        @if (points(); as summary) {
           <dg-round-summary
             class="harten__summary"
             [caption]="i18n.t('game.klein-hartenjagen.roundDone', { round: summary.round })"
             [scores]="summary.scores"
             [seats]="seats()"
-            [next]="roundScores() !== null"
-            (proceed)="nextRound()"
           >
             @if (summary.turned) {
               <p class="harten__turned">{{ i18n.t('game.klein-hartenjagen.turned') }}</p>
             }
           </dg-round-summary>
-        } @else {
+        } @else if (!summary()) {
           @if (choosingPit()) {
             <div class="pit">
               <button
@@ -239,6 +248,17 @@ const ALL_PLACES: readonly Place[] = ['me', 'left', 'top', 'right'];
             [playable]="canPlay() ? state.legal : null"
             [disabled]="!canPlay()"
             (pick)="play($event)"
+          />
+        }
+
+        @if (summary()) {
+          <dg-round-nav
+            class="harten__nav"
+            [cards]="end.cards()"
+            [next]="end.next()"
+            [hands]="false"
+            (toggled)="end.toggle()"
+            (proceed)="end.proceed()"
           />
         }
 
@@ -294,16 +314,18 @@ export class KleinHartenjagen {
   private readonly announcement = signal('');
   /** De view heeft de nieuwe hand al terwijl de vorige ronde nog afgespeeld wordt. */
   protected readonly hideHand = signal(false);
-  protected readonly roundScores = signal<{
+  /** Eerst de laatste slag op tafel, dan de tussenstand, tot de speler verdergaat. */
+  protected readonly end = new RoundEnd<{
     readonly round: number;
     readonly turned: boolean;
     readonly scores: readonly RoundScore[];
-  } | null>(null);
-  private continueRound: (() => void) | null = null;
+  }>();
+  /** De laatste volle slag, om na de ronde nog eens te bekijken. */
+  private lastFull: Pick<Table, 'trick' | 'winner'> = { trick: [], winner: null };
 
   /** De tussenstand, of na de laatste ronde de eindstand. */
   protected readonly summary = computed(() => {
-    const scores = this.roundScores();
+    const scores = this.end.round();
     if (scores || this.shown() || this.state()?.phase !== 'over') {
       return scores;
     }
@@ -318,6 +340,8 @@ export class KleinHartenjagen {
         }
       : null;
   });
+  /** De stand, als die in beeld is in plaats van de tafel. */
+  protected readonly points = computed(() => (this.end.cards() ? null : this.summary()));
 
   protected readonly table = computed(() => this.shown() ?? this.tableOf(this.state()));
 
@@ -378,6 +402,9 @@ export class KleinHartenjagen {
 
   protected readonly message = computed(() => {
     const state = this.state();
+    if (this.end.cards() && this.summary()) {
+      return this.i18n.t('summary.lastTrick');
+    }
     if (this.shown()) {
       return this.announcement();
     }
@@ -530,10 +557,6 @@ export class KleinHartenjagen {
     return places[(order.indexOf(seat) - mine + order.length) % order.length] ?? 'me';
   }
 
-  protected nextRound(): void {
-    this.continueRound?.();
-  }
-
   protected nameOf(seatNo: number): string {
     return this.seats().find((seat) => seat.seatNo === seatNo)?.name ?? '';
   }
@@ -567,8 +590,9 @@ export class KleinHartenjagen {
       ? {
           round: state.round,
           down: state.down,
-          trick: state.trick,
-          winner: null,
+          // Na afloop blijft de laatste slag liggen.
+          trick: state.phase === 'over' ? (state.lastTrick?.cards ?? []) : state.trick,
+          winner: state.phase === 'over' ? (state.lastTrick?.seat ?? null) : null,
           points: new Map(state.players.map((player) => [player.seat, player.points])),
           // Na afloop zitten de punten van de ronde al in het totaal.
           roundPoints: new Map(
@@ -600,6 +624,10 @@ export class KleinHartenjagen {
 
   /** Hoeveel kaarten iemand nu nog heeft: de view telt kaarten al mee die nog gespeeld gaan worden. */
   private cardsLeft(seat: number, now: number): number {
+    // Na de laatste slag is iedereen los, ook als de bots intussen al aan de nieuwe ronde begonnen.
+    if (this.end.round()) {
+      return 0;
+    }
     const queue = this.feed.queue();
     const end = queue.findIndex((event) => event.type === 'roundEnded');
     const plays = (end < 0 ? queue : queue.slice(0, end)).filter(
@@ -664,6 +692,7 @@ export class KleinHartenjagen {
         const { seat, points } = event as GameEvent & Trick;
         const roundPoints = new Map(table.roundPoints);
         roundPoints.set(seat, (roundPoints.get(seat) ?? 0) + points);
+        this.lastFull = { trick: table.trick, winner: seat };
         this.shown.set({ ...table, winner: seat, roundPoints });
         this.announcement.set(this.takenText({ seat, points }));
         this.gain.set(points);
@@ -716,25 +745,23 @@ export class KleinHartenjagen {
     this.shown.update((table) => ({
       round,
       down: table?.down ?? false,
-      trick: [],
-      winner: null,
+      ...this.lastFull,
       points: new Map(scores.map((score) => [score.seat, score.total])),
       roundPoints: new Map(),
     }));
-    if (this.feed.pending() === 0) {
-      return;
-    }
+    this.gain.set(0);
+    const next = this.feed.pending() > 0;
     this.announcement.set(this.i18n.t('game.klein-hartenjagen.roundDone', { round }));
     // Nu wacht het spel op de speler, niet op het afspelen.
-    this.playback?.set(false);
-    await new Promise<void>((resolve) => {
-      this.continueRound = resolve;
-      this.roundScores.set({ round, turned, scores });
-    });
+    this.playback?.set(!next);
+    await this.end.show({ round, turned, scores }, next);
     this.playback?.set(true);
-    this.continueRound = null;
-    this.roundScores.set(null);
-    this.shown.update((table) => table && { ...table, down: table.down || turned });
+    if (!next) {
+      return;
+    }
+    this.shown.update(
+      (table) => table && { ...table, trick: [], winner: null, down: table.down || turned },
+    );
     afterNextRender(() => this.tableElement()?.nativeElement.focus({ preventScroll: true }), {
       injector: this.injector,
     });

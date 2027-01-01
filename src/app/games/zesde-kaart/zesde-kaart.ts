@@ -24,6 +24,8 @@ import { BigMoment, Moment } from '../cards/big-moment';
 import { CardBackFan } from '../cards/card-back-fan';
 import { CardFan, FanCard } from '../cards/card-fan';
 import { Box, CardFlights } from '../cards/card-flights';
+import { RoundEnd } from '../shared/round-end';
+import { RoundNav } from '../shared/round-nav';
 import { RoundScore, RoundSummary } from '../shared/round-summary';
 import { NumberCard, pointsOf, sumPoints } from './number-card';
 
@@ -98,12 +100,13 @@ const ALARM_MS = 420;
     CardFlights,
     FanCard,
     NumberCard,
+    RoundNav,
     RoundSummary,
   ],
   styleUrl: './zesde-kaart.scss',
   template: `
     @if (state(); as state) {
-      <div class="zesde" [class.zesde--over]="summary()">
+      <div class="zesde" [class.zesde--over]="points()">
         <dg-card-flights>
           <ng-template let-card><dg-number-card [card]="card" /></ng-template>
         </dg-card-flights>
@@ -202,14 +205,12 @@ const ALARM_MS = 420;
           }
         </div>
 
-        @if (summary(); as summary) {
+        @if (points(); as summary) {
           <dg-round-summary
             class="summary"
             [caption]="i18n.t('game.zesde-kaart.roundDone', { round: summary.round })"
             [scores]="summary.scores"
             [seats]="seats()"
-            [next]="continueRound !== null"
-            (proceed)="nextRound()"
           />
         } @else if (revealed().length > 0) {
           <ul
@@ -277,6 +278,17 @@ const ALARM_MS = 420;
           </div>
         }
 
+        @if (summary()) {
+          <dg-round-nav
+            class="zesde__nav"
+            [cards]="end.cards()"
+            [next]="end.next()"
+            [hands]="false"
+            (toggled)="end.toggle()"
+            (proceed)="end.proceed()"
+          />
+        }
+
         <details class="zesde__help">
           <summary>{{ i18n.t('game.zesde-kaart.help') }}</summary>
           <p>{{ i18n.t('game.zesde-kaart.help.place') }}</p>
@@ -325,11 +337,8 @@ export class ZesdeKaart {
   /** Iemand pakt een rij: groot in beeld. */
   protected readonly moment = signal<Moment | null>(null);
   private readonly fx = inject(Fx);
-  private readonly roundScores = signal<{ round: number; scores: readonly RoundScore[] } | null>(
-    null,
-  );
-  /** Gaat door met de volgende ronde; null als er niets te wachten valt. */
-  protected continueRound: (() => void) | null = null;
+  /** Eerst de rijen zoals ze eindigden, dan de tussenstand, tot de speler verdergaat. */
+  protected readonly end = new RoundEnd<{ round: number; scores: readonly RoundScore[] }>();
 
   protected readonly rows = computed(() => this.shown()?.rows ?? this.state()?.rows ?? []);
 
@@ -365,7 +374,7 @@ export class ZesdeKaart {
 
   /** De tussenstand na een ronde, of de eindstand. */
   protected readonly summary = computed(() => {
-    const scores = this.roundScores();
+    const scores = this.end.round();
     const state = this.state();
     if (scores) {
       return scores;
@@ -381,6 +390,9 @@ export class ZesdeKaart {
         }
       : null;
   });
+
+  /** De stand, als die in beeld is in plaats van alleen de tafel. */
+  protected readonly points = computed(() => (this.end.cards() ? null : this.summary()));
 
   private readonly myTurn = computed(
     () => !this.disabled() && !this.shown() && this.activeSeats().includes(this.mySeatNo()),
@@ -526,10 +538,6 @@ export class ZesdeKaart {
 
   protected cost(row: readonly number[]): number {
     return sumPoints(row);
-  }
-
-  protected nextRound(): void {
-    this.continueRound?.();
   }
 
   protected cardLabel(card: number): string {
@@ -688,10 +696,7 @@ export class ZesdeKaart {
         break;
       }
       case 'roundEnded':
-        // Na de laatste ronde toont de eindstand dit al.
-        if (!isLast) {
-          await this.showRound(event);
-        }
+        await this.showRound(event, !isLast);
         break;
       case 'dealt':
         this.show({ rows: event['rows'] as Shown['rows'], cards: [], placed: 0 });
@@ -754,19 +759,14 @@ export class ZesdeKaart {
   }
 
   /** Toont de tussenstand tot de speler verder gaat. */
-  private async showRound(event: GameEvent): Promise<void> {
+  private async showRound(event: GameEvent, next: boolean): Promise<void> {
     const round = event['round'] as number;
     this.announcement.set(this.i18n.t('game.zesde-kaart.roundDone', { round }));
     this.detail.set('');
     // Nu wacht het spel op de speler, niet op het afspelen.
-    this.playback?.set(false);
-    await new Promise<void>((resolve) => {
-      this.continueRound = resolve;
-      this.roundScores.set({ round, scores: event['scores'] as readonly RoundScore[] });
-    });
+    this.playback?.set(!next);
+    await this.end.show({ round, scores: event['scores'] as readonly RoundScore[] }, next);
     this.playback?.set(true);
-    this.continueRound = null;
-    this.roundScores.set(null);
     this.focusAfterRender(() => this.board()?.nativeElement);
   }
 

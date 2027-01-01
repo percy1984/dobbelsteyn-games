@@ -453,7 +453,23 @@
   }
 
   .field {
+    min-block-size: 18rem;
+  }
+
+  // Na een ronde gaat het om ieders kaarten.
+  .canasta:has(dg-open-hands) .field {
     min-block-size: 15rem;
+  }
+
+  // Liever lagere knoppen dan kleinere speelvelden.
+  .actions {
+    min-height: 2.5rem;
+
+    .button {
+      min-block-size: 2.5rem;
+      padding-inline: 0.375rem;
+      font-size: 0.9375rem;
+    }
   }
 
   .side:not(.side--mine) .side__title {
@@ -489,8 +505,8 @@
   }
 }
 
-// Staand en hoog: stok en stapel tussen de speelvelden, zodat die de hele breedte krijgen.
-@media (max-aspect-ratio: 1 / 1) and (min-height: 52rem) and (min-width: 40rem) {
+// Staand, dus ook op een telefoon: stok en stapel tussen de speelvelden, zodat die de hele breedte krijgen.
+@media (max-aspect-ratio: 1 / 1) {
   .field {
     grid-template: minmax(0, 1fr) auto minmax(0, 1.15fr) / repeat(2, minmax(0, 1fr));
   }
@@ -500,10 +516,14 @@
   }
 
   .middle {
+    --stack-direction: row;
+    --stack-gap: 0.625rem;
+    --stack-text: 8rem;
+
     flex-direction: row;
     grid-row: 2;
     grid-column: 1 / -1;
-    gap: 2rem;
+    gap: clamp(1rem, 6vw, 3rem);
   }
 }
 

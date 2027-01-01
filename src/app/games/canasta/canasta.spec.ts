@@ -397,7 +397,10 @@ describe('Canasta', () => {
         type: 'roundEnded',
         round: 1,
         out: 1,
-        hands: [],
+        hands: [
+          { seat: 1, cards: [] },
+          { seat: 0, cards: ['S5', 'S6'] },
+        ],
         scores: [
           { ...score, seats: [0], total: -10, round: -10 },
           { ...score, seats: [1] },
@@ -416,9 +419,25 @@ describe('Canasta', () => {
     await advance(2200);
     expect(message()).toBe('Anna gooit weg: schoppen 7.');
     await advance(1700);
+    // Eerst drie tellen ieders kaarten, met wie er uit is; dan de punten.
+    expect(el.querySelector('dg-canasta-summary')).toBeNull();
+    expect(el.querySelector('.headline--out')?.textContent?.trim()).toBe('Anna is uit.');
+    expect(el.querySelector('.hand--out')?.textContent).toContain('Uit!');
+    expect(el.querySelector('dg-open-hands')?.textContent).toContain('schoppen 5, schoppen 6');
+    await advance(2900);
+    expect(el.querySelector('dg-open-hands')).not.toBeNull();
+    await advance(200);
     expect(message()).toBe('Anna is uit.');
     expect(el.querySelector('dg-canasta-summary')?.textContent).toContain('830');
+    // Heen en weer, en vanaf de kaarten verder.
+    button('Bekijk de kaarten')!.click();
     await advance(60000);
+    expect(el.querySelector('dg-open-hands')).not.toBeNull();
+    button('Bekijk de punten')!.click();
+    await advance(0);
+    expect(el.querySelector('dg-canasta-summary')).not.toBeNull();
+    button('Bekijk de kaarten')!.click();
+    await advance(0);
     button('Volgende ronde')!.click();
     await advance(0);
     fixture.detectChanges();

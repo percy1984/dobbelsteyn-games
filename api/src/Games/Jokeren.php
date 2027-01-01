@@ -148,7 +148,31 @@ final class Jokeren implements EventedGame
             default => throw new InvalidMove('Deze zet kan nu niet.'),
         };
 
-        return new GameStep($state, $events);
+        return new GameStep($this->discardLast($state, $rng, $events), $events);
+    }
+
+    /**
+     * Houdt de speler na een zet een kaart over en kan die alleen nog weg, dan gaat dat vanzelf. Kan hij er
+     * nog een joker mee ruilen, of hem aanleggen om uit te gaan, dan kiest de speler zelf.
+     *
+     * @param array<string, mixed> $state
+     * @param list<array<string, mixed>> $events
+     * @return array<string, mixed>
+     */
+    private function discardLast(array $state, Rng $rng, array &$events): array
+    {
+        $hand = $state['hands'][$state['turn']];
+        if ($state['phase'] !== 'play' || count($hand) !== 1) {
+            return $state;
+        }
+        foreach ($state['opened'][$state['turn']] ? $state['melds'] : [] as $meld) {
+            if (($state['settings']['swap'] === 'on' && JokerMelds::swap($meld, $hand[0]) !== null)
+                || ($state['settings']['goOut'] === 'free' && JokerMelds::add($meld, $hand) !== null)) {
+                return $state;
+            }
+        }
+
+        return $this->discard($state, ['card' => $hand[0]], $rng, $events);
     }
 
     /**

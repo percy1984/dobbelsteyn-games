@@ -1,0 +1,36 @@
+{
+  "id": "large-print",
+  "name": {
+    "nl": "Extra grote letters",
+    "en": "Extra large print"
+  },
+  "credit": "Dobbelsteyn Games",
+  "source": {
+    "url": "https://www.dobbelsteyn.nl/games/"
+  },
+  "colors": {
+    "S": "#111111",
+    "H": "#cc0000",
+    "D": "#0a3fc4",
+    "C": "#0b6b1e"
+  },
+  "license": "Eigen ontwerp",
+  "index": {
+    "viewBox": [
+      250,
+      350
+    ],
+    "centerX": 0.288,
+    "top": 0.06,
+    "height": 0.365,
+    "width": 0.45
+  },
+  "cardFile": "{suit}.svg",
+  "twoColour": {
+    "cardFile": "two-colour/{suit}.svg",
+    "colors": {
+      "D": "#cc0000",
+      "C": "#111111"
+    }
+  }
+}

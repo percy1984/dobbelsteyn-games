@@ -255,6 +255,8 @@ describe('ZesdeKaart', () => {
     fixture.detectChanges();
     fixture.detectChanges();
 
+    expect(el.querySelector('caption')).toBeNull();
+    await advance(3000);
     expect(el.querySelector('caption')?.textContent?.trim()).toBe('Stand na ronde 1');
     expect([...el.querySelectorAll('tbody th')].map((node) => node.textContent)).toEqual([
       'Anna',
@@ -266,7 +268,7 @@ describe('ZesdeKaart', () => {
     expect(busy()).toBe(false);
     expect(message()).toBe('Stand na ronde 1');
 
-    el.querySelector<HTMLButtonElement>('.summary .button')!.click();
+    el.querySelector<HTMLButtonElement>('dg-round-nav .button')!.click();
     await advance(1);
     expect(el.querySelector('.summary')).toBeNull();
     expect(row(0)).toContain('Rij 1: 1.');
@@ -281,7 +283,7 @@ describe('ZesdeKaart', () => {
     );
 
     expect(el.querySelectorAll('tbody tr')).toHaveLength(2);
-    expect(el.querySelector('.summary .button')).toBeNull();
+    expect(el.querySelector('dg-round-nav')?.textContent?.trim()).toBe('Bekijk de tafel');
     expect(hand()).toHaveLength(0);
   });
 
