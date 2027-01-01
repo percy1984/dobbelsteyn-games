@@ -20,8 +20,9 @@
 
   .button {
     min-inline-size: 0;
+    min-height: 3rem;
     padding: 0 0.375rem;
-    font-size: clamp(0.75rem, 3.6cqi, 0.9375rem);
+    font-size: clamp(0.8125rem, 4.2cqi, 1.125rem);
     line-height: 1.1;
     text-align: center;
   }

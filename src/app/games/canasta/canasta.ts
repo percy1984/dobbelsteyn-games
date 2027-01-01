@@ -10,9 +10,11 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { Fx, FxKind } from '../../core/fx/fx';
 import { I18n } from '../../core/i18n/i18n';
 import { TranslationKey } from '../../core/i18n/nl';
 import { GameEvent, GameResult, SeatView } from '../../core/lobby/lobby.models';
+import { Avatar } from '../../shared/avatar/avatar';
 import { Modal } from '../../shared/modal/modal';
 import { cardLabel } from '../cards/card-label';
 import { CardBackFan } from '../cards/card-back-fan';
@@ -135,6 +137,17 @@ const AFTER_FLIGHT_MS: Readonly<Record<string, number>> = {
   discarded: 650,
 };
 
+/** Wat je hoort als een ander of jijzelf dit doet. */
+const SOUNDS: Readonly<Record<string, FxKind>> = {
+  dealt: 'card',
+  reshuffled: 'boom',
+  drew: 'card',
+  tookPile: 'pop',
+  melded: 'place',
+  redThree: 'coin',
+  discarded: 'card',
+};
+
 /** Je eigen zet ken je al; die hoeft minder lang te blijven staan. */
 const OWN_PACE = 0.4;
 /** Kaarten vliegen hier iets rustiger dan bij de andere spellen. */
@@ -148,6 +161,7 @@ const SLOWER = 1.2;
 @Component({
   selector: 'dg-canasta',
   imports: [
+    Avatar,
     CanastaMeld,
     CanastaNeed,
     CanastaStack,
@@ -200,7 +214,6 @@ const SLOWER = 1.2;
                 [class.side--mine]="side.mine"
                 [class.side--turn]="side.turn"
                 [class.side--acting]="side.index === actingSide()"
-                tabindex="0"
                 [attr.aria-label]="side.label"
               >
                 <p class="side__head">
@@ -212,6 +225,7 @@ const SLOWER = 1.2;
                         [class.player--turn]="player.turn"
                         [attr.aria-current]="player.turn ? 'true' : null"
                       >
+                        <dg-avatar [name]="player.name" [bot]="player.bot" [seat]="player.seat" />
                         <span class="player__name">{{ player.name }}</span>
                         <dg-card-back-fan
                           [attr.data-spot]="'seat-' + player.seat"
@@ -239,7 +253,7 @@ const SLOWER = 1.2;
                 @if (!side.mine && side.index === actingSide()) {
                   <p class="side__act" aria-hidden="true">{{ announcement() }}</p>
                 }
-                <div class="side__table">
+                <div class="side__table" role="group" tabindex="0" [attr.aria-label]="side.label">
                   <ul
                     class="melds"
                     [class.melds--empty]="!side.opened"
@@ -316,6 +330,11 @@ const SLOWER = 1.2;
                 [active]="activeStack() === 'pile'"
               />
             </div>
+            @if (canasta(); as kind) {
+              <p class="canasta-cry canasta-cry--{{ kind }}" aria-hidden="true">
+                {{ i18n.t('game.canasta.cry') }}
+              </p>
+            }
             @if (acting()?.type === 'reshuffled') {
               <div class="turned" aria-hidden="true">
                 <strong>{{ i18n.t('game.canasta.turned.title') }}</strong>
@@ -494,6 +513,9 @@ export class Canasta {
   protected readonly announcement = signal('');
   /** De gebeurtenis die nu wordt nagespeeld. */
   protected readonly acting = signal<GameEvent | null>(null);
+  /** Deze zet maakt een canasta vol: dat mag de hele tafel zien. */
+  protected readonly canasta = signal<'natural' | 'mixed' | null>(null);
+  private readonly fx = inject(Fx);
   private readonly current = computed<Table>(() => {
     const state = this.state();
     return {
@@ -517,6 +539,7 @@ export class Canasta {
     () => {
       this.announcement.set('');
       this.acting.set(null);
+      this.canasta.set(null);
     },
     (event) => this.textOf(event),
   );
@@ -738,6 +761,7 @@ export class Canasta {
             .map((player) => ({
               ...player,
               name: this.nameOf(player.seat),
+              bot: this.seats().find((seat) => seat.seatNo === player.seat)?.kind === 'bot',
               turn: player.seat === table.seat,
             }));
           const take = this.take();
@@ -1135,6 +1159,11 @@ export class Canasta {
       this.announcement.set(this.textOf(event));
     }
     this.acting.set(event);
+    this.canasta.set(null);
+    const sound = SOUNDS[event.type];
+    if (sound) {
+      this.fx.play(sound);
+    }
     const flew = this.flights()?.ready() === true && (await this.flyEvent(event, arrived));
     if (you) {
       const gone = playedCards(event);
@@ -1188,6 +1217,11 @@ export class Canasta {
         break;
       case 'melded': {
         const groups = event['groups'] as readonly MeldGroup[];
+        const made = this.newCanasta(this.playback.table(), seat, groups);
+        this.canasta.set(made);
+        if (made) {
+          this.fx.play('magic');
+        }
         update((table) => ({
           seat,
           players: cards(table, -groups.flatMap((group) => group.cards).length),
@@ -1238,6 +1272,23 @@ export class Canasta {
     return this.playback.pause(
       ((flew ? AFTER_FLIGHT_MS : EVENT_MS)[event.type] ?? 0) * (you ? OWN_PACE : 1),
     );
+  }
+
+  /** Is er met deze kaarten een combinatie bij gekomen van zeven of meer? Zuiver gaat voor gemengd. */
+  private newCanasta(
+    table: Table,
+    seat: number,
+    groups: readonly MeldGroup[],
+  ): 'natural' | 'mixed' | null {
+    const side = table.players.find((player) => player.seat === seat)?.side ?? -1;
+    const melds = table.sides[side]?.melds ?? [];
+    const kinds = mergeGroups(melds, groups)
+      .filter((meld) => {
+        const old = melds.find((other) => other.rank === meld.rank);
+        return !old || canastaKind(old.cards) === null;
+      })
+      .map((meld) => canastaKind(meld.cards));
+    return kinds.includes('natural') ? 'natural' : kinds.includes('mixed') ? 'mixed' : null;
   }
 
   /** Welke kaarten je bij deze gebeurtenis in je hand kreeg; leeg als dat niet meer te zien is. */

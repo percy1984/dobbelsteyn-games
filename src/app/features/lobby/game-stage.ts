@@ -1,11 +1,12 @@
 import { NgComponentOutlet } from '@angular/common';
 import { Component, Type, computed, effect, inject, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Fx } from '../../core/fx/fx';
 import { GameLog } from '../../core/games/game-log';
 import { GamePlayback } from '../../core/games/game-playback';
 import { I18n } from '../../core/i18n/i18n';
 import { LobbyApi } from '../../core/lobby/lobby-api';
-import { LobbyView } from '../../core/lobby/lobby.models';
+import { LobbyView, SeatView } from '../../core/lobby/lobby.models';
 import {
   CARD_GAMES,
   FULL_WIDTH_GAMES,
@@ -17,6 +18,8 @@ import {
   WIDE_GAMES,
 } from '../../games/game-components';
 import { ChatLauncher } from '../chat/chat-launcher';
+import { Avatar } from '../../shared/avatar/avatar';
+import { Confetti } from '../../shared/confetti/confetti';
 import { AwayNotice } from './away-notice';
 import { GameLogPanel } from './game-log-panel';
 import { PreferencesButton } from './preferences-button';
@@ -34,8 +37,10 @@ import { PreferencesButton } from './preferences-button';
  */
 @Component({
   imports: [
+    Avatar,
     AwayNotice,
     ChatLauncher,
+    Confetti,
     GameLogPanel,
     NgComponentOutlet,
     PreferencesButton,
@@ -44,16 +49,28 @@ import { PreferencesButton } from './preferences-button';
   providers: [GameLog, GamePlayback],
   selector: 'dg-game-stage',
   styleUrl: './game-stage.scss',
-  host: { '[class.fill]': 'fill()' },
+  host: { '[class.fill]': 'fill()', '[class.scroll]': '!fill()' },
   template: `
     <section
-      class="card stage"
+      class="stage"
+      [class.stage--turn]="myTurn()"
       [class.stage--compact]="compact()"
       [class.stage--full]="fullWidth()"
       aria-labelledby="stage-title"
     >
+      <a class="icon-button stage__back" routerLink="/" [attr.aria-label]="i18n.t('nav.home')">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M15 5l-7 7 7 7" />
+        </svg>
+      </a>
       <h1 id="stage-title">{{ i18n.gameName(lobby().game) }}</h1>
-      <p class="stage__status" role="status" aria-live="polite">{{ statusText() }}</p>
+      <p
+        class="stage__status"
+        [class.stage__status--turn]="myTurn()"
+        role="status"
+        aria-live="polite"
+        [textContent]="statusText()"
+      ></p>
 
       <dg-away-notice
         [lobby]="lobby()"
@@ -83,16 +100,27 @@ import { PreferencesButton } from './preferences-button';
         <div class="stage__chat">
           <dg-chat-launcher
             [lobby]="lobby()"
-            [compact]="fill()"
+            [compact]="true"
             (lobbyChange)="lobbyChange.emit($event)"
           />
         </div>
       }
 
       @if ((lobby().result && !playback.busy()) || lobby().status === 'ended') {
-        <div class="stage__actions">
+        @if (wonByMe()) {
+          <dg-confetti />
+        }
+        <div class="stage__actions" [class.stage__actions--won]="wonByMe()">
+          @if (winners().length > 0) {
+            <div class="podium">
+              @for (seat of winners(); track seat.seatNo) {
+                <dg-avatar [name]="seat.name" [bot]="seat.kind === 'bot'" [seat]="seat.seatNo" />
+              }
+            </div>
+          }
+          <p class="stage__outcome" aria-hidden="true">{{ statusText() }}</p>
           @if (lobby().me?.canManage) {
-            <button class="button" type="button" (click)="rematch()">
+            <button class="button stage__again" type="button" (click)="rematch()">
               {{ i18n.t('result.rematch') }}
             </button>
           } @else {
@@ -142,6 +170,7 @@ export class GameStage {
     return status !== 'ended' && game in GAME_PREFERENCES && !OWN_PREFERENCES_BUTTON.has(game);
   });
   private readonly log = inject(GameLog);
+  private readonly fx = inject(Fx);
   protected readonly unavailable = signal(false);
   protected readonly busy = signal(false);
   protected readonly error = signal('');
@@ -159,6 +188,37 @@ export class GameStage {
       submit: this.submit,
     };
     return { ...inputs };
+  });
+
+  /** Jij bent aan zet, en alles wat daarvoor gebeurde is te zien geweest. */
+  protected readonly myTurn = computed(() => {
+    const { me, activeSeats, result, status, pollMs } = this.lobby();
+    return (
+      !!me &&
+      status === 'playing' &&
+      !result &&
+      !pollMs &&
+      !this.playback.busy() &&
+      (activeSeats ?? []).includes(me.seatNo)
+    );
+  });
+  /** De winnaars, zodra de laatste zet te zien is geweest. */
+  protected readonly winners = computed<readonly SeatView[]>(() => {
+    const { result, seats } = this.lobby();
+    return result && !this.playback.busy()
+      ? seats.filter((seat) => result.winners.includes(seat.seatNo))
+      : [];
+  });
+  protected readonly wonByMe = computed(() =>
+    this.winners().some((seat) => seat.seatNo === this.lobby().me?.seatNo),
+  );
+  /** Hoe het afliep, voor het geluid; null zolang er gespeeld wordt. */
+  private readonly outcome = computed<'win' | 'lose' | 'coin' | null>(() => {
+    const { result } = this.lobby();
+    if (!result || this.playback.busy()) {
+      return null;
+    }
+    return this.wonByMe() ? 'win' : result.winners.length > 0 ? 'lose' : 'coin';
   });
 
   protected readonly statusText = computed(() => {
@@ -207,6 +267,18 @@ export class GameStage {
   });
 
   constructor() {
+    // Een seintje als je aan de beurt bent: je kijkt niet de hele tijd naar je telefoon.
+    effect(() => {
+      if (this.myTurn()) {
+        this.fx.play('turn');
+      }
+    });
+    effect(() => {
+      const outcome = this.outcome();
+      if (outcome) {
+        this.fx.play(outcome);
+      }
+    });
     effect(() => this.log.open(this.lobby().code));
     effect(() => {
       const loader = GAME_COMPONENTS[this.lobby().game];
@@ -224,6 +296,10 @@ export class GameStage {
     try {
       this.lobbyChange.emit(await this.lobbyApi.move(this.lobby().code, move));
     } catch (error) {
+      // In een geheim spel mag een geluid nooit verraden wie er iets doet.
+      if (this.hasChat()) {
+        this.fx.play('bad');
+      }
       this.error.set(this.i18n.errorMessage(error));
     } finally {
       this.busy.set(false);
@@ -233,7 +309,13 @@ export class GameStage {
   protected async rematch(): Promise<void> {
     this.error.set('');
     try {
-      this.lobbyChange.emit(await this.lobbyApi.rematch(this.lobby().code));
+      const lobby = await this.lobbyApi.rematch(this.lobby().code);
+      this.lobbyChange.emit(lobby);
+      // Alleen tegen bots? Dan is er niemand om op te wachten en begint het volgende potje meteen.
+      const others = (lobby.seats ?? []).filter((seat) => seat.seatNo !== lobby.me?.seatNo);
+      if (others.length > 0 && others.every((seat) => seat.kind === 'bot')) {
+        this.lobbyChange.emit(await this.lobbyApi.start(lobby.code));
+      }
     } catch (error) {
       this.error.set(this.i18n.errorMessage(error));
     }

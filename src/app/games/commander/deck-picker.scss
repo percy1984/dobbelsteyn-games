@@ -61,10 +61,13 @@ ul {
   gap: 0.75rem;
   inline-size: 100%;
   block-size: 100%;
-  padding: 0.5rem;
-  border: 2px solid var(--dg-border);
-  border-radius: 0.75rem;
-  background: var(--dg-surface);
+  padding: 0.625rem;
+  border: 2px solid transparent;
+  border-radius: 1.125rem;
+  background: var(--dg-raised);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    0 0.25rem 0 rgb(0 0 0 / 0.35);
   color: var(--dg-text);
   font: inherit;
   text-align: start;

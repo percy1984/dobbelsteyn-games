@@ -1,6 +1,7 @@
 import { Component, computed, effect, inject, input, untracked } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { I18n } from '../../core/i18n/i18n';
+import { LastLobby } from '../../core/lobby/last-lobby';
 import { LobbyApi } from '../../core/lobby/lobby-api';
 import { LobbyPoller } from '../../core/lobby/lobby-poller';
 import { LobbyView } from '../../core/lobby/lobby.models';
@@ -22,7 +23,12 @@ type PageState = 'loading' | 'join' | 'room' | 'game' | 'error';
   providers: [LobbyPoller],
   selector: 'dg-lobby-page',
   template: `
-    <main class="page" [class.narrow]="!wide()" [class.page--immersive]="immersive()">
+    <main
+      class="page world"
+      [attr.data-game]="poller.lobby()?.game ?? null"
+      [class.narrow]="!wide()"
+      [class.page--immersive]="immersive()"
+    >
       @if (poller.offline() && state() !== 'error') {
         <p class="alert" role="status">{{ i18n.t('lobby.offline') }}</p>
       }
@@ -62,29 +68,38 @@ type PageState = 'loading' | 'join' | 'room' | 'game' | 'error';
     </main>
   `,
   styles: `
-    .narrow {
+    .page {
+      min-height: 100dvh;
+      max-width: none;
+      margin-top: calc(var(--dg-bar-height) * -1);
+      padding-top: calc(var(--dg-bar-height) + 0.5rem);
+    }
+
+    .narrow:not(.page--immersive) > * {
+      display: block;
       max-width: 36rem;
+      margin-inline: auto;
     }
 
     /*
-     * Het speelscherm van een brede game vult precies het zichtbare scherm onder de bovenbalk en
-     * scrollt nooit: de game moet er zelf in passen. Op een laag scherm (telefoon op zijn kant) valt
-     * ook de bovenbalk weg (zie styles.scss).
+     * Het speelscherm vult precies het zichtbare scherm, als een app: de bovenbalk valt weg (zie
+     * _tokens.scss). Een brede game scrollt nooit en moet er zelf in passen; bij de andere games scrollt
+     * het speelveld als het niet past.
      */
     .page--immersive {
       position: fixed;
-      inset: var(--dg-bar-height, 3.5rem) 0 0 0;
+      inset: 0;
       /* De dynamische hoogte volgt de adresbalk van mobiele browsers; zonder ondersteuning geldt inset. */
-      block-size: calc(100dvh - var(--dg-bar-height, 3.5rem));
+      block-size: 100dvh;
+      min-height: 0;
       display: flex;
       flex-direction: column;
       gap: 0.25rem;
       max-width: none;
       margin: 0;
-      padding: 0.25rem max(0.5rem, env(safe-area-inset-right))
+      padding: max(0.375rem, env(safe-area-inset-top)) max(0.5rem, env(safe-area-inset-right))
         max(0.5rem, env(safe-area-inset-bottom)) max(0.5rem, env(safe-area-inset-left));
       overflow: hidden;
-      background: var(--dg-bg);
       /* Dubbeltikken zoomt niet per ongeluk in tijdens het spelen (knijpen kan nog wel). */
       touch-action: manipulation;
     }
@@ -104,10 +119,11 @@ export class LobbyPage {
     const lobby = this.poller.lobby();
     return !!lobby && ['playing', 'finished'].includes(lobby.status) && WIDE_GAMES.has(lobby.game);
   });
-  /** Het speelscherm van een brede game vult het scherm en scrollt niet. */
-  protected readonly immersive = computed(() => this.wide() && !!this.poller.lobby()?.me);
+  /** Tijdens het spel (en de uitslag) hoort het hele scherm bij het spel. */
+  protected readonly immersive = computed(() => this.state() === 'game');
   private readonly lobbyApi = inject(LobbyApi);
   private readonly sessions = inject(SeatSessions);
+  private readonly lastLobby = inject(LastLobby);
   private readonly router = inject(Router);
 
   /** Komt uit de route (`lobby/:code`). */
@@ -142,6 +158,10 @@ export class LobbyPage {
       if (lobby && !lobby.me) {
         untracked(() => this.sessions.clear(lobby.code));
       }
+      // Onthouden waar je zat, voor "Verder spelen" op het overzicht.
+      if (lobby?.me) {
+        untracked(() => this.lastLobby.remember(lobby.code));
+      }
     });
   }
 
@@ -151,6 +171,7 @@ export class LobbyPage {
 
   protected async leave(): Promise<void> {
     const game = this.poller.lobby()?.game ?? '';
+    this.lastLobby.forget();
     this.poller.stop();
     try {
       await this.lobbyApi.leave(this.code());

@@ -10,12 +10,20 @@ import { markSeen } from '../storage/local';
 import { FACET } from '../themes/themes';
 import { Board } from './board';
 import { GamePage } from './game-page';
+import { StartPage } from './start-page';
 
 /** Vaste testinstellingen (Aantal beurten, Locked), los van de standaard voor spelers. */
 const SETUP = {
   seed: 'test',
   level: 1,
-  settings: { ...DEFAULT_SETTINGS, mode: 'beurten', difficulty: 'normaal', input: 'locked', preset: 'standaard', mechanics: PRESETS.standaard },
+  settings: {
+    ...DEFAULT_SETTINGS,
+    mode: 'beurten',
+    difficulty: 'normaal',
+    input: 'locked',
+    preset: 'standaard',
+    mechanics: PRESETS.standaard,
+  },
 } as const;
 
 function stubAnimationFrame() {
@@ -189,9 +197,15 @@ describe('Board', () => {
     const buttons = el.querySelectorAll<HTMLButtonElement>('button.cell');
     expect(buttons.length).toBe(8);
     expect(buttons[0].getAttribute('aria-label')).toBe('rij 1, kolom 1, rode cirkel, gouden vakje');
-    expect(buttons[4].getAttribute('aria-label')).toBe('rij 2, kolom 2, Rotsblok, nog 1 keer raken');
-    expect(buttons[7].getAttribute('aria-label')).toBe('rij 3, kolom 3, blauw vierkant, zilveren vakje');
-    expect(el.querySelector('[role="group"]')?.getAttribute('aria-label')).toBe('Speelbord, 3 rijen en 3 kolommen');
+    expect(buttons[4].getAttribute('aria-label')).toBe(
+      'rij 2, kolom 2, Rotsblok, nog 1 keer raken',
+    );
+    expect(buttons[7].getAttribute('aria-label')).toBe(
+      'rij 3, kolom 3, blauw vierkant, zilveren vakje',
+    );
+    expect(el.querySelector('[role="group"]')?.getAttribute('aria-label')).toBe(
+      'Speelbord, 3 rijen en 3 kolommen',
+    );
   });
 
   it('meldt een klik als tik op dat vakje', async () => {
@@ -210,11 +224,15 @@ describe('Board', () => {
     group.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
     group.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
     await fixture.whenStable();
-    expect(el.querySelector<HTMLButtonElement>('button.cell[tabindex="0"]')?.dataset['cell']).toBe('6');
+    expect(el.querySelector<HTMLButtonElement>('button.cell[tabindex="0"]')?.dataset['cell']).toBe(
+      '6',
+    );
     group.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
     await fixture.whenStable();
     // (2,1) is een gat: de focus springt door naar (2,2).
-    expect(el.querySelector<HTMLButtonElement>('button.cell[tabindex="0"]')?.dataset['cell']).toBe('8');
+    expect(el.querySelector<HTMLButtonElement>('button.cell[tabindex="0"]')?.dataset['cell']).toBe(
+      '8',
+    );
   });
 
   it('markeert de gekozen steen met aria-pressed', async () => {
@@ -249,7 +267,9 @@ describe('GamePage', () => {
     const { fixture, el } = await render();
     expect(el.querySelector('dialog[open] dg-dor-intro-steps')).toBeTruthy();
     const next = () => {
-      const buttons = el.querySelectorAll<HTMLButtonElement>('dialog[open] dg-dor-intro-steps .button');
+      const buttons = el.querySelectorAll<HTMLButtonElement>(
+        'dialog[open] dg-dor-intro-steps .button',
+      );
       buttons[buttons.length - 1].click();
     };
     for (let i = 0; i < 3; i++) {
@@ -276,7 +296,9 @@ describe('GamePage', () => {
     markSeen('intro');
     const { fixture, el } = await render();
     const button = (label: string) =>
-      [...el.querySelectorAll('button')].find((b) => b.textContent?.trim() === label) as HTMLButtonElement;
+      [...el.querySelectorAll('button')].find(
+        (b) => b.textContent?.trim() === label,
+      ) as HTMLButtonElement;
     expect(el.textContent).toContain('Bordnummer:');
     button('Groot scherm').click();
     await fixture.whenStable();
@@ -295,5 +317,27 @@ describe('GamePage', () => {
     markSeen('intro');
     const { el } = await render();
     expect(el.querySelector('[aria-live="polite"]')).toBeTruthy();
+  });
+});
+
+describe('StartPage', () => {
+  it('opent de ingeklapte groep en zet de focus op het bordnummer als dat niet klopt', async () => {
+    localStorage.clear();
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    TestBed.inject(I18n).setLang('nl');
+    const fixture = TestBed.createComponent(StartPage);
+    const el = fixture.nativeElement as HTMLElement;
+    document.body.append(el);
+    await fixture.whenStable();
+    el.querySelector<HTMLInputElement>('input[type="radio"][value="nummer"]')?.click();
+    await fixture.whenStable();
+    const field = el.querySelector<HTMLInputElement>('#dor-board-number');
+    expect(field?.closest('details')?.open).toBe(false);
+    [...el.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Nieuw spel')?.click();
+    await fixture.whenStable();
+    expect(field?.closest('details')?.open).toBe(true);
+    expect(document.activeElement).toBe(field);
+    expect(el.textContent).toContain('Dit bordnummer kan het spel niet lezen.');
+    el.remove();
   });
 });

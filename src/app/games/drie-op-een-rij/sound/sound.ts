@@ -34,8 +34,8 @@ const TONES: Readonly<Record<SoundKind, readonly (readonly [number, number, numb
 export class GameSound {
   private context: AudioContext | null = null;
 
-  /** volume: 0..100 */
-  play(kind: SoundKind, volume: number): void {
+  /** volume: 0..100; shift: aantal halve tonen hoger (een kettingreactie klimt zo omhoog). */
+  play(kind: SoundKind, volume: number, shift = 0): void {
     const ctx = this.audio();
     if (!ctx || volume <= 0) {
       return;
@@ -49,7 +49,7 @@ export class GameSound {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'sine';
-      osc.frequency.value = freq;
+      osc.frequency.value = freq * 2 ** (shift / 12);
       const t0 = now + start;
       gain.gain.setValueAtTime(0, t0);
       gain.gain.linearRampToValueAtTime(peak, t0 + 0.03);

@@ -65,7 +65,7 @@ function lobby(overrides: Partial<LobbyView> = {}, meSeat = 0, canManage = true)
   };
 }
 
-type Api = Partial<Record<'move' | 'rematch', ReturnType<typeof vi.fn>>>;
+type Api = Partial<Record<'move' | 'rematch' | 'start', ReturnType<typeof vi.fn>>>;
 
 async function render(view: LobbyView, api: Api = {}, withGame = true) {
   const registry = GAME_COMPONENTS as Record<string, () => Promise<unknown>>;
@@ -203,6 +203,30 @@ describe('GameStage', () => {
     const player = await render(lobby(finished, 1, false));
     expect(player.el.textContent).toContain('Wachten tot de maker een nieuw spel start');
     expect(player.el.textContent).not.toContain('Nog een keer');
+  });
+
+  it('begint tegen alleen bots meteen aan het volgende potje', async () => {
+    const bot: SeatView = { ...seat(1, 'Bot 1'), kind: 'bot', botLevel: 3 };
+    const waiting = lobby({
+      status: 'waiting',
+      gameView: undefined,
+      seats: [seat(0, 'Percy'), bot],
+    });
+    const started = lobby({ seats: [seat(0, 'Percy'), bot] });
+    const api = {
+      rematch: vi.fn().mockResolvedValue(waiting),
+      start: vi.fn().mockResolvedValue(started),
+    };
+    const { el, fixture, lobbyChange } = await render(
+      lobby({ status: 'finished', result: { winners: [] }, activeSeats: [] }),
+      api,
+    );
+
+    el.querySelector<HTMLButtonElement>('.stage__actions button')!.click();
+    await fixture.whenStable();
+
+    expect(api.start).toHaveBeenCalledWith('ABCD');
+    expect(lobbyChange).toHaveBeenLastCalledWith(started);
   });
 
   it('zet het spel terug via rematch', async () => {

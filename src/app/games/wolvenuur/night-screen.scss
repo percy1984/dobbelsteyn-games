@@ -1,4 +1,4 @@
-// Bewust altijd donker, ook in het lichte thema: in de nacht mag geen scherm oplichten.
+// Bewust donkerder dan de rest van het spel: in de nacht mag geen scherm oplichten.
 .night {
   position: fixed;
   inset: 0;
@@ -28,7 +28,10 @@
   }
 
   h2 {
-    font-size: 1.25rem;
+    color: #c9b27a;
+    font-family: var(--dg-display);
+    font-size: 1.625rem;
+    font-weight: 400;
   }
 }
 
@@ -44,14 +47,15 @@
   overflow-y: auto;
 }
 
-.night__moon {
-  inline-size: 6rem;
+.night__sky {
+  inline-size: min(18rem, 80%);
   margin: auto auto 0;
 }
 
 // De maan en de tekst samen in het midden.
 .night__hint {
-  margin-block: 0 auto;
+  margin-block: 1rem auto;
+  font-weight: 700;
   color: #aab4d4;
   text-align: center;
 }
@@ -71,7 +75,13 @@
 // Het antwoord van vannacht.
 .night__answer {
   flex-basis: 100%;
+  margin-block: 0.25rem;
+  padding: 0.75rem 1rem;
+  border-radius: 1rem;
+  background: #19213d;
+  box-shadow: inset 0 0 0 2px #6d5f36;
   font-size: 1.375rem;
+  text-align: center;
 }
 
 // Onderaan, dicht bij je duim.
@@ -101,7 +111,30 @@
   }
 }
 
+// De poppetjes zijn hier gedimd: ook een wakkere telefoon mag de kamer niet verlichten.
+.target {
+  --avatar-size: 2.25rem;
+
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 3.5rem;
+  border: 0;
+  border-radius: 1rem;
+  box-shadow:
+    inset 0 0 0 1.5px #3b4770,
+    0 0.1875rem 0 #0b1022;
+  text-align: start;
+
+  dg-avatar {
+    filter: brightness(0.6) saturate(0.8);
+  }
+}
+
 .target--picked {
-  border-color: #ffcf5a;
   background: #3a3218;
+  box-shadow:
+    inset 0 0 0 0.1875rem #d9ae48,
+    0 0.1875rem 0 #0b1022;
+  font-weight: 800;
 }

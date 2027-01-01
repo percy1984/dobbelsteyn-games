@@ -1,20 +1,86 @@
+@use '../../../styles/game';
+
 .sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+  @include game.sr-only;
 }
 
+:host {
+  display: block;
+}
+
+// Vult de hoogte van de telefoon: de tafel in het midden, je hand bij je duim.
 .harten {
-  display: grid;
-  gap: 0.375rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: min(100%, 38rem);
+  height: min(100dvh - 5.75rem, 50rem);
+  margin-inline: auto;
+
+  &--summary {
+    height: auto;
+    gap: 1rem;
+
+    // De tussenstand heeft zelf al die titel.
+    .harten__message {
+      @include game.sr-only;
+    }
+
+    .prompt {
+      min-height: 0;
+    }
+  }
+}
+
+// ---- De tafel: laken met een houten rand en een hart in het midden ----
+.table {
+  // Een kaart in de slag: past altijd tussen de spelers.
+  --tc: clamp(2.5rem, min((100cqw - 9.25rem) / 2.9, (100cqh - 7.25rem) / 2.75), 6.5rem);
+
+  @include game.felt(#1c7446);
+
+  position: relative;
+  flex: 1 1 0;
+  min-height: 15.5rem;
+  border-width: 0.5rem;
+  border-radius: 2.25rem;
+  container-type: size;
+
+  // Met zijn drieën is er boven ruimte over: de slag schuift omhoog.
+  &--three {
+    --tc: clamp(2.5rem, min((100cqw - 9.25rem) / 2.9, (50cqh - 3.75rem) / 0.98), 6.5rem);
+  }
+
+  &::before {
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: min(60cqw, 60cqh);
+    aspect-ratio: 1;
+    background: rgb(255 255 255 / 0.055);
+    clip-path: polygon(
+      50% 92%,
+      12% 55%,
+      4% 38%,
+      7% 20%,
+      20% 9%,
+      36% 11%,
+      50% 26%,
+      64% 11%,
+      80% 9%,
+      93% 20%,
+      96% 38%,
+      88% 55%
+    );
+    content: '';
+    translate: -50% -50%;
+  }
+}
+
+.harten--summary .table {
+  display: none;
 }
 
 .harten__meta,
-.harten__message,
 .harten__turned {
   margin: 0;
   text-align: center;
@@ -23,50 +89,124 @@
 .harten__meta {
   color: var(--dg-muted);
   font-size: 0.875rem;
-}
-
-.harten__message {
-  min-height: 3em;
+  font-weight: 700;
+  line-height: 1.2;
 }
 
 .harten__turned {
-  font-weight: 600;
+  padding: 0.5rem 1rem;
+  border-radius: 1rem;
+  background: var(--dg-accent);
+  color: var(--dg-on-accent);
+  font-weight: 800;
 }
 
+// ---- Spelers rond de tafel; jij onderaan ----
 .players {
-  display: grid;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
-  gap: 0.25rem;
-  margin: 0;
-  padding: 0;
+  display: contents;
   list-style: none;
 }
 
 .player {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  min-width: 0;
-  padding: 0.125rem 0.25rem;
-  border: 1px solid var(--dg-border);
-  border-radius: 0.375rem;
-  line-height: 1.25;
+  --avatar-size: 2.375rem;
 
-  &--me .player__name {
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
+  @include game.seat;
+
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  gap: 0.0625rem 0.5rem;
+  width: 4.375rem;
+  padding: 0.375rem 0.25rem;
+  background: rgb(4 32 18 / 0.72);
+  color: #fff;
+  line-height: 1.15;
+
+  &[data-place='left'],
+  &[data-place='right'] {
+    inset-block-start: 50%;
+    translate: 0 -50%;
   }
 
-  // Aan de beurt: dikke rand en vet, dus niet alleen kleur.
-  &--turn {
-    border-color: var(--dg-accent);
-    box-shadow: inset 0 0 0 2px var(--dg-accent);
+  &[data-place='left'] {
+    inset-inline-start: 0.375rem;
+  }
+
+  &[data-place='right'] {
+    inset-inline-end: 0.375rem;
+  }
+
+  &[data-place='top'],
+  &[data-place='me'] {
+    inset-inline-start: 50%;
+    grid-template-columns: auto auto auto;
+    width: max-content;
+    max-width: 72cqw;
+    padding: 0.25rem 0.75rem 0.25rem 0.375rem;
+    translate: -50% 0;
+
+    .player__face {
+      grid-row: 1 / span 2;
+    }
 
     .player__name {
-      font-weight: 700;
+      justify-self: start;
+      max-width: 9rem;
+    }
+
+    .player__points {
+      grid-row: 2;
+      grid-column: 2;
+      justify-self: start;
+    }
+
+    dg-card-back-fan {
+      grid-row: 1 / span 2;
+      grid-column: 3;
     }
   }
+
+  &[data-place='top'] {
+    inset-block-start: 0.375rem;
+  }
+
+  &[data-place='me'] {
+    inset-block-end: 0.375rem;
+
+    // Je eigen kaarten zie je al; het aantal is er voor schermlezers.
+    dg-card-back-fan {
+      @include game.sr-only;
+    }
+  }
+
+  &--turn {
+    @include game.seat-turn;
+
+    background: #7d1f3c;
+
+    .player__name {
+      text-decoration: underline;
+      text-decoration-thickness: 2px;
+      text-underline-offset: 0.2em;
+    }
+  }
+
+  &--winner {
+    z-index: 2;
+    background: #8c1730;
+    scale: 1.08;
+  }
+
+  dg-card-back-fan {
+    --back: 0.9375rem;
+    --fan: 1.5rem;
+  }
+}
+
+.player__face {
+  display: grid;
 }
 
 .player__name,
@@ -74,171 +214,290 @@
   overflow: hidden;
   max-width: 100%;
   font-size: 0.8125rem;
+  font-weight: 800;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.player dg-card-back-fan {
-  --back: 0.875rem;
-  --fan: 2.25rem;
-}
-
 .player__points {
-  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-family: var(--dg-display);
+  font-size: 1.25rem;
 }
 
-.player__round {
-  font-size: 0.8125rem;
-  font-weight: 600;
+.player__round:not(:empty) {
+  padding: 0.125rem 0.375rem;
+  border-radius: 99rem;
+  background: #ffd6de;
+  color: #7a0f2b;
+  font-size: 0.875rem;
+  line-height: 1.1;
 }
 
-// De slag in speelvolgorde, van links naar rechts.
-.trick {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 4.25rem));
-  align-content: start;
-  justify-content: center;
-  gap: 0.5rem;
-  min-height: 7.75rem;
-  padding: 0.5rem;
-  border-radius: 0.75rem;
-  background: #1f6b3a;
+// Wat de slag kostte, zwevend boven wie hem pakt.
+.player__gain {
+  position: absolute;
+  inset: -1.25rem auto auto 50%;
   color: #fff;
+  font-family: var(--dg-display);
+  font-size: 2rem;
+  line-height: 1;
+  text-shadow:
+    0 0.1875rem 0 #8c1730,
+    0 0 0.75rem #ff3b5c;
+  translate: -50% 0;
+
+  // Voor je eigen plek ligt je kaart: dan komt het getal ernaast.
+  [data-place='me'] > & {
+    inset: 0.5rem auto auto calc(100% + 0.5rem);
+    translate: none;
+  }
+}
+
+// ---- De slag: elke kaart ligt voor wie hem speelde ----
+.trick {
+  position: absolute;
+  inset: 0;
+  border-radius: 1.75rem;
 
   &:focus-visible {
     outline: 3px solid var(--dg-focus);
-    outline-offset: 2px;
+    outline-offset: -3px;
   }
 }
 
 .trick__card {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: center;
-  animation: play 200ms ease-out;
+  --x: 0;
+  --y: 0;
+  --r: 2deg;
+
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: var(--tc);
+  margin: calc(var(--tc) * -0.7) 0 0 calc(var(--tc) * -0.5);
+  transform: translate(calc(var(--x) * var(--tc)), calc(var(--y) * var(--tc))) rotate(var(--r));
+  transition:
+    transform 320ms var(--dg-spring),
+    filter 200ms ease-out;
+
+  &[data-place='left'] {
+    --x: -0.96;
+    --r: -7deg;
+  }
+
+  &[data-place='right'] {
+    --x: 0.96;
+    --r: 6deg;
+  }
+
+  &[data-place='top'] {
+    --y: -0.7;
+    --r: 3deg;
+  }
+
+  &[data-place='me'] {
+    --y: 0.7;
+    --r: -2deg;
+  }
+
+  .table--three &[data-place='me'] {
+    --y: 0.25;
+  }
+
+  .table--three &:not([data-place='me']) {
+    --y: -0.8;
+  }
 
   dg-card {
-    border-radius: 0.375rem;
+    box-shadow: 0 0.25rem 0.625rem rgb(0 0 0 / 0.45);
   }
 
-  // De winnaar: een rand en een vette, onderstreepte naam.
+  // De winnaar: groter, met een gouden rand, en de rest valt terug.
   &--winner {
-    dg-card {
-      box-shadow: 0 0 0 4px #ffd34d;
-    }
+    --r: 0deg;
 
-    .trick__name {
-      font-weight: 800;
-      text-decoration: underline;
+    z-index: 1;
+    transform: translate(calc(var(--x) * var(--tc)), calc(var(--y) * var(--tc))) scale(1.16);
+
+    dg-card {
+      box-shadow:
+        0 0 0 4px #ffd34d,
+        0 0 1.75rem #ffd34d;
     }
   }
+
+  &--beaten {
+    filter: brightness(0.62);
+  }
+}
+
+// De plek aan tafel zegt al van wie de kaart is.
+.trick__name {
+  @include game.sr-only;
 }
 
 .trick__empty {
-  grid-column: 1 / -1;
-  align-self: center;
-  margin: 2rem 0 0;
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: max-content;
+  max-width: calc(100cqw - 10.5rem);
+  margin: 0;
+  color: #fff;
+  font-family: var(--dg-display);
+  font-size: 1.375rem;
+  line-height: 1.15;
   text-align: center;
+  translate: -50% -50%;
+}
+
+// ---- Melding, of de grote knop ----
+.prompt {
+  display: grid;
+  flex: none;
+  align-items: center;
+  min-height: 3.25rem;
+}
+
+.harten__message {
+  @include game.message;
+
+  &--button {
+    @include game.sr-only;
+  }
 }
 
 .pit {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.5rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.625rem;
 }
 
 .pit__option--selected {
   outline: 3px solid var(--dg-text);
-  outline-offset: 2px;
+  outline-offset: 3px;
+}
+
+// ---- Je hand ----
+.harten__hand {
+  --card: clamp(3.75rem, 11.5dvh, 5.75rem);
+  --spread: 0.62;
+  --ready-up: 0.75rem;
+  --select-up: 1.625rem;
+  --lift: 1.625rem;
+
+  // Zo past ook een hand van tien kaarten op één rij.
+  &--many {
+    --card: clamp(3rem, 14.5vw, 5.25rem);
+  }
+}
+
+.harten__extra {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  align-items: start;
+  gap: 0.5rem;
 }
 
 .harten__more {
-  summary {
-    padding-block: 0.625rem;
-    font-weight: 600;
-    cursor: pointer;
+  @include game.help;
 
-    &:focus-visible {
-      outline: 3px solid var(--dg-focus);
-      outline-offset: 2px;
-    }
-  }
+  font-size: 0.9375rem;
 
-  p {
-    margin: 0 0 0.5rem;
+  &[open] {
+    grid-column: 1 / -1;
   }
 }
 
-@keyframes play {
+@keyframes gain {
   from {
-    transform: translateY(1rem);
+    opacity: 0;
+    transform: translateY(2rem) scale(0.2);
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(1rem) scale(0.6);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .player__gain {
+    animation: gain 560ms var(--dg-spring) backwards;
+  }
+
+  .prompt .button {
+    animation: pop 320ms var(--dg-spring);
+  }
+
+  .trick__empty {
+    animation: pop 420ms var(--dg-spring);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .trick__card {
-    animation: none;
+    transition: none;
   }
 }
 
-// Telefoon op zijn kant: de slag links, spelers en melding rechts, je hand eronder.
-@media (max-height: 30rem) and (min-width: 34rem) {
+// Kleine telefoon: de uitleg mag onder de rand vallen.
+@media (max-height: 42rem) {
   .harten {
-    grid-template-columns: 15rem minmax(0, 1fr);
-    grid-template-rows: auto auto 1fr;
-    gap: 0.25rem 0.75rem;
-  }
-
-  .harten__meta,
-  .players,
-  .harten__message {
-    grid-column: 2;
-  }
-
-  .harten__meta {
-    font-size: 0.75rem;
-  }
-
-  .harten__message {
-    min-height: 2.5em;
-    font-size: 0.875rem;
-    line-height: 1.25;
-  }
-
-  .trick {
-    grid-area: 1 / 1 / 4 / 2;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 0.25rem;
-    min-height: 6.5rem;
+    height: calc(100dvh - 2.25rem);
   }
 
   .harten__hand {
-    --card: 2.5rem;
-    --spread: 0.68;
+    --select-up: 1.125rem;
+    --lift: 1.125rem;
+    --ready-up: 0.5rem;
   }
 
-  dg-round-summary,
-  .pit,
-  .harten__hand,
-  .harten__more {
+  .prompt {
+    min-height: 2.875rem;
+  }
+}
+
+// Telefoon op zijn kant: de tafel links, je hand rechts.
+@media (max-height: 30rem) and (min-width: 34rem) {
+  .harten:not(.harten--summary) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr auto;
+    gap: 0.25rem 0.75rem;
+    width: 100%;
+    height: calc(100dvh - 2.5rem);
+  }
+
+  .harten__meta,
+  .prompt,
+  .harten__hand {
+    grid-column: 2;
+  }
+
+  .table {
+    grid-row: 1 / span 3;
+    grid-column: 1;
+    min-height: 14rem;
+  }
+
+  .harten__hand {
+    --card: clamp(3rem, 8vw, 4.25rem);
+
+    align-self: end;
+    margin-bottom: 0.75rem;
+  }
+
+  .harten__extra {
     grid-column: 1 / -1;
   }
 
-  // De tussenstand noemt de spelers en punten al; de melding blijft er voor schermlezers.
-  .harten--summary {
-    .harten__meta,
-    .players {
-      display: none;
-    }
-
-    .harten__message {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      min-height: 0;
-      overflow: hidden;
-      clip-path: inset(50%);
-    }
+  .harten--summary .harten__meta {
+    display: none;
   }
 }

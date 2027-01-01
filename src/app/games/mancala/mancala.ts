@@ -15,8 +15,10 @@ import {
 } from '@angular/core';
 import { GameEventFeed } from '../../core/games/game-event-feed';
 import { GamePlayback } from '../../core/games/game-playback';
+import { Fx } from '../../core/fx/fx';
 import { I18n } from '../../core/i18n/i18n';
 import { GameEvent, GameResult, SeatView } from '../../core/lobby/lobby.models';
+import { Avatar } from '../../shared/avatar/avatar';
 
 interface LastMove {
   readonly seat: number;
@@ -47,6 +49,8 @@ interface SownEvent extends GameEvent {
   readonly before: readonly number[];
   readonly path: readonly number[];
   readonly after: readonly number[];
+  readonly again: boolean;
+  readonly captured: number;
 }
 
 interface Pit {
@@ -55,12 +59,33 @@ interface Pit {
   /** Nummer van het kuiltje bij deze speler (0 tot en met 5). */
   readonly pit: number;
   readonly count: number;
-  readonly dots: readonly number[];
+  readonly dots: readonly Seed[];
+}
+
+/** Een glazen steen in een kuil: plek in procenten, draaiing en kleur. */
+interface Seed {
+  readonly id: number;
+  readonly x: number;
+  readonly y: number;
+  readonly turn: number;
+  readonly color: string;
+}
+
+/** De stenen in de hand tijdens het zaaien, en boven welke plek die hand hangt. */
+interface Hand {
+  readonly x: number;
+  readonly y: number;
+  readonly seeds: readonly Seed[];
 }
 
 const PITS = [0, 1, 2, 3, 4, 5];
 /** Meer stenen tekenen we niet; het getal staat er altijd bij. */
-const MAX_DOTS = 12;
+const MAX_DOTS = 20;
+const MAX_STORE_DOTS = 36;
+/** Robijn, saffier, smaragd, barnsteen, amethist en aquamarijn. */
+const GLASS = ['#ff3d4f', '#3f7bff', '#1fc46b', '#ffb01f', '#b45cff', '#22d3e0'];
+/** Zo ver draait elke volgende steen door: dan liggen ze dicht opeen zonder rijtjes. */
+const GOLDEN_ANGLE = 2.39996;
 /** Een zet duurt ongeveer even lang, hoeveel stenen het ook zijn. */
 const MOVE_MS = 1500;
 const PAUSE_MS = 500;
@@ -73,10 +98,11 @@ const OPENING_EVENTS = 6;
  */
 @Component({
   selector: 'dg-mancala',
+  imports: [Avatar],
   styleUrl: './mancala.scss',
   template: `
     @if (state()) {
-      <div class="mancala">
+      <div class="mancala" [class.mancala--done]="result() && !playing()">
         <p class="mancala__message" aria-live="polite">{{ message() }}</p>
 
         <div
@@ -91,7 +117,9 @@ const OPENING_EVENTS = 6;
               type="button"
               class="pit pit--own"
               [style.--pit]="pit.pit"
+              [attr.data-place]="pit.place"
               [class.pit--selected]="selected() === pit.pit"
+              [class.pit--path]="path().has(pit.place)"
               [class.pit--landing]="landing() === pit.place"
               [class.pit--active]="active() === pit.place"
               [disabled]="!canSow(pit)"
@@ -103,8 +131,14 @@ const OPENING_EVENTS = 6;
             >
               <span class="pit__count" aria-hidden="true">{{ pit.count }}</span>
               <span class="seeds" aria-hidden="true">
-                @for (dot of pit.dots; track dot) {
-                  <span class="seed"></span>
+                @for (dot of pit.dots; track dot.id) {
+                  <span
+                    class="seed"
+                    [style.left.%]="dot.x"
+                    [style.top.%]="dot.y"
+                    [style.--turn.deg]="dot.turn"
+                    [style.--glass]="dot.color"
+                  ></span>
                 }
               </span>
             </button>
@@ -113,11 +147,30 @@ const OPENING_EVENTS = 6;
           <div
             class="store store--own"
             role="img"
+            [attr.data-place]="ownStore()"
+            [class.store--turn]="turnSeat() === ownSeat()?.seatNo"
+            [class.pit--path]="path().has(ownStore())"
             [class.pit--landing]="landing() === ownStore()"
             [class.pit--active]="active() === ownStore()"
             [attr.aria-label]="i18n.t('game.mancala.store.own', { count: board()[ownStore()] })"
           >
-            <span class="store__name">{{ i18n.t('game.mancala.you') }}</span>
+            <span class="store__owner">
+              @if (ownSeat(); as seat) {
+                <dg-avatar [name]="seat.name" [bot]="seat.kind === 'bot'" [seat]="seat.seatNo" />
+              }
+              <span class="store__name">{{ i18n.t('game.mancala.you') }}</span>
+            </span>
+            <span class="seeds">
+              @for (dot of ownStoreSeeds(); track dot.id) {
+                <span
+                  class="seed"
+                  [style.left.%]="dot.x"
+                  [style.top.%]="dot.y"
+                  [style.--turn.deg]="dot.turn"
+                  [style.--glass]="dot.color"
+                ></span>
+              }
+            </span>
             <span class="store__count">{{ board()[ownStore()] }}</span>
           </div>
 
@@ -126,6 +179,8 @@ const OPENING_EVENTS = 6;
               class="pit pit--other"
               role="img"
               [style.--pit]="pit.pit"
+              [attr.data-place]="pit.place"
+              [class.pit--path]="path().has(pit.place)"
               [class.pit--landing]="landing() === pit.place"
               [class.pit--active]="active() === pit.place"
               [attr.aria-label]="
@@ -138,8 +193,14 @@ const OPENING_EVENTS = 6;
             >
               <span class="pit__count">{{ pit.count }}</span>
               <span class="seeds">
-                @for (dot of pit.dots; track dot) {
-                  <span class="seed"></span>
+                @for (dot of pit.dots; track dot.id) {
+                  <span
+                    class="seed"
+                    [style.left.%]="dot.x"
+                    [style.top.%]="dot.y"
+                    [style.--turn.deg]="dot.turn"
+                    [style.--glass]="dot.color"
+                  ></span>
                 }
               </span>
             </div>
@@ -148,6 +209,9 @@ const OPENING_EVENTS = 6;
           <div
             class="store store--other"
             role="img"
+            [attr.data-place]="otherStore()"
+            [class.store--turn]="turnSeat() === otherSeat()?.seatNo"
+            [class.pit--path]="path().has(otherStore())"
             [class.pit--active]="active() === otherStore()"
             [attr.aria-label]="
               i18n.t('game.mancala.store.other', {
@@ -156,9 +220,53 @@ const OPENING_EVENTS = 6;
               })
             "
           >
-            <span class="store__name">{{ otherName() }}</span>
+            <span class="store__owner">
+              @if (otherSeat(); as seat) {
+                <dg-avatar [name]="seat.name" [bot]="seat.kind === 'bot'" [seat]="seat.seatNo" />
+              }
+              <span class="store__name">{{ otherName() }}</span>
+            </span>
+            <span class="seeds">
+              @for (dot of otherStoreSeeds(); track dot.id) {
+                <span
+                  class="seed"
+                  [style.left.%]="dot.x"
+                  [style.top.%]="dot.y"
+                  [style.--turn.deg]="dot.turn"
+                  [style.--glass]="dot.color"
+                ></span>
+              }
+            </span>
             <span class="store__count">{{ board()[otherStore()] }}</span>
           </div>
+
+          @if (hand(); as hand) {
+            <span
+              class="hand"
+              aria-hidden="true"
+              [style.transform]="'translate(' + hand.x + 'px, ' + hand.y + 'px)'"
+            >
+              <span class="hand__seeds seeds">
+                @for (dot of hand.seeds; track dot.id) {
+                  <span
+                    class="seed"
+                    [style.left.%]="dot.x"
+                    [style.top.%]="dot.y"
+                    [style.--glass]="dot.color"
+                  ></span>
+                }
+              </span>
+            </span>
+          }
+          @for (toast of toasts(); track toast.id) {
+            <strong
+              class="toast"
+              aria-hidden="true"
+              [class.toast--mine]="toast.mine"
+              [class.toast--capture]="toast.capture"
+              >{{ toast.text }}</strong
+            >
+          }
         </div>
 
         <details class="mancala__help">
@@ -187,6 +295,7 @@ export class Mancala {
   readonly submit = input.required<(move: unknown) => Promise<void>>();
 
   private readonly boardElement = viewChild<ElementRef<HTMLElement>>('boardElement');
+  private readonly fx = inject(Fx);
   private readonly feed = new GameEventFeed();
   private readonly playback = inject(GamePlayback, { optional: true });
   private readonly injector = inject(Injector);
@@ -196,9 +305,15 @@ export class Mancala {
   /** Het bord tijdens het afspelen van een zet; null als er niets afgespeeld wordt. */
   private readonly shown = signal<readonly number[] | null>(null);
   /** De zet die nu afgespeeld wordt. */
-  private readonly playing = signal<SownEvent | null>(null);
+  protected readonly playing = signal<SownEvent | null>(null);
   /** De plek waar net een steen in viel. */
   protected readonly active = signal<number | null>(null);
+
+  protected readonly hand = signal<Hand | null>(null);
+  /** Een groot moment op het bord: een slag of nog een beurt. Dooft vanzelf uit. */
+  protected readonly toasts = signal<
+    readonly { id: number; text: string; mine: boolean; capture: boolean }[]
+  >([]);
 
   protected readonly board = computed(
     () => this.shown() ?? this.state()?.board ?? Array<number>(14).fill(0),
@@ -212,6 +327,16 @@ export class Mancala {
   protected readonly otherPits = computed(() => this.pitsOf(1 - this.side()));
   protected readonly otherName = computed(() =>
     this.nameOf(this.state()?.players[1 - this.side()] ?? -1),
+  );
+
+  protected readonly ownSeat = computed(() => this.seatOf(this.state()?.players[this.side()]));
+  protected readonly otherSeat = computed(() =>
+    this.seatOf(this.state()?.players[1 - this.side()]),
+  );
+  protected readonly ownStoreSeeds = computed(() => this.storeSeeds(this.ownStore()));
+  protected readonly otherStoreSeeds = computed(() => this.storeSeeds(this.otherStore()));
+  protected readonly turnSeat = computed(() =>
+    this.result() ? null : (this.playing()?.seat ?? this.state()?.turnSeat ?? null),
   );
 
   private readonly myTurn = computed(
@@ -239,18 +364,22 @@ export class Mancala {
     let place = this.side() * 7 + pit;
     let seeds = board[place];
     board[place] = 0;
+    const path = new Set<number>();
     while (seeds > 0) {
       place = (place + 1) % 14;
       if (place !== this.otherStore()) {
         board[place]++;
+        path.add(place);
         seeds--;
       }
     }
     const inOwnPit = Math.floor(place / 7) === this.side() && place !== this.ownStore();
     const opposite = inOwnPit ? board[12 - place] : 0;
     const captures = this.state()?.capture && board[place] === 1 && opposite > 0;
-    return { place, captured: captures ? opposite + 1 : 0 };
+    return { place, path, captured: captures ? opposite + 1 : 0 };
   });
+  /** Waar er een steen in valt als je zaait. */
+  protected readonly path = computed(() => this.preview()?.path ?? new Set<number>());
   protected readonly landing = computed(() => this.preview()?.place ?? null);
 
   protected readonly message = computed(() => {
@@ -333,6 +462,7 @@ export class Mancala {
     }
     this.playing.set(null);
     this.active.set(null);
+    this.hand.set(null);
     this.shown.set(null);
     this.playback?.set(false);
   }
@@ -343,26 +473,72 @@ export class Mancala {
     this.playing.set(event);
     this.active.set(start);
     this.shown.set([...board]);
+    this.fx.play('pop');
     await sleep(PAUSE_MS);
 
     if (!reduced) {
       board[start] = 0;
+      const colors = seedsIn(start, event.path.length, MAX_DOTS);
       const step = Math.max(70, Math.min(250, MOVE_MS / event.path.length));
-      for (const place of event.path) {
+      for (const [index, place] of event.path.entries()) {
         if (this.destroyed) {
           return;
         }
         board[place]++;
         this.active.set(place);
         this.shown.set([...board]);
+        this.moveHand(place, colors.slice(index + 1));
+        this.fx.play(place % 7 === 6 ? 'coin' : 'place');
         await sleep(step);
       }
+      this.hand.set(null);
       await sleep(PAUSE_MS / 2);
     }
     // Een slag en het opruimen aan het einde.
     this.shown.set(event.after);
     this.active.set(null);
+    this.celebrate(event);
     await sleep(PAUSE_MS);
+  }
+
+  /** De hand hangt boven de kuil waar hij net een steen in liet vallen. */
+  private moveHand(place: number, seeds: readonly Seed[]): void {
+    const target = this.boardElement()?.nativeElement.querySelector<HTMLElement>(
+      `[data-place="${place}"]`,
+    );
+    this.hand.set(
+      target && seeds.length > 0
+        ? {
+            x: target.offsetLeft + target.offsetWidth / 2,
+            y: target.offsetTop + target.offsetHeight / 2,
+            seeds,
+          }
+        : null,
+    );
+  }
+
+  private celebrate(event: SownEvent): void {
+    if (event.captured > 0) {
+      this.fx.play('magic');
+    }
+    const text =
+      event.captured > 0
+        ? `+${event.captured}`
+        : event.again
+          ? this.i18n.t('game.mancala.toast.again')
+          : null;
+    this.toasts.set(
+      text === null
+        ? []
+        : [
+            {
+              id: event.seq,
+              text,
+              mine: event.seat === this.mySeatNo(),
+              capture: event.captured > 0,
+            },
+          ],
+    );
   }
 
   private startOf(event: SownEvent): number {
@@ -378,7 +554,7 @@ export class Mancala {
         place,
         pit,
         count,
-        dots: Array.from({ length: Math.min(count, MAX_DOTS) }, (_, index) => index),
+        dots: seedsIn(place, count, MAX_DOTS),
       };
     });
   }
@@ -422,9 +598,38 @@ export class Mancala {
     return parts.join(' ');
   }
 
+  private storeSeeds(place: number): readonly Seed[] {
+    return seedsIn(place, this.board()[place], MAX_STORE_DOTS);
+  }
+
+  private seatOf(seatNo: number | undefined): SeatView | undefined {
+    return this.seats().find((seat) => seat.seatNo === seatNo);
+  }
+
   private nameOf(seatNo: number): string {
     return this.seats().find((seat) => seat.seatNo === seatNo)?.name ?? '';
   }
+}
+
+/**
+ * De stenen in een kuil: van het midden naar buiten, en wat niet meer past komt er bovenop te liggen.
+ * Steen nummer zoveel ligt altijd op dezelfde plek, dus een nieuwe steen valt erbij zonder dat de rest
+ * verspringt.
+ */
+function seedsIn(place: number, count: number, max: number): Seed[] {
+  const layer = Math.ceil(max * 0.45);
+  return Array.from({ length: Math.min(count, max) }, (_, index) => {
+    const spot = index % layer;
+    const radius = Math.sqrt((spot + 0.45) / layer) * (index < layer ? 37 : 24);
+    const angle = spot * GOLDEN_ANGLE + place * 1.7 + (index < layer ? 0 : 1);
+    return {
+      id: index,
+      x: Math.round(50 + Math.cos(angle) * radius),
+      y: Math.round(50 + Math.sin(angle) * radius),
+      turn: (index * 47 + place * 31) % 60,
+      color: GLASS[(index * 5 + place * 3 + (index >> 2)) % GLASS.length],
+    };
+  });
 }
 
 function sleep(ms: number): Promise<void> {

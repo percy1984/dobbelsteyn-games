@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { I18n } from '../../core/i18n/i18n';
 import { SeatView } from '../../core/lobby/lobby.models';
+import { Avatar } from '../../shared/avatar/avatar';
 
 /** De score van één speler na een ronde. */
 export interface RoundScore {
@@ -24,6 +25,7 @@ export interface RoundScore {
  */
 @Component({
   selector: 'dg-round-summary',
+  imports: [Avatar],
   styleUrl: './round-summary.scss',
   template: `
     <div class="summary">
@@ -42,8 +44,14 @@ export interface RoundScore {
         </thead>
         <tbody>
           @for (score of sorted(); track score.seat) {
-            <tr>
-              <th scope="row">{{ score.name }}</th>
+            <tr [style.--i]="$index">
+              <th scope="row">
+                <span
+                  ><dg-avatar [name]="score.name" [bot]="score.bot" [seat]="score.seat" />{{
+                    score.name
+                  }}</span
+                >
+              </th>
               <td>{{ score.round }}</td>
               <td>{{ score.total }}</td>
             </tr>
@@ -77,6 +85,7 @@ export class RoundSummary {
       .map((score) => ({
         ...score,
         name: this.seats().find((seat) => seat.seatNo === score.seat)?.name ?? '',
+        bot: this.seats().find((seat) => seat.seatNo === score.seat)?.kind === 'bot',
       })),
   );
 

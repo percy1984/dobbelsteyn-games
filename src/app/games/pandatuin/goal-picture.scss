@@ -1,31 +1,46 @@
 @use 'sass:map';
 @use './garden-colors' as *;
 
+// Alle maten in em: `--picture` zet de hoogte, de rest groeit mee.
 :host {
   display: grid;
   place-items: center;
-  block-size: 2.25rem;
+  block-size: var(--picture, 2.75rem);
   min-width: 0;
   color: $ink;
+  font-size: calc(var(--picture, 2.75rem) / 2.75);
 }
 
 svg {
-  width: 100%;
-  height: 2.25rem;
+  inline-size: 100%;
+  block-size: 2.75em;
 }
 
-polygon {
-  stroke: $ink;
-  stroke-width: 5;
+.cell__side {
+  transform: translateY(12px);
 }
 
 @each $name, $fill in $plots {
-  .fill-#{$name} {
-    fill: $fill;
+  .cell--#{$name} {
+    .cell__side {
+      fill: color-mix(in oklab, map.get($bamboo, $name), black 25%);
+    }
+
+    .cell__top {
+      fill: color-mix(in oklab, $fill, map.get($bamboo-light, $name) 45%);
+      stroke: map.get($bamboo, $name);
+      stroke-width: 5;
+    }
   }
 
   .part-#{$name} {
-    background: map.get($bamboo, $name);
+    background: linear-gradient(
+      90deg,
+      map.get($bamboo, $name),
+      map.get($bamboo-light, $name) 40%,
+      map.get($bamboo, $name) 75%
+    );
+    box-shadow: 0 0 0 1px color-mix(in oklab, map.get($bamboo, $name), black 45%);
   }
 }
 
@@ -33,29 +48,39 @@ polygon {
 .eats {
   display: inline-flex;
   align-items: center;
-  gap: 0.125rem;
-  font-size: 1rem;
-  font-weight: 700;
+  gap: 0.1875em;
+  font-weight: 800;
+}
+
+dg-garden-art {
+  font-size: 1.625em;
 }
 
 .stack {
   display: grid;
-  gap: 1px;
+  gap: 2px;
 }
 
 .part {
-  inline-size: 0.625rem;
-  block-size: 0.5rem;
-  border-radius: 0.125rem;
+  inline-size: 0.6875em;
+  block-size: 0.5em;
+  border-radius: 0.1875em;
 }
 
-.eats .part {
-  block-size: 1rem;
+.eats {
+  dg-garden-art {
+    font-size: 1.875em;
+  }
+
+  .part {
+    block-size: 1.25em;
+  }
 }
 
 // "Zonder verbetering": een leeg vakje.
 .plain {
-  inline-size: 0.75rem;
-  block-size: 0.75rem;
-  border: 1.5px dashed $ink;
+  inline-size: 1em;
+  block-size: 1em;
+  border: 2px dashed $ink;
+  border-radius: 0.25em;
 }

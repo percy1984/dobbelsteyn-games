@@ -4,41 +4,84 @@
   z-index: 100;
   display: grid;
   place-content: center;
+  justify-items: center;
   gap: 0.5rem;
-  background: color-mix(in srgb, var(--dg-bg) 97%, transparent);
+  overflow: hidden;
+  isolation: isolate;
+  background: radial-gradient(
+    circle at 50% 50%,
+    color-mix(in oklab, var(--g-tile, #2b5f9e), white 12%),
+    var(--dg-bg) 75%
+  );
   text-align: center;
+
+  // Draaiende stralen achter het cijfer.
+  &::before {
+    position: absolute;
+    inset: 50% auto auto 50%;
+    z-index: -1;
+    inline-size: 220vmax;
+    block-size: 220vmax;
+    margin: -110vmax;
+    background: repeating-conic-gradient(
+      rgb(255 255 255 / 0.1) 0deg 12deg,
+      transparent 12deg 24deg
+    );
+    content: '';
+    animation: rays 18s linear infinite;
+  }
 }
 
 .overlay__label {
   margin: 0;
-  font-size: 1.25rem;
-  font-weight: 600;
+  font-family: var(--dg-display);
+  font-size: 1.625rem;
 }
 
 .overlay__number {
   margin: 0;
-  font-size: clamp(6rem, 30vw, 12rem);
-  font-weight: 800;
-  line-height: 1;
   color: var(--dg-accent);
-  animation: pop 900ms ease-out;
+  font-family: var(--dg-display);
+  font-size: clamp(11rem, 58vw, 20rem);
+  line-height: 0.9;
+  text-shadow:
+    0 0.05em 0 color-mix(in oklab, var(--dg-accent), black 45%),
+    0 0.12em 0.25em rgb(0 0 0 / 0.5);
+  animation: pop 950ms var(--dg-out) both;
+}
+
+@keyframes rays {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 @keyframes pop {
   from {
     opacity: 0;
-    transform: scale(1.6);
+    transform: scale(2.2) rotate(8deg);
   }
-  30% {
+  22% {
     opacity: 1;
+    transform: scale(0.92) rotate(-3deg);
+  }
+  34% {
+    transform: scale(1.04);
+  }
+  46%,
+  82% {
+    opacity: 1;
+    transform: none;
   }
   to {
-    transform: scale(1);
+    opacity: 0.2;
+    transform: scale(0.75);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .overlay__number {
+  .overlay__number,
+  .overlay::before {
     animation: none;
   }
 }

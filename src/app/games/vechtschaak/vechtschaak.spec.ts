@@ -115,6 +115,30 @@ describe('Vechtschaak', () => {
     expect(submit).toHaveBeenCalledWith({ type: 'move', from: 'e2', to: 'e4' });
   });
 
+  it('sleept een stuk naar een veld, en negeert slepen dat nergens heen gaat', async () => {
+    const { square, submit, fixture, el } = await render(view());
+    // jsdom kent deze functie niet.
+    let under = 'e5';
+    Object.assign(document, { elementFromPoint: () => square(under) });
+    const pointer = (type: string, on: string, clientY: number) =>
+      square(on).dispatchEvent(
+        new PointerEvent(type, { bubbles: true, pointerId: 1, clientX: 0, clientY }),
+      );
+    const drag = async () => {
+      pointer('pointerdown', 'e2', 0);
+      pointer('pointermove', 'e2', -60);
+      await fixture.whenStable();
+      expect(el.querySelectorAll('.piece--held')).toHaveLength(1);
+      pointer('pointerup', 'e2', -60);
+      await fixture.whenStable();
+    };
+    await drag();
+    expect(submit).not.toHaveBeenCalled();
+    under = 'e4';
+    await drag();
+    expect(submit).toHaveBeenCalledWith({ type: 'move', from: 'e2', to: 'e4' });
+  });
+
   it('wisselt van stuk en laat de keuze staan bij een poll', async () => {
     const { click, square, label, set, fixture, submit } = await render(view());
     await click(square('e2'));

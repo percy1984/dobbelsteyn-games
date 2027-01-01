@@ -1,0 +1,406 @@
+@use '../../../styles/game';
+
+:host {
+  display: grid;
+  align-content: safe center;
+  gap: clamp(0.5rem, 2.5cqh, 1rem);
+  padding: 0.75rem;
+  overflow: auto;
+  container-type: size;
+}
+
+.group {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  min-inline-size: 0;
+}
+
+.label {
+  font-size: 0.875rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  max-inline-size: 100%;
+}
+
+.thing {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-weight: 800;
+}
+
+.sr-only {
+  @include game.sr-only;
+}
+
+.thing--dim {
+  opacity: 0.4;
+}
+
+.thing--glow {
+  filter: drop-shadow(0 0 0.5rem var(--dg-accent)) drop-shadow(0 0 0.125rem var(--dg-accent));
+}
+
+// Hier moet je tikken: een ring die klopt.
+.thing--tap {
+  z-index: 1;
+  border-radius: 0.625rem;
+  outline: 3px solid var(--dg-accent);
+  outline-offset: 3px;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 4px solid var(--dg-focus);
+  }
+
+  &:active {
+    scale: 0.94;
+  }
+}
+
+.kind-card {
+  inline-size: min(3.75rem, 21cqh);
+}
+
+.look-hand {
+  flex-wrap: nowrap;
+  gap: 0;
+
+  .kind-card {
+    inline-size: min(3.75rem, 22cqh, 112cqi / var(--n));
+    margin-inline: calc((var(--n) - 3) * -0.0625rem);
+  }
+
+  .thing {
+    rotate: calc((var(--i) - (var(--n) - 1) / 2) * 3deg);
+  }
+}
+
+.kind-num {
+  inline-size: min(3rem, 15cqi);
+  block-size: min(4rem, 21cqh);
+}
+
+.kind-die {
+  --die-size: min(4rem, 22cqh);
+}
+
+.kind-role,
+.kind-who {
+  gap: 0.25rem;
+  inline-size: 5rem;
+  padding: 0.25rem 0;
+
+  dg-role-emblem {
+    inline-size: min(3.25rem, 19cqh);
+  }
+}
+
+.name {
+  font-size: 0.8125rem;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.kind-text {
+  max-inline-size: 17rem;
+  padding: 0.5rem 0.875rem;
+  border-radius: 1rem;
+  background: rgb(0 0 0 / 0.5);
+  line-height: 1.25;
+  text-align: center;
+
+  &.thing--tap {
+    min-block-size: 2.75rem;
+    background: var(--dg-accent);
+    color: var(--dg-on-accent);
+  }
+
+  &.thing--glow {
+    background: #fff6dc;
+    color: #33210a;
+  }
+}
+
+// Borden
+.look-board,
+.look-chess {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), 1fr);
+  gap: 0.3125rem;
+  inline-size: min(100%, 64cqh, 17rem);
+  padding: 0.4375rem;
+  border-radius: 1rem;
+  background: rgb(0 0 0 / 0.3);
+
+  .thing {
+    inline-size: 100%;
+    aspect-ratio: 1;
+  }
+
+  .thing--tap {
+    outline-offset: -2px;
+  }
+}
+
+.look-board .kind-mark {
+  border-radius: 0.5rem;
+  background: rgb(255 255 255 / 0.13);
+}
+
+.kind-mark svg {
+  inline-size: 86%;
+  fill: none;
+  stroke: #ffd94d;
+  stroke-width: 6.5;
+  stroke-linecap: round;
+  filter: drop-shadow(0 2px 0 rgb(0 0 0 / 0.35));
+}
+
+.kind-mark circle {
+  stroke: #7fe5ff;
+}
+
+.look-chess {
+  gap: 0;
+  overflow: hidden;
+  inline-size: min(100%, 86cqh, 19rem);
+  padding: 0;
+  border: 0.375rem solid #5f3a1e;
+
+  .thing {
+    background: #b9794a;
+  }
+
+  .thing:nth-child(odd) {
+    background: #f0d5a8;
+  }
+
+  dg-chess-piece {
+    inline-size: 100%;
+  }
+
+  .thing--glow {
+    filter: none;
+    box-shadow: inset 0 0 0 4px var(--dg-accent);
+  }
+}
+
+// Zeven plekken in een driehoek, in de volgorde van het spel.
+.look-isle {
+  position: relative;
+  display: block;
+  inline-size: min(100%, 92cqh, 17rem);
+  aspect-ratio: 1.15;
+  background: linear-gradient(#93b95c, #517a35);
+  clip-path: polygon(50% 0, 62% 0, 100% 92%, 96% 100%, 4% 100%, 0 92%, 38% 0);
+
+  .thing {
+    position: absolute;
+    inline-size: 19%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #2b2119;
+    box-shadow: inset 0 0.25rem 0.5rem #000;
+    translate: -50% -50%;
+  }
+
+  .thing--tap {
+    outline-offset: 0;
+  }
+
+  .thing:nth-child(1) {
+    inset: 15% auto auto 50%;
+  }
+  .thing:nth-child(2) {
+    inset: 49% auto auto 31%;
+  }
+  .thing:nth-child(3) {
+    inset: 49% auto auto 69%;
+  }
+  .thing:nth-child(4) {
+    inset: 84% auto auto 15%;
+  }
+  .thing:nth-child(5) {
+    inset: 61% auto auto 50%;
+  }
+  .thing:nth-child(6) {
+    inset: 84% auto auto 85%;
+  }
+  .thing:nth-child(7) {
+    inset: 84% auto auto 50%;
+  }
+}
+
+.peg--fire,
+.peg--ice {
+  inline-size: 78%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 30%, #fff3a8, #ff9a1f 45%, #d8360f);
+  box-shadow: 0 0 0.75rem #ff8a2b;
+}
+
+.peg--ice {
+  border-radius: 28%;
+  background: linear-gradient(150deg, #fff, #7fdcff 45%, #1f7fd0);
+  box-shadow: 0 0 0.75rem #6fd0ff;
+  rotate: 45deg;
+  scale: 0.8;
+}
+
+// Mancala: een kuiltje met stenen.
+.kind-pit {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+  gap: 0.125rem;
+  inline-size: min(3.5rem, 14cqi);
+  block-size: min(4.25rem, 17cqh);
+  padding: 0.25rem 0.25rem 1.125rem;
+  border-radius: 1.5rem;
+  background: #2f1a0c;
+  box-shadow:
+    inset 0 0.25rem 0.5rem #000,
+    0 1px 0 #c98a4b;
+
+  // Je eigen bak is groter.
+  &:only-child {
+    inline-size: 9rem;
+  }
+
+  b {
+    position: absolute;
+    inset-block-end: 0.0625rem;
+    font-size: 0.875rem;
+  }
+}
+
+.seed {
+  inline-size: min(0.75rem, 4.5cqh);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff, #37b6d8 40%, #0c5f7d);
+
+  &--1 {
+    background: radial-gradient(circle at 35% 30%, #fff, #ff7a5c 40%, #a82a12);
+  }
+  &--2 {
+    background: radial-gradient(circle at 35% 30%, #fff, #ffc53d 40%, #a86a00);
+  }
+  &--3 {
+    background: radial-gradient(circle at 35% 30%, #fff, #a98aff 40%, #4b2bb0);
+  }
+}
+
+.kind-match {
+  inline-size: min(1.75rem, 9cqi);
+  block-size: min(4.25rem, 24cqh);
+}
+
+.match {
+  position: relative;
+  inline-size: 0.5rem;
+  block-size: 94%;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #f5d79c, #d0a05c);
+
+  &::before {
+    position: absolute;
+    inset: -0.125rem -0.25rem auto;
+    block-size: 1.125rem;
+    border-radius: 50%;
+    background: radial-gradient(circle at 40% 30%, #ff9a80, #e03a24 55%, #a11a0c);
+    content: '';
+  }
+
+  &--burnt {
+    background: #59483a;
+
+    &::before {
+      background: #1d1512;
+    }
+  }
+}
+
+// De leren beker van Blufpoker.
+.kind-cup {
+  inline-size: 7rem;
+  block-size: min(7.5rem, 42cqh);
+}
+
+.cup {
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: 0.5rem 0.5rem 1rem 1rem;
+  background:
+    linear-gradient(#0000 78%, #ffdf9e 78% 81%, #0000 81%),
+    linear-gradient(90deg, #6b3415, #b8713a 40%, #7a3d18);
+  clip-path: polygon(18% 0, 82% 0, 100% 100%, 0 100%);
+}
+
+.coin {
+  display: grid;
+  place-items: center;
+  inline-size: 3rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff3b5, #ffcf3f 55%, #e39c0c);
+  box-shadow: inset 0 0 0 0.1875rem #c98306;
+  color: #4a2c00;
+  font-style: normal;
+}
+
+// Laag toneel: drie rijen moeten nog passen.
+@container (max-height: 13rem) {
+  .group {
+    gap: 0;
+  }
+
+  .kind-pit {
+    block-size: 14cqh;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .thing {
+    animation: arrive 420ms var(--dg-spring) calc(var(--i) * 30ms) backwards;
+  }
+
+  .thing--tap {
+    animation:
+      arrive 420ms var(--dg-spring) calc(var(--i) * 30ms) backwards,
+      beat 1.2s ease-in-out 500ms infinite;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
+
+@keyframes beat {
+  50% {
+    outline-offset: 7px;
+    outline-color: color-mix(in oklab, var(--dg-accent), transparent 45%);
+  }
+}

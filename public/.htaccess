@@ -25,6 +25,9 @@ Options -Indexes -MultiViews
     RewriteRule ^ index.html [L]
 </IfModule>
 
+# Het app-manifest (voor installeren op het beginscherm).
+AddType application/manifest+json .webmanifest
+
 # Nooit uitleveren: dotfiles en bronkaarten.
 <FilesMatch "^\.(?!htaccess$)|\.map$">
     <IfModule mod_authz_core.c>

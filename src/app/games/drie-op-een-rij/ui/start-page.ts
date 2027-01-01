@@ -1,12 +1,14 @@
 import { NgOptimizedImage } from '@angular/common';
 import {
   Component,
+  ElementRef,
   computed,
   effect,
   inject,
   linkedSignal,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { FormField, disabled, form, max, min, validate } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
@@ -45,11 +47,14 @@ const range = (from: number, to: number) =>
   imports: [NgOptimizedImage, RouterLink, FormField, Modal, MechanicsPanel],
   templateUrl: './start-page.html',
   styleUrl: './start-page.scss',
+  host: { class: 'world', 'data-game': 'drie-op-een-rij' },
 })
 export class StartPage {
   protected readonly texts = inject(GameTexts);
   private readonly router = inject(Router);
   private readonly store = inject(SettingsStore);
+
+  private readonly boardGroup = viewChild.required<ElementRef<HTMLDetailsElement>>('boardGroup');
 
   protected readonly settings = this.store.settings;
   protected readonly theme = computed(() => themeById(this.settings().theme));
@@ -147,6 +152,8 @@ export class StartPage {
     const seed = this.chosenSeed();
     if (!seed) {
       this.f.boardNumber().markAsTouched();
+      // Het veld zit in een ingeklapte groep: eerst open, dan pas kan het de focus krijgen.
+      this.boardGroup().nativeElement.open = true;
       document.getElementById('dor-board-number')?.focus();
       return;
     }

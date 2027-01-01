@@ -1,0 +1,166 @@
+:host {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.progress {
+  display: flex;
+  gap: 0.3125rem;
+
+  i {
+    flex: 1;
+    block-size: 0.4375rem;
+    border-radius: 99px;
+    background: rgb(255 255 255 / 0.18);
+    transition: background-color 260ms ease-out;
+  }
+
+  .on {
+    background: var(--dg-accent);
+  }
+}
+
+// Het toneel houdt bij elke stap dezelfde hoogte, zodat de knoppen op hun plek blijven.
+.scene {
+  position: relative;
+  display: grid;
+  align-items: stretch;
+  block-size: clamp(13rem, 42dvh, 23rem);
+  overflow: hidden;
+  border-radius: 1.375rem;
+  background: radial-gradient(
+    100% 90% at 50% 20%,
+    color-mix(in oklab, var(--g-tile), black 18%),
+    color-mix(in oklab, var(--g-base), black 20%)
+  );
+  box-shadow:
+    inset 0 0.25rem 1rem rgb(0 0 0 / 0.4),
+    inset 0 0 0 1px rgb(255 255 255 / 0.12);
+}
+
+.scene > dg-confetti {
+  position: absolute;
+  inset: 0;
+}
+
+.caption {
+  min-block-size: 8.5rem;
+
+  // Onder de laatste stap staat nog een knop naar de regels.
+  &--last {
+    min-block-size: 5rem;
+  }
+
+  h3 {
+    margin: 0 0 0.25rem;
+    font-size: 1.375rem;
+    outline: none;
+  }
+
+  p {
+    margin: 0;
+    line-height: 1.45;
+  }
+
+  .todo {
+    margin-top: 0.5rem;
+    color: var(--dg-accent);
+    font-weight: 800;
+  }
+}
+
+.nav {
+  // Op een klein scherm blijven de knoppen in beeld terwijl de tekst eronderdoor schuift.
+  position: sticky;
+  z-index: 2;
+  inset-block-end: 0;
+  margin-block-end: -0.5rem;
+  padding-block: 0.25rem 0.5rem;
+  background: var(--dg-surface);
+  box-shadow: 0 1.5rem 0 var(--dg-surface);
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 0.625rem;
+}
+
+.link {
+  position: relative;
+  z-index: 3;
+  min-block-size: 2.75rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 3px solid var(--dg-focus);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .todo {
+    animation: nudge 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes nudge {
+  50% {
+    translate: 0.25rem 0;
+  }
+}
+
+// Klein scherm: de opdracht staat bovenaan, zodat die altijd boven de knoppen te lezen is.
+@media (max-height: 42rem) {
+  :host {
+    gap: 0.5rem;
+  }
+
+  .scene {
+    block-size: clamp(11.5rem, 34dvh, 15rem);
+  }
+
+  .caption {
+    display: flex;
+    flex-direction: column;
+    min-block-size: 7.5rem;
+
+    h3 {
+      order: -2;
+      font-size: 1.1875rem;
+    }
+
+    .todo {
+      order: -1;
+      margin-block: 0 0.25rem;
+    }
+  }
+}
+
+// Liggende telefoon: toneel links, tekst en knoppen rechts.
+@media (max-height: 30rem) and (min-width: 36rem) {
+  :host {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto auto;
+    gap: 0.5rem 1rem;
+  }
+
+  .progress {
+    grid-column: 1 / -1;
+  }
+
+  .scene {
+    grid-row: 2 / span 3;
+    block-size: clamp(11.5rem, 100dvh - 10rem, 20rem);
+  }
+
+  .caption,
+  .caption--last {
+    min-block-size: 0;
+  }
+}

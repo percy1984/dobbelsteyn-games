@@ -1,28 +1,38 @@
 <main class="start">
-  <h1 class="start__title">{{ texts.t('titel') }}</h1>
-  <div class="start__stones" aria-hidden="true">
-    @for (img of stones(); track $index) {
-      <img [ngSrc]="img" width="100" height="100" alt="" priority />
-    }
-  </div>
-  <p class="start__intro">{{ texts.t('start.intro') }}</p>
+  <div class="hero">
+    <div class="hero__rays" aria-hidden="true"></div>
+    <div class="hero__stones" aria-hidden="true">
+      @for (img of stones(); track $index) {
+        <img [ngSrc]="img" width="100" height="100" alt="" priority />
+      }
+    </div>
+    <h1 class="hero__title">{{ texts.t('titel') }}</h1>
 
-  <div class="start__actions">
-    @if (progress()) {
-      <button type="button" class="button" (click)="continueGame()" aria-describedby="dor-progress">
-        {{ texts.t('start.verder') }}
+    <div class="hero__actions">
+      @if (progress()) {
+        <button
+          type="button"
+          class="button button--big button--wide"
+          (click)="continueGame()"
+          aria-describedby="dor-progress"
+        >
+          {{ texts.t('start.verder') }}
+        </button>
+        <p class="start__note" id="dor-progress">{{ progressLabel() }}</p>
+      }
+      <button
+        type="button"
+        class="button button--big button--wide"
+        [class.button--secondary]="!!progress()"
+        (click)="newGame()"
+      >
+        {{ texts.t('start.nieuw') }}
       </button>
-      <p class="start__note" id="dor-progress">{{ progressLabel() }}</p>
-    }
-    <button
-      type="button"
-      class="button"
-      [class.button--secondary]="!!progress()"
-      (click)="newGame()"
-    >
-      {{ texts.t('start.nieuw') }}
-    </button>
-    <a class="button button--secondary" routerLink="uitleg">{{ texts.t('start.uitleg') }}</a>
+      <a class="button button--secondary button--wide" routerLink="uitleg">{{
+        texts.t('start.uitleg')
+      }}</a>
+    </div>
+    <p class="hero__intro">{{ texts.t('start.intro') }}</p>
   </div>
 
   <section class="settings" aria-labelledby="dor-settings-title">
@@ -31,8 +41,21 @@
     <fieldset class="group">
       <legend>{{ texts.t('modus.label') }}</legend>
       @for (m of modes; track m) {
-        <label class="choice">
+        <label class="choice choice--mode">
           <input type="radio" [value]="m" [formField]="f.mode" />
+          <svg class="choice__icon" viewBox="0 0 24 24" aria-hidden="true">
+            @switch (m) {
+              @case ('beurten') {
+                <path d="M4 9h13l-4-4M20 15H7l4 4" />
+              }
+              @case ('tijd') {
+                <path d="M7 4h10M7 20h10M8 4c0 5 8 6 8 8s-8 3-8 8M16 4c0 5-8 6-8 8s8 3 8 8" />
+              }
+              @default {
+                <path d="M5 19C4 10 9 5 19 5c1 10-5 15-13 13M5 20c2-5 5-8 9-10" />
+              }
+            }
+          </svg>
           <span>
             <strong>{{ texts.text('modus.' + m) }}</strong>
             <span class="choice__hint">{{ texts.text('modus.' + m + '.uitleg') }}</span>
@@ -43,7 +66,7 @@
 
     <fieldset class="group">
       <legend>{{ texts.t('moeilijk.label') }}</legend>
-      <div class="inline">
+      <div class="inline inline--equal">
         @for (d of difficulties; track d) {
           <label class="choice">
             <input type="radio" [value]="d" [formField]="f.difficulty" />
@@ -53,49 +76,54 @@
       </div>
     </fieldset>
 
-    <fieldset class="group">
-      <legend>{{ texts.t('bordkeuze.label') }}</legend>
-      @for (b of boards; track b) {
-        <label class="choice">
-          <input type="radio" [value]="b" [formField]="f.board" />
-          <span>{{ texts.text('bordkeuze.' + b) }}</span>
-        </label>
-      }
-      @if (model().board === 'nummer') {
-        <div class="field">
-          <label for="dor-board-number">{{ texts.t('bordkeuze.nummerLabel') }}</label>
-          <input
-            id="dor-board-number"
-            type="text"
-            autocomplete="off"
-            spellcheck="false"
-            aria-describedby="dor-board-number-hint dor-board-number-error"
-            [formField]="f.boardNumber"
-          />
-          <span class="field__hint" id="dor-board-number-hint">{{
-            texts.t('bordkeuze.nummerHint')
-          }}</span>
-          <span class="field__error" id="dor-board-number-error">
-            @if (f.boardNumber().touched() && f.boardNumber().invalid()) {
-              {{ texts.t('bordkeuze.nummerFout') }}
-            }
-          </span>
-        </div>
-      }
-    </fieldset>
+    <details class="more" #boardGroup>
+      <summary>{{ texts.t('groep.bord') }}</summary>
+      <div class="more__body">
+        <fieldset class="group">
+          <legend>{{ texts.t('bordkeuze.label') }}</legend>
+          @for (b of boards; track b) {
+            <label class="choice">
+              <input type="radio" [value]="b" [formField]="f.board" />
+              <span>{{ texts.text('bordkeuze.' + b) }}</span>
+            </label>
+          }
+          @if (model().board === 'nummer') {
+            <div class="field">
+              <label for="dor-board-number">{{ texts.t('bordkeuze.nummerLabel') }}</label>
+              <input
+                id="dor-board-number"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                aria-describedby="dor-board-number-hint dor-board-number-error"
+                [formField]="f.boardNumber"
+              />
+              <span class="field__hint" id="dor-board-number-hint">{{
+                texts.t('bordkeuze.nummerHint')
+              }}</span>
+              <span class="field__error" id="dor-board-number-error">
+                @if (f.boardNumber().touched() && f.boardNumber().invalid()) {
+                  {{ texts.t('bordkeuze.nummerFout') }}
+                }
+              </span>
+            </div>
+          }
+        </fieldset>
 
-    <fieldset class="group">
-      <legend>{{ texts.t('thema.label') }}</legend>
-      <div class="inline">
-        @for (th of themes; track th.id) {
-          <label class="choice choice--theme">
-            <input type="radio" [value]="th.id" [formField]="f.theme" />
-            <img [ngSrc]="th.tiles[0]" width="100" height="100" alt="" />
-            <span>{{ texts.t(th.nameKey) }}</span>
-          </label>
-        }
+        <fieldset class="group">
+          <legend>{{ texts.t('thema.label') }}</legend>
+          <div class="inline inline--equal">
+            @for (th of themes; track th.id) {
+              <label class="choice choice--theme">
+                <input type="radio" [value]="th.id" [formField]="f.theme" />
+                <img [ngSrc]="th.tiles[0]" width="100" height="100" alt="" />
+                <span>{{ texts.t(th.nameKey) }}</span>
+              </label>
+            }
+          </div>
+        </fieldset>
       </div>
-    </fieldset>
+    </details>
 
     <details class="more">
       <summary>{{ texts.t('groep.elementen') }}</summary>
@@ -188,7 +216,7 @@
       <summary>{{ texts.t('groep.geluid') }}</summary>
       <div class="more__body">
         <label class="choice choice--check">
-          <input type="checkbox" [formField]="f.sound" />
+          <input type="checkbox" role="switch" [formField]="f.sound" />
           <strong>{{ texts.t('geluid.aan') }}</strong>
         </label>
         <div class="field">
@@ -198,21 +226,23 @@
       </div>
     </details>
 
-    <section class="scores" aria-labelledby="dor-scores-title">
-      <h2 id="dor-scores-title" class="settings__title">{{ texts.t('scores.titel') }}</h2>
-      <p class="start__note">{{ scoresFor() }}</p>
-      @if (scores().length > 0) {
-        <ol class="scores__list">
-          @for (entry of scores(); track $index) {
-            <li>{{ texts.t('scores.regel', { n: entry.score, level: entry.level }) }}</li>
-          }
-        </ol>
-      } @else {
-        <p class="start__note">{{ texts.t('scores.leeg') }}</p>
-      }
-    </section>
+    <details class="more">
+      <summary>{{ texts.t('scores.titel') }}</summary>
+      <div class="more__body">
+        <p class="start__note">{{ scoresFor() }}</p>
+        @if (scores().length > 0) {
+          <ol class="scores">
+            @for (entry of scores(); track $index) {
+              <li>{{ texts.t('scores.regel', { n: entry.score, level: entry.level }) }}</li>
+            }
+          </ol>
+        } @else {
+          <p class="start__note">{{ texts.t('scores.leeg') }}</p>
+        }
+      </div>
+    </details>
 
-    <div class="start__actions">
+    <div class="foot">
       <button type="button" class="button button--secondary" (click)="resetAsked.set(true)">
         {{ texts.t('reset.knop') }}
       </button>

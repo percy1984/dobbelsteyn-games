@@ -26,107 +26,183 @@ const GOAL_MECH = {
 } as const;
 
 /**
- * Score, doelen, beurten of tijd, bordnummer en de knoppen Hint en Pauze. Met `compact` (Groot
- * scherm) alleen beurten of tijd, de doelen kort en de knoppen, zodat het bord zo groot mogelijk wordt.
+ * De balk boven het bord (level, score, beurten of tijd, doelen) en het dashboard eronder (hamer,
+ * hint, terugnemen, groot scherm en pauze), bij de duim. Met `compact` (Groot scherm) vervallen het
+ * level en het bordnummer, zodat het bord zo groot mogelijk wordt. De twee delen zijn losse vakken in
+ * het raster van de spelpagina.
  */
 @Component({
   selector: 'dg-dor-hud',
   imports: [NgOptimizedImage],
   template: `
-    @if (compact()) {
-      <section class="mini" [attr.aria-label]="texts.t('hud.doelen')">
-        <div class="mini__stats">
-          @if (state().movesLeft !== null) {
-            <p class="mini__stat">{{ texts.t('hud.beurten', { n: state().movesLeft ?? 0 }) }}</p>
-          }
-          @if (time(); as t) {
-            <p class="mini__stat" [class.hud__warn]="t.warn">{{ texts.t('hud.tijd', { t: t.text }) }}</p>
-          }
-          <ul class="mini__goals">
-            @for (goal of goals(); track goal.kind) {
-              <li class="goal" [class.goal--done]="goal.done">
-                @if (goal.img) {
-                  <img class="goal__icon" [ngSrc]="goal.img" width="100" height="100" alt="" />
-                } @else {
-                  <span class="goal__icon goal__icon--gold" aria-hidden="true"></span>
-                }
-                <span class="visually-hidden">{{ goal.text }}</span>
-                <span aria-hidden="true">{{ goal.short }}</span>
-              </li>
-            }
-          </ul>
-        </div>
-        @if (hammerMode()) {
-          <p class="hud__hint">{{ hammerLevel() === 3 ? texts.t('hamer.kiesSteen') : texts.t('hamer.kies', { n: hammerLevel() }) }}</p>
+    <section class="top" [class.top--compact]="compact()" [attr.aria-label]="texts.t('hud.doelen')">
+      <div class="top__row">
+        @if (!compact()) {
+          <button type="button" class="level" (click)="copy()">
+            <strong class="level__name">{{ texts.t('hud.level', { n: level() }) }}</strong>
+            <span class="level__board">
+              @if (copied()) {
+                {{ texts.t('hud.gekopieerd') }}
+              } @else {
+                <span class="level__number">{{
+                  texts.t('hud.bord', { nummer: boardNumber() })
+                }}</span>
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M5.5 5.5V2.5h8v8h-3M2.5 5.5h8v8h-8z" />
+                </svg>
+                <span class="visually-hidden">{{ texts.t('hud.kopieer') }}</span>
+              }
+            </span>
+          </button>
         }
-        <div class="mini__actions">
-          @if (hammerMode()) {
-            <button type="button" class="button" (click)="hammerRequested.emit()">{{ texts.t('hamer.annuleren') }}</button>
-          } @else if (hammerUsable()) {
-            <button type="button" class="button" (click)="hammerRequested.emit()">{{ texts.t('hamer.knop') }}</button>
+        <p class="stat stat--score">
+          <span class="visually-hidden">{{ texts.t('hud.punten', { n: state().score }) }}</span>
+          <span class="stat__label" aria-hidden="true">{{ texts.t('hud.puntenKort') }}</span>
+          @for (score of [state().score]; track score) {
+            <span class="stat__value" aria-hidden="true">{{ score }}</span>
           }
-          <button type="button" class="button button--secondary" (click)="hintRequested.emit()" [disabled]="busy()">{{ texts.t('hud.hint') }}</button>
-          @if (canUndo()) {
-            <button type="button" class="button button--secondary" (click)="undoRequested.emit()">{{ texts.t('terug.knop') }}</button>
-          }
-          <button type="button" class="button" (click)="pauseRequested.emit()">{{ texts.t('hud.pauze') }}</button>
-          <button type="button" class="button button--secondary" (click)="sizeToggled.emit()">{{ texts.t('scherm.klein') }}</button>
-        </div>
-      </section>
-    } @else {
-    <section class="hud" [attr.aria-label]="texts.t('hud.doelen')">
-      <p class="hud__level">{{ texts.t('hud.level', { n: level() }) }}</p>
-      <p class="hud__line">{{ texts.t('hud.punten', { n: state().score }) }}</p>
-      @if (state().movesLeft !== null) {
-        <p class="hud__line hud__big">{{ texts.t('hud.beurten', { n: state().movesLeft ?? 0 }) }}</p>
-      }
-      @if (time(); as t) {
-        <p class="hud__line hud__big" [class.hud__warn]="t.warn">{{ texts.t('hud.tijd', { t: t.text }) }}</p>
-      }
-      <ul class="hud__goals">
+        </p>
+        @if (state().movesLeft !== null) {
+          <p class="stat stat--moves" [class.stat--warn]="(state().movesLeft ?? 0) <= 5">
+            <span class="visually-hidden">{{
+              texts.t('hud.beurten', { n: state().movesLeft ?? 0 })
+            }}</span>
+            <span class="stat__label" aria-hidden="true">{{ texts.t('hud.beurtenKort') }}</span>
+            @for (moves of [state().movesLeft]; track moves) {
+              <span class="stat__value" aria-hidden="true">{{ moves }}</span>
+            }
+          </p>
+        }
+        @if (time(); as t) {
+          <p class="stat stat--moves" [class.stat--warn]="t.warn">
+            <span class="visually-hidden">{{ texts.t('hud.tijd', { t: t.text }) }}</span>
+            <span class="stat__label" aria-hidden="true">{{ texts.t('hud.tijdKort') }}</span>
+            <span class="stat__value" aria-hidden="true">{{ t.text }}</span>
+          </p>
+        }
+      </div>
+      <ul class="goals">
         @for (goal of goals(); track goal.kind) {
-          <li class="goal" [class.goal--done]="goal.done">
+          <li class="goal" [class.goal--done]="goal.done" [attr.data-goal]="goal.kind">
             @if (goal.img) {
               <img class="goal__icon" [ngSrc]="goal.img" width="100" height="100" alt="" />
             } @else {
               <span class="goal__icon goal__icon--gold" aria-hidden="true"></span>
             }
-            <span>{{ goal.text }}</span>
+            <span class="visually-hidden">{{ goal.text }}</span>
+            @if (goal.done) {
+              <svg class="goal__check" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m5 12.5 4.5 4.5L19 7.5" />
+              </svg>
+            } @else {
+              @for (short of [goal.short]; track short) {
+                <span class="goal__count" aria-hidden="true">{{ short }}</span>
+              }
+            }
           </li>
         }
       </ul>
-      <div class="hammer">
-        <img class="hammer__icon" [ngSrc]="hammerImg()" width="100" height="100" alt="" />
-        <div class="hammer__info">
-          <span class="hammer__label">{{ hammerLevel() > 0 ? texts.t('hamer.niveau', { n: hammerLevel() }) : texts.t('hamer.laden') }}</span>
-          <progress class="hammer__meter" [attr.aria-label]="texts.t('hamer.knop')" [value]="hammerFill()" max="100"></progress>
-        </div>
-      </div>
-      @if (hammerMode()) {
-        <p class="hud__hint">{{ hammerLevel() === 3 ? texts.t('hamer.kiesSteen') : texts.t('hamer.kies', { n: hammerLevel() }) }}</p>
-        <button type="button" class="button button--big" (click)="hammerRequested.emit()">{{ texts.t('hamer.annuleren') }}</button>
-      } @else {
-        <button type="button" class="button" [disabled]="!hammerUsable()" (click)="hammerRequested.emit()">
-          {{ texts.t('hamer.knop') }}
-        </button>
-      }
-      <p class="hud__busy" [class.hud__busy--on]="busy()" aria-hidden="true">{{ texts.t('hud.bezig') }}</p>
-      <div class="hud__actions">
-        <button type="button" class="button button--secondary" (click)="hintRequested.emit()" [disabled]="busy()">{{ texts.t('hud.hint') }}</button>
-        <button type="button" class="button" (click)="pauseRequested.emit()">{{ texts.t('hud.pauze') }}</button>
-        @if (canUndo()) {
-          <button type="button" class="button button--secondary" (click)="undoRequested.emit()">{{ texts.t('terug.knop') }}</button>
-        }
-        <button type="button" class="button button--secondary" (click)="sizeToggled.emit()">{{ texts.t('scherm.groot') }}</button>
-      </div>
-      <p class="hud__board">
-        <span>{{ texts.t('hud.bord', { nummer: boardNumber() }) }}</span>
-        <button type="button" class="button button--secondary button--small" (click)="copy()">
-          {{ copied() ? texts.t('hud.gekopieerd') : texts.t('hud.kopieer') }}
-        </button>
-      </p>
     </section>
-    }
+
+    <div class="dock">
+      <p class="dock__note" [class.dock__note--hammer]="hammerMode()">
+        @if (hammerMode()) {
+          {{
+            hammerLevel() === 3
+              ? texts.t('hamer.kiesSteen')
+              : texts.t('hamer.kies', { n: hammerLevel() })
+          }}
+        } @else {
+          <span class="dock__busy" [class.dock__busy--on]="busy()" aria-hidden="true">{{
+            texts.t('hud.bezig')
+          }}</span>
+        }
+      </p>
+      <div class="dock__row">
+        <button
+          type="button"
+          class="tool tool--hint"
+          (click)="hintRequested.emit()"
+          [disabled]="busy()"
+        >
+          <span class="tool__face" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M9 17.5h6M10 20.5h4M12 3.5a6 6 0 0 0-3.5 10.900c.4.3.7.8.7 1.3h5.600c0-.5.3-1 .7-1.3A6 6 0 0 0 12 3.5z"
+              />
+            </svg>
+          </span>
+          {{ texts.t('hud.hint') }}
+        </button>
+        @if (canUndo()) {
+          <button
+            type="button"
+            class="tool tool--undo"
+            [attr.aria-label]="texts.t('terug.knop')"
+            (click)="undoRequested.emit()"
+          >
+            <span class="tool__face" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M8.5 5 4.5 9l4 4M5 9h8.5a5 5 0 0 1 0 10H8" /></svg>
+            </span>
+            {{ texts.t('terug.ja') }}
+          </button>
+        }
+        <div
+          class="hammer"
+          [class.hammer--ready]="hammerUsable()"
+          [class.hammer--on]="hammerMode()"
+        >
+          <span class="visually-hidden">{{
+            hammerLevel() > 0
+              ? texts.t('hamer.niveau', { n: hammerLevel() })
+              : texts.t('hamer.laden')
+          }}</span>
+          <progress
+            class="visually-hidden"
+            [attr.aria-label]="texts.t('hamer.knop')"
+            [value]="hammerFill()"
+            max="100"
+          ></progress>
+          <button
+            type="button"
+            class="hammer__button"
+            [style.--fill]="hammerFill() + '%'"
+            [disabled]="!hammerMode() && !hammerUsable()"
+            (click)="hammerRequested.emit()"
+          >
+            <span class="hammer__face" aria-hidden="true">
+              @if (hammerMode()) {
+                <svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg>
+              } @else {
+                <img [ngSrc]="hammerImg()" width="100" height="100" alt="" />
+              }
+            </span>
+            {{ hammerMode() ? texts.t('hamer.annuleren') : texts.t('hamer.knop') }}
+          </button>
+          @if (hammerLevel() > 0 && !hammerMode()) {
+            <span class="hammer__level" aria-hidden="true">{{ hammerLevel() }}</span>
+          }
+        </div>
+        <button type="button" class="tool tool--size" (click)="sizeToggled.emit()">
+          <span class="tool__face" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              @if (compact()) {
+                <path d="M9.5 4.5v5h-5M14.5 4.5v5h5M9.5 19.5v-5h-5M14.5 19.5v-5h5" />
+              } @else {
+                <path d="M4.5 9.5v-5h5M19.5 9.5v-5h-5M4.5 14.5v5h5M19.5 14.5v5h-5" />
+              }
+            </svg>
+          </span>
+          {{ compact() ? texts.t('scherm.klein') : texts.t('scherm.groot') }}
+        </button>
+        <button type="button" class="tool tool--pause" (click)="pauseRequested.emit()">
+          <span class="tool__face" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M8.5 5.5v13M15.5 5.5v13" /></svg>
+          </span>
+          {{ texts.t('hud.pauze') }}
+        </button>
+      </div>
+    </div>
   `,
   styleUrl: './hud.scss',
 })
@@ -178,11 +254,15 @@ export class Hud {
       const text =
         goal.kind === 'goud'
           ? this.texts.t('doel.goud', { n: goal.target - goal.done })
-          : this.texts.t(`doel.${goal.kind}` as GameTextKey, { done: goal.done, target: goal.target });
+          : this.texts.t(`doel.${goal.kind}` as GameTextKey, {
+              done: goal.done,
+              target: goal.target,
+            });
       return {
         kind: goal.kind,
         text,
-        short: goal.kind === 'goud' ? String(goal.target - goal.done) : `${goal.done}/${goal.target}`,
+        short:
+          goal.kind === 'goud' ? String(goal.target - goal.done) : `${goal.done}/${goal.target}`,
         img: mech ? mechanicImage(this.theme(), mech, goal.kind === 'schat' ? 1 : 0) : null,
         done: goal.done >= goal.target,
       };

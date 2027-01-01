@@ -125,7 +125,7 @@ final class CanastaTest extends GameContractTestCase
     public function testOnlyTheTwoVersusTwoVariantAsksThePartner(): void
     {
         $this->assertSame(['target' => '5000'], (new Canasta('1v1'))->normalizeSettings(['askPartner' => 'on']));
-        $this->assertSame(['target' => '4000', 'askPartner' => 'on'], (new Canasta('2v2'))->normalizeSettings(['target' => '4000']));
+        $this->assertSame(['target' => '4000', 'askPartner' => 'off'], (new Canasta('2v2'))->normalizeSettings(['target' => '4000']));
         $this->expectException(\InvalidArgumentException::class);
         new Canasta('3v3');
     }
@@ -570,7 +570,7 @@ final class CanastaTest extends GameContractTestCase
 
     public function testAskingThePartner(): void
     {
-        $state = $this->state(['hands' => [['SK', 'HK', 'DK', 'S6'], ['S9'], ['S9'], ['S9']], 'melds' => [['4' => $this->canasta()], []]], '2v2');
+        $state = $this->state(['hands' => [['SK', 'HK', 'DK', 'S6'], ['S9'], ['S9'], ['S9']], 'melds' => [['4' => $this->canasta()], []]], '2v2', ['askPartner' => 'on']);
         $kings = ['type' => 'meld', 'groups' => [$this->group('K', 'SK', 'HK', 'DK')]];
         $asked = $this->step($state, ['type' => 'askOut'])->state;
         $game = new Canasta('2v2');
@@ -589,7 +589,8 @@ final class CanastaTest extends GameContractTestCase
         $out = $this->step($this->step($yes, $kings)->state, ['type' => 'discard', 'card' => 'S6']);
         $this->assertSame([[0, 2], [1, 3]], array_column($out->events[1]['scores'], 'seats'));
 
-        $this->assertRefused($this->state([], '2v2', ['askPartner' => 'off']), ['type' => 'askOut']);
+        // Standaard staat vragen uit.
+        $this->assertRefused($this->state([], '2v2'), ['type' => 'askOut']);
         $this->assertRefused($this->state(), ['type' => 'askOut']);
     }
 

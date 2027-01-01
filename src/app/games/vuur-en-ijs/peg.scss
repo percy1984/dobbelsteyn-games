@@ -1,0 +1,66 @@
+// De vlam brandt en het kristal glinstert alleen binnen `.alive`: overal tegelijk is zwaar voor een telefoon.
+.outline {
+  stroke: #fff8e6;
+  stroke-linejoin: round;
+  stroke-width: 2.5;
+}
+
+.glow {
+  opacity: 0.75;
+}
+
+.flame {
+  transform-box: fill-box;
+  transform-origin: 50% 90%;
+}
+
+.glint {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :host-context(.alive) {
+    .flame {
+      animation: flicker 620ms ease-in-out infinite alternate;
+    }
+
+    .flame--inner {
+      animation-duration: 410ms;
+    }
+
+    .glint {
+      animation: glint 2.6s ease-in-out infinite;
+    }
+  }
+}
+
+@keyframes flicker {
+  from {
+    transform: scale(1, 0.94) skewX(-3deg);
+  }
+
+  to {
+    transform: scale(0.94, 1.1) skewX(4deg);
+  }
+}
+
+@keyframes glint {
+  0%,
+  70% {
+    opacity: 0;
+    transform: scale(0.2) rotate(0);
+  }
+
+  82% {
+    opacity: 1;
+    transform: scale(1) rotate(45deg);
+  }
+
+  94%,
+  100% {
+    opacity: 0;
+    transform: scale(0.2) rotate(90deg);
+  }
+}

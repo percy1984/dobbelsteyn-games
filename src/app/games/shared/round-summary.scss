@@ -11,23 +11,78 @@
 
 table {
   width: min(100%, 24rem);
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0 0.25rem;
 }
 
 caption {
   padding-bottom: 0.25rem;
-  font-weight: 700;
+  font-family: var(--dg-display);
+  font-size: 1.375rem;
 }
 
 th,
 td {
-  padding: 0.125rem 0.5rem;
-  border-bottom: 1px solid var(--dg-border);
+  padding: 0.25rem 0.75rem;
   text-align: end;
 }
 
 th:first-child {
   text-align: start;
+}
+
+th:first-child > span {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+thead th {
+  padding-block: 0;
+  color: var(--dg-muted);
+  font-size: 0.8125rem;
+}
+
+tbody {
+  --avatar-size: 1.75rem;
+
+  th,
+  td {
+    background: rgb(0 0 0 / 0.26);
+  }
+
+  td {
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+
+  td:last-child {
+    border-radius: 0 0.875rem 0.875rem 0;
+    font-family: var(--dg-display);
+    font-size: 1.1875rem;
+  }
+
+  th {
+    border-radius: 0.875rem 0 0 0.875rem;
+  }
+
+  // Wie er het beste voor staat.
+  tr:first-child > * {
+    background: color-mix(in oklab, var(--dg-accent) 30%, var(--dg-bg));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  tbody tr {
+    animation: row 420ms calc(var(--i) * 80ms) var(--dg-spring) backwards;
+  }
+}
+
+@keyframes row {
+  from {
+    opacity: 0;
+    transform: translateX(-1.5rem);
+  }
 }
 
 // Weinig hoogte (telefoon op zijn kant): de knop boven de tabel, zodat hij altijd in beeld is, of

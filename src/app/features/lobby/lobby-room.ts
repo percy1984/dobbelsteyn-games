@@ -1,9 +1,14 @@
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { NgOptimizedImage } from '@angular/common';
+import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { GAME_PREFERENCES, TEAM_GAMES } from '../../games/game-components';
+import { Fx } from '../../core/fx/fx';
+import { gameInfo } from '../../core/games/game-catalog';
 import { I18n } from '../../core/i18n/i18n';
 import { LobbyApi } from '../../core/lobby/lobby-api';
 import { LobbyView, SeatView } from '../../core/lobby/lobby.models';
+import { Avatar } from '../../shared/avatar/avatar';
 import { ChatPanel } from '../chat/chat-panel';
+import { GameIntro } from '../guide/game-intro';
 import { AwayNotice } from './away-notice';
 import { Countdown } from './countdown';
 import { PreferencesButton } from './preferences-button';
@@ -21,10 +26,13 @@ const BOT_LEVELS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
  */
 @Component({
   imports: [
+    Avatar,
     AwayNotice,
     ChatPanel,
     Countdown,
+    GameIntro,
     LobbySettings,
+    NgOptimizedImage,
     PreferencesButton,
     QrShare,
     ReadyCheckDialog,
@@ -32,15 +40,18 @@ const BOT_LEVELS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
   selector: 'dg-lobby-room',
   styleUrl: './lobby-room.scss',
   template: `
-    <section class="card room" aria-labelledby="room-title">
+    <section class="room" aria-labelledby="room-title">
       <div class="room__top">
+        @if (image(); as image) {
+          <img class="room__art" [ngSrc]="image" width="64" height="64" alt="" priority />
+        }
         <h1 id="room-title">{{ i18n.gameName(lobby().game) }}</h1>
         @if (hasPreferences()) {
           <dg-preferences-button [game]="lobby().game" />
         }
       </div>
 
-      <p class="room__code">
+      <div class="room__code">
         <span class="room__label">{{ i18n.t('lobby.code') }}</span>
         <strong class="room__value">{{ lobby().code }}</strong>
         @if (lobby().isPrivate) {
@@ -49,14 +60,19 @@ const BOT_LEVELS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
         @if (waiting()) {
           <dg-qr-share [lobby]="lobby()" />
         }
-      </p>
+      </div>
+
+      @if (waiting()) {
+        <dg-game-intro class="room__guide" [slug]="lobby().game" [compact]="true" />
+      }
 
       <h2>
         {{ i18n.t('lobby.players', { count: lobby().seats.length, max: lobby().maxPlayers }) }}
       </h2>
       <ul class="seats">
         @for (seat of lobby().seats; track seat.seatNo) {
-          <li class="seat">
+          <li class="seat" [class.seat--me]="seat.seatNo === lobby().me?.seatNo">
+            <dg-avatar [name]="seat.name" [bot]="seat.kind === 'bot'" [seat]="seat.seatNo" />
             <span class="seat__name">{{ seat.name }}</span>
             @if (teams()) {
               <span class="badge">{{ i18n.t('seat.team', { team: $index % 2 ? 'B' : 'A' }) }}</span>
@@ -96,11 +112,14 @@ const BOT_LEVELS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
                   }
                 </select>
                 <button
-                  class="button button--small button--secondary"
+                  class="icon-button"
                   type="button"
+                  [attr.aria-label]="i18n.t('bot.remove') + ': ' + seat.name"
                   (click)="removeBot(seat)"
                 >
-                  {{ i18n.t('bot.remove') }}
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path d="M6 6l12 12M18 6L6 18" />
+                  </svg>
                 </button>
               } @else {
                 <span class="badge badge--creator seat__action">{{
@@ -126,6 +145,12 @@ const BOT_LEVELS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
                 {{ i18n.t('seat.down') }}
               </button>
             }
+          </li>
+        }
+        @for (free of freeSeats(); track free) {
+          <li class="free-seat" aria-hidden="true">
+            <span class="free-seat__hole">+</span>
+            {{ i18n.t('seat.free') }}
           </li>
         }
       </ul>
@@ -162,9 +187,9 @@ const BOT_LEVELS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
       <dg-lobby-settings [lobby]="lobby()" (changed)="lobbyChange.emit($event)" />
 
       @if (waiting() && lobby().readyCheck) {
-        <div class="start">
+        <div class="start start--bar">
           @if (!meReady()) {
-            <button class="button" type="button" (click)="ready()">
+            <button class="button button--big button--wide" type="button" (click)="ready()">
               {{ i18n.t('ready.me') }}
             </button>
           }
@@ -176,8 +201,13 @@ const BOT_LEVELS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
           }
         </div>
       } @else if (waiting() && lobby().me?.canManage) {
-        <div class="start">
-          <button class="button" type="button" [disabled]="!enoughPlayers()" (click)="start()">
+        <div class="start start--bar">
+          <button
+            class="button button--big button--wide"
+            type="button"
+            [disabled]="!enoughPlayers()"
+            (click)="start()"
+          >
             {{ i18n.t('start.button') }}
           </button>
           @if (enoughPlayers()) {
@@ -187,7 +217,7 @@ const BOT_LEVELS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
           }
         </div>
       } @else if (waiting()) {
-        <p class="hint">{{ i18n.t('start.waiting') }}</p>
+        <p class="hint hint--wait">{{ i18n.t('start.waiting') }}</p>
       }
 
       @if (waiting()) {
@@ -198,8 +228,10 @@ const BOT_LEVELS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
         <dg-countdown [endsAt]="countdownEndsAt()!" />
       }
 
-      <h2>{{ i18n.t('chat.title') }}</h2>
-      <dg-chat-panel [lobby]="lobby()" (lobbyChange)="lobbyChange.emit($event)" />
+      <section class="card block">
+        <h2>{{ i18n.t('chat.title') }}</h2>
+        <dg-chat-panel [lobby]="lobby()" (lobbyChange)="lobbyChange.emit($event)" />
+      </section>
 
       @if (waiting()) {
         <button class="button button--secondary leave" type="button" (click)="leave.emit()">
@@ -225,6 +257,16 @@ export class LobbyRoom {
   protected readonly newBotLevel = signal(5);
 
   protected readonly waiting = computed(() => this.lobby().status === 'waiting');
+  protected readonly image = computed(() => gameInfo(this.lobby().game)?.image);
+  /** Lege stoelen: genoeg om te beginnen, en altijd één extra zolang er plaats is. */
+  protected readonly freeSeats = computed(() => {
+    const { seats, minPlayers, maxPlayers, status } = this.lobby();
+    if (status !== 'waiting') {
+      return [];
+    }
+    const count = Math.min(maxPlayers, Math.max(minPlayers, seats.length + 1)) - seats.length;
+    return Array.from({ length: Math.max(0, count) }, (_, index) => index);
+  });
   protected readonly enoughPlayers = computed(
     () => this.lobby().seats.length >= this.lobby().minPlayers,
   );
@@ -245,6 +287,19 @@ export class LobbyRoom {
 
   /** Speelt deze game in teams (zie `TEAM_GAMES`)? */
   protected readonly teams = computed(() => TEAM_GAMES.has(this.lobby().game));
+
+  constructor() {
+    // Er schuift iemand aan: dat mag je horen.
+    const fx = inject(Fx);
+    let before: number | null = null;
+    effect(() => {
+      const count = this.lobby().seats.length;
+      if (before !== null && count > before) {
+        fx.play('pop');
+      }
+      before = count;
+    });
+  }
 
   /** Voor wie de popup van de ready-check heeft weggeklikt. */
   protected ready(): Promise<void> {

@@ -1,25 +1,31 @@
 @use './city-colors';
+@use '../../../styles/game';
 
 :host {
   display: block;
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .player {
-  position: relative;
+  @include game.seat;
+
+  --avatar-size: 2rem;
+  --head: 2.5rem;
+
   display: grid;
-  align-content: start;
-  gap: 0.125rem;
-  width: 100%;
-  min-height: 3.5rem;
+  grid-template: 'face name' 1.0625rem 'face stock' 1.25rem 'city city' auto / auto minmax(0, 1fr);
+  align-content: space-between;
+  align-items: center;
+  column-gap: 0.3125rem;
+  inline-size: 100%;
   block-size: 100%;
-  padding: 0.125rem 0.25rem;
-  border: 1px solid var(--dg-border);
-  border-radius: 0.5rem;
-  background: var(--dg-surface);
-  color: var(--dg-text);
+  padding: 0.125rem 0.3125rem 0;
+  overflow: hidden;
+  border-radius: 0.875rem;
+  background: linear-gradient(#35599f, #7d9fd0 62%, #c9b98c 84%);
+  color: #fff;
   font: inherit;
-  line-height: 1.3;
+  line-height: 1.2;
   text-align: start;
   cursor: pointer;
 
@@ -28,78 +34,259 @@
     outline-offset: 1px;
   }
 
-  // Aan de beurt: dikke rand en vet, dus niet alleen kleur.
+  // Aan de beurt: gouden rand en avondlicht, dus niet alleen een ander kleurtje.
   &--turn {
-    border-color: var(--dg-accent);
-    box-shadow: inset 0 0 0 2px var(--dg-accent);
-
-    .player__name {
-      font-weight: 700;
-    }
-  }
-
-  &--me .player__name {
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
+    z-index: 1;
+    background: linear-gradient(#4b3d78, #c46a5d 58%, #ffc266 84%);
+    box-shadow:
+      0 0 0 3px var(--dg-accent),
+      0 0 1.25rem color-mix(in oklab, var(--dg-accent), transparent 45%);
   }
 }
 
-.player__head {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  min-width: 0;
-  font-size: 0.8125rem;
+// Naam en voorraad staan op een donkere strook, ook boven de lichte lucht.
+.player::before {
+  position: absolute;
+  inset: 0 0 auto;
+  block-size: var(--head);
+  background: rgb(8 16 40 / 0.62);
+  content: '';
+}
+
+.player__face,
+.player__name,
+.player__stock,
+.player__city {
+  position: relative;
+}
+
+.player__face {
+  display: grid;
+  grid-area: face;
+}
+
+.player__crown {
+  position: absolute;
+  inset: -0.25rem auto auto -0.25rem;
+  rotate: -18deg;
+  color: #ffd34d;
+  font-size: 0.9375rem;
+  filter: drop-shadow(0 1px 0 #4a2c00);
 }
 
 .player__name {
-  flex: 1 1 0;
-  min-width: 0;
+  grid-area: name;
   overflow: hidden;
+  font-size: 0.75rem;
+  font-weight: 800;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.player__count,
-.player__role {
+.player__stock {
   display: inline-flex;
+  grid-area: stock;
   align-items: center;
+  gap: 0.1875rem;
+}
+
+.coin {
+  display: grid;
+  place-items: center;
+  min-inline-size: 1.25rem;
+  block-size: 1.25rem;
+  padding-inline: 0.1875rem;
+  border-radius: 99px;
+  background: radial-gradient(circle at 35% 30%, #fff3b5, #ffcf3f 60%, #eaa51c);
+  box-shadow: inset 0 0 0 1.5px #b87400;
+  color: #3a2200;
+  font-size: 0.75rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.player__cards {
+  --back: 0.5625rem;
+  --fan: 0.75rem;
+
   gap: 0.0625rem;
-  font-weight: 700;
 }
 
-.player__count dg-card-back-fan {
-  --back: 0.625rem;
-  --fan: 1.5rem;
-
-  gap: 0.125rem;
-  font-size: inherit;
-}
-
-.player__role {
-  padding-inline: 0.125rem;
-  border-radius: 0.1875rem;
-  background: var(--dg-text);
-  color: var(--dg-surface);
-}
-
+// De skyline: gebouwen naast en een beetje achter elkaar, op een strook gras.
 .player__city {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.125rem;
+  grid-area: city;
+  align-self: end;
+  align-items: flex-end;
+  block-size: 2.25rem;
+  margin: 0 -0.3125rem;
+  padding: 0 0.25rem 0.1875rem;
+  border-block-end: 0.3125rem solid #4b7a35;
+}
+
+.chip,
+.lot {
+  flex: 1 1 0;
+  min-inline-size: 0;
 }
 
 .chip {
-  display: inline-flex;
-  align-items: center;
-  padding: 0 0.125rem;
-  border-radius: 0.1875rem;
-  font-size: 0.6875rem;
-  font-weight: 700;
-  line-height: 1.35;
+  display: grid;
+  place-items: end center;
+  margin-block-end: -0.1875rem;
+
+  dg-city-building {
+    inline-size: clamp(1.375rem, 150%, 2.125rem);
+    justify-self: center;
+    margin-inline: -50%;
+    filter: drop-shadow(1px 0 0 rgb(20 30 60 / 0.45));
+  }
 }
 
-.player--me .chip {
-  padding: 0.0625rem 0.25rem;
-  font-size: 0.875rem;
+.lot {
+  block-size: 0.1875rem;
+  margin-inline: 1px;
+  border-radius: 1px;
+  background: rgb(255 255 255 / 0.55);
+}
+
+.player__count {
+  position: absolute;
+  inset: auto 0 0 auto;
+  padding: 0 0.3125rem;
+  border-start-start-radius: 0.5rem;
+  background: rgb(8 16 40 / 0.78);
+  font-size: 0.6875rem;
+  font-weight: 800;
+}
+
+.player__roles {
+  position: absolute;
+  inset: calc(var(--head) + 0.125rem) auto auto 0.1875rem;
+  display: flex;
+  gap: 0.125rem;
+}
+
+.player__role {
+  display: grid;
+  place-items: center;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  border: 1.5px solid #ffd057;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 0.75rem;
+}
+
+// Jouw stad: breed, met grotere gebouwen.
+.player--me {
+  --head: 2.375rem;
+
+  grid-template: 'face name stock' 2.25rem 'city city city' auto / auto minmax(0, 1fr) auto;
+  padding: 0.0625rem 0.5rem 0;
+
+  .player__name {
+    font-size: 0.9375rem;
+  }
+
+  .coin {
+    min-inline-size: 1.625rem;
+    block-size: 1.625rem;
+    font-size: 1rem;
+  }
+
+  .player__stock {
+    gap: 0.5rem;
+  }
+
+  .player__cards {
+    --back: 0.75rem;
+    --fan: 1.75rem;
+
+    font-size: 0.9375rem;
+  }
+
+  .player__city {
+    block-size: 3.75rem;
+    margin-inline: -0.5rem;
+    padding-inline: 0.5rem 2.25rem;
+  }
+
+  .chip dg-city-building {
+    inline-size: min(128%, 3.625rem);
+    margin-inline: -14%;
+  }
+
+  .player__roles {
+    inset-inline-start: 0.5rem;
+  }
+
+  .player__role {
+    inline-size: 1.625rem;
+    block-size: 1.625rem;
+    font-size: 1rem;
+  }
+}
+
+@media (max-height: 40rem) {
+  .player--me .player__city {
+    block-size: 2.625rem;
+  }
+
+  .player__city {
+    block-size: 1.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .chip {
+    animation: rise 480ms var(--dg-spring) backwards;
+    transform-origin: 50% 100%;
+  }
+
+  .player__role,
+  .player__crown {
+    animation: pop 420ms var(--dg-spring) backwards;
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(60%) scaleY(0.1);
+  }
+}
+
+@keyframes pop {
+  from {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+// Breed: links is ruimte genoeg voor hogere steden.
+@media (max-height: 30rem) and (min-width: 34rem) {
+  .player--me .player__city {
+    block-size: 4rem;
+  }
+}
+
+@media (min-width: 60rem) and (min-height: 45rem) {
+  .player__city {
+    block-size: 3.75rem;
+  }
+
+  .chip dg-city-building {
+    inline-size: clamp(1.375rem, 180%, 3.25rem);
+  }
+
+  .player--me {
+    .player__city {
+      block-size: 7rem;
+    }
+
+    .chip dg-city-building {
+      inline-size: min(160%, 6.5rem);
+      margin-inline: -30%;
+    }
+  }
 }

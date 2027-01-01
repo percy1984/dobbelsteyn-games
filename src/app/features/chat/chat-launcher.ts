@@ -14,7 +14,10 @@ import { ChatPanel } from './chat-panel';
   styleUrl: './chat-launcher.scss',
   template: `
     <button
-      class="button button--secondary launcher"
+      class="launcher"
+      [class.button]="!compact()"
+      [class.button--secondary]="!compact()"
+      [class.icon-button]="compact()"
       [class.launcher--icon]="compact()"
       type="button"
       [attr.aria-label]="compact() ? label() : null"

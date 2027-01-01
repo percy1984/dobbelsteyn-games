@@ -1,16 +1,12 @@
+@use 'sass:map';
 @use './garden-colors' as *;
+@use '../../../styles/game';
 
 .sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+  @include game.sr-only;
 }
 
-// Het spel vult het scherm (zie `WIDE_GAMES`): de kaart krijgt alle ruimte die over is.
+// Het spel vult het scherm (zie `WIDE_GAMES`): de tuin krijgt alle ruimte die over is.
 :host {
   display: block;
   block-size: 100%;
@@ -21,8 +17,8 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 0.375rem;
-  max-width: 44rem;
+  gap: 0.5rem;
+  max-inline-size: 44rem;
   block-size: 100%;
   margin-inline: auto;
 
@@ -43,117 +39,179 @@
   align-items: center;
   gap: 0.5rem;
   min-block-size: 2.75rem;
-}
-
-.bar__help {
-  block-size: 2.75rem;
-  border: 2px solid var(--dg-border);
-  border-radius: 50%;
-  background: var(--dg-surface);
-  color: var(--dg-text);
-  font: inherit;
-  font-size: 1.25rem;
-  font-weight: 700;
-  cursor: pointer;
-
-  &:focus-visible {
-    outline: 3px solid var(--dg-focus);
-    outline-offset: 2px;
-  }
+  /* Linksboven ligt de terugknop van het speelscherm. */
+  padding-inline-start: var(--stage-lead, 0);
 }
 
 .meta {
   margin: 0;
-  color: var(--dg-muted);
-  font-size: 0.8125rem;
+  color: #d9ecd0;
+  font-size: 0.75rem;
+  font-weight: 700;
   line-height: 1.25;
   text-align: center;
+  text-wrap: balance;
+}
+
+.map {
+  position: relative;
+  margin-block-end: 0.25rem;
+
+  dg-garden-map {
+    block-size: 100%;
+  }
+}
+
+// Het weer van deze beurt, als bordje linksboven in de tuin.
+.weather {
+  position: absolute;
+  inset: 0.5rem auto auto 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0.25rem 0.75rem 0.25rem 0.375rem;
+  border-radius: 1.5rem;
+  background: #1c3a1b;
+  box-shadow:
+    inset 0 0 0 2px rgb(255 255 255 / 0.35),
+    0 0.1875rem 0 #0c1f0d;
+  color: #fff;
+  font-family: var(--dg-display);
+  font-size: 1rem;
+  pointer-events: none;
+
+  dg-garden-art {
+    font-size: 2rem;
+  }
 }
 
 .players {
   display: grid;
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
-  gap: 0.25rem;
+  gap: 0.375rem;
 }
 
 .player {
+  @include game.seat;
+
+  --avatar-size: 1.875rem;
+
   display: grid;
-  min-width: 0;
-  min-height: 2.75rem;
-  padding: 0.125rem 0.25rem;
-  border: 1px solid var(--dg-border);
-  border-radius: 0.5rem;
-  background: var(--dg-surface);
+  grid-template: 'face name' auto 'face score' auto 'food food' auto / auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 0.25rem;
+  min-inline-size: 0;
+  min-block-size: 2.75rem;
+  padding: 0.25rem 0.3125rem;
   color: var(--dg-text);
   font: inherit;
   font-size: 0.75rem;
-  line-height: 1.35;
+  font-weight: 800;
+  line-height: 1.25;
   text-align: start;
   cursor: pointer;
+
+  dg-avatar {
+    grid-area: face;
+  }
 
   &:focus-visible {
     outline: 3px solid var(--dg-focus);
     outline-offset: 1px;
   }
 
-  // Aan de beurt: dikke rand en vet, dus niet alleen kleur.
+  // Aan de beurt: lichter, met een dikke rand en iets naar voren. Niet alleen kleur.
   &--turn {
-    border-color: var(--dg-accent);
-    box-shadow: inset 0 0 0 2px var(--dg-accent);
-
-    .player__name {
-      font-weight: 700;
-    }
+    @include game.seat-turn;
   }
 
   &--me .player__name {
     text-decoration: underline;
-    text-underline-offset: 0.2em;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.15em;
   }
 }
 
 .player__name {
+  grid-area: name;
   overflow: hidden;
   font-size: 0.8125rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.player__row {
+.player__score {
   display: flex;
+  grid-area: score;
   align-items: center;
-  gap: 0.1875rem;
+  gap: 0.125rem;
+
+  dg-garden-art {
+    display: none;
+    font-size: 1.25rem;
+  }
 
   strong {
-    margin-left: auto;
+    margin-inline-start: auto;
+    color: #ffdf7a;
   }
+}
+
+.player__food {
+  display: flex;
+  grid-area: food;
+  justify-content: space-around;
+  margin-block-start: 0.1875rem;
+  padding: 0.0625rem 0.125rem;
+  border-radius: 0.5rem;
+  background: rgb(0 0 0 / 0.28);
 }
 
 .food {
   display: inline-flex;
   align-items: center;
-  gap: 0.125rem;
-  font-weight: 700;
+  gap: 0.1875rem;
 }
 
-// Dezelfde kleuren als het bamboe op de kaart, met een lichte rand voor het donkere thema.
+// Dezelfde kleuren als het bamboe op de kaart.
 .food__bit {
   inline-size: 0.5rem;
-  block-size: 0.75rem;
-  border: 1px solid #fff;
-  border-radius: 0.125rem;
+  block-size: 0.875rem;
+  border-radius: 0.1875rem;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.85);
 
-  @each $name, $fill in $bamboo {
+  @each $name, $fill in $bamboo-light {
     &--#{$name} {
-      background: $fill;
+      background: linear-gradient(
+        90deg,
+        map.get($bamboo, $name),
+        $fill 45%,
+        map.get($bamboo, $name)
+      );
     }
   }
 }
 
+// Het werkblad van de tuinier: hout, met je kaarten en gereedschap bij je duim.
 .board {
+  @include game.slab(#8a5730);
+
   display: grid;
-  gap: 0.375rem;
+  gap: 0.5rem;
+  margin-block-end: 0.375rem;
+  padding: 0.5rem;
+  border-radius: 1.375rem;
+  background:
+    repeating-linear-gradient(
+      91deg,
+      rgb(50 24 6 / 0.14) 0 2px,
+      transparent 2px 17px,
+      rgb(255 220 170 / 0.06) 17px 19px,
+      transparent 19px 43px
+    ),
+    linear-gradient(#8a5730, #6d4021);
 
   &:focus-visible {
     outline: 3px solid var(--dg-focus);
@@ -162,62 +220,87 @@
 }
 
 .talk {
-  display: flex;
+  display: grid;
   align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  min-height: 2.6em;
-}
-
-.talk__weather {
-  font-size: 1.5rem;
-  line-height: 1;
+  min-block-size: 2.6em;
 }
 
 .message {
-  margin: 0;
-  line-height: 1.3;
-  text-align: center;
+  @include game.message;
+
+  font-size: 1rem;
+  line-height: 1.25;
+}
+
+.game > .message {
+  font-family: var(--dg-display);
+  font-size: 1.5rem;
+  font-weight: 400;
 }
 
 .picks {
   display: grid;
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
-  gap: 0.25rem;
+  gap: 0.375rem;
 }
 
+// Houten tegels met een gekleurde tekening.
 .pick {
   display: grid;
   align-content: center;
   justify-items: center;
-  min-width: 0;
-  min-height: 3rem;
-  padding: 0.125rem;
-  border: 2px solid var(--dg-border);
-  border-radius: 0.5rem;
-  background: var(--dg-surface);
-  color: var(--dg-text);
+  gap: 0.125rem;
+  min-inline-size: 0;
+  min-block-size: 4.5rem;
+  padding: 0.25rem 0.125rem;
+  border: 0;
+  border-radius: 1rem;
+  background: linear-gradient(#fff3d3, #ecd29b);
+  box-shadow:
+    inset 0 2px 0 #fffdf4,
+    0 0.25rem 0 #4a2a10,
+    0 0.375rem 0.5rem rgb(0 0 0 / 0.35);
+  color: #3a230e;
   font: inherit;
   font-size: 0.75rem;
-  line-height: 1.15;
+  font-weight: 800;
+  line-height: 1.1;
   text-align: center;
   cursor: pointer;
+  transition:
+    transform 160ms var(--dg-spring),
+    filter 160ms;
 
-  dg-garden-icon {
-    font-size: 1.375rem;
+  dg-garden-art {
+    font-size: 2.375rem;
+    filter: drop-shadow(0 2px 1px rgb(60 30 0 / 0.35));
+    transition: transform 260ms var(--dg-spring);
   }
 
   span {
-    max-width: 100%;
+    max-inline-size: 100%;
     overflow-wrap: anywhere;
   }
 
+  &:active:enabled {
+    transform: translateY(0.1875rem) scale(0.97);
+
+    dg-garden-art {
+      transform: scale(1.15) rotate(-6deg);
+    }
+  }
+
   &:disabled {
-    border-style: dashed;
-    background: none;
-    color: var(--dg-muted);
+    background: rgb(40 18 4 / 0.45);
+    box-shadow: inset 0 0.125rem 0.375rem rgb(0 0 0 / 0.4);
+    color: #ead6bb;
     cursor: default;
+
+    dg-garden-art {
+      opacity: 0.45;
+      filter: grayscale(0.9);
+    }
   }
 
   &:focus-visible {
@@ -227,97 +310,157 @@
 
   @each $name, $fill in $plots {
     &--#{$name} {
-      background: $fill;
+      background: linear-gradient(color-mix(in oklab, $fill, white 35%), $fill);
       color: $ink;
     }
   }
 
   &--selected {
-    border-color: var(--dg-text);
-    box-shadow: inset 0 0 0 2px var(--dg-text);
-    font-weight: 700;
+    box-shadow:
+      inset 0 0 0 0.1875rem #7a4a00,
+      0 0 0 0.1875rem #ffd640,
+      0 0.4375rem 0 #4a2a10,
+      0 0 1.125rem rgb(255 214 64 / 0.6);
+    transform: translateY(-0.25rem);
+
+    dg-garden-art {
+      transform: scale(1.12);
+    }
   }
 }
 
 .buttons {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.375rem;
+  gap: 0.5rem;
 
   .button {
     flex: 1 1 auto;
-    padding-inline: 0.5rem;
-    font-size: 0.875rem;
-    line-height: 1.2;
+    min-block-size: 3rem;
+    padding-inline: 0.625rem;
+    font-size: 0.9375rem;
+    line-height: 1.15;
+  }
+
+  .button:not(.button--secondary) {
+    flex-grow: 3;
   }
 }
 
 .hand {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 0.25rem;
+  display: flex;
+  justify-content: center;
+  gap: 0.375rem;
 }
 
 .hand__empty {
-  grid-column: 1 / -1;
   margin: 0;
-  color: var(--dg-muted);
+  padding-block: 0.75rem;
   text-align: center;
 }
 
-// Een opdracht: licht kaartje met het plaatje en de punten.
+// Een opdracht: een echt kaartje, met een gekleurde kop per soort en de punten als zegel.
 .goal {
+  --kind: #4d9a35;
+
+  position: relative;
   display: grid;
-  min-width: 0;
-  padding: 0.125rem;
-  border: 2px solid #8b8468;
-  border-radius: 0.5rem;
-  background: #fbf8ea;
+  flex: 1 1 0;
+  justify-items: center;
+  min-inline-size: 0;
+  max-inline-size: 5.5rem;
+  padding: 0.625rem 0.25rem 0.25rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: linear-gradient(var(--kind) 0.4375rem, #fffdf2 0.4375rem, #f3e5bd);
+  box-shadow:
+    inset 0 0 0 1px rgb(90 60 10 / 0.35),
+    0 0.1875rem 0 #b79a62,
+    0 0.375rem 0.625rem rgb(0 0 0 / 0.4);
   color: $ink;
   font: inherit;
   cursor: pointer;
+  transition: transform 260ms var(--dg-spring);
+
+  dg-goal-picture {
+    inline-size: 100%;
+  }
+
+  &--garden {
+    --kind: #c8890b;
+  }
+
+  &--panda {
+    --kind: #33333d;
+  }
 
   &:focus-visible {
     outline: 3px solid var(--dg-focus);
     outline-offset: 1px;
   }
 
+  // Gehaald: groen, met een vinkje, en hij deint om ingeleverd te worden.
   &--reached {
-    border-color: #1f6b2b;
-    background: #d9f2d2;
+    background: linear-gradient(var(--kind) 0.4375rem, #f2ffe4 0.4375rem, #b4e894);
+    box-shadow:
+      inset 0 0 0 0.125rem #1f7a33,
+      0 0.1875rem 0 #1f6b2b,
+      0 0 1rem rgb(170 255 120 / 0.75);
+    animation: ready 1.4s ease-in-out infinite alternate;
+
+    .goal__points {
+      background: #1f7a33;
+      color: #fff;
+    }
   }
 
   &--selected {
     box-shadow:
-      0 0 0 1px var(--dg-bg),
-      0 0 0 3px var(--dg-text);
+      0 0 0 0.1875rem #ffd640,
+      0 0.625rem 1rem rgb(0 0 0 / 0.5);
+    transform: translateY(-0.5rem) scale(1.06);
+    animation: none;
   }
 }
 
 .goal__points {
-  font-size: 0.8125rem;
-  font-weight: 700;
-  line-height: 1.3;
+  padding: 0 0.5rem;
+  border-radius: 0.625rem;
+  background: rgb(60 35 0 / 0.12);
+  font-family: var(--dg-display);
+  font-size: 0.875rem;
+  line-height: 1.35;
+}
+
+.scores {
+  display: block;
+  padding: 0.5rem;
+  border-radius: 1.25rem;
+  background: rgb(0 0 0 / 0.28);
 }
 
 .done,
 .legend {
   display: grid;
-  gap: 0.375rem;
+  gap: 0.5rem;
   margin: 0 0 0.75rem;
   padding: 0;
   list-style: none;
 
   li {
     display: grid;
-    grid-template-columns: 4rem minmax(0, 1fr);
+    grid-template-columns: 4.5rem minmax(0, 1fr);
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.625rem;
   }
 }
 
 .legend li {
-  grid-template-columns: 1.5rem minmax(0, 1fr);
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+}
+
+.legend dg-garden-art {
+  font-size: 2.25rem;
 }
 
 .done li:only-child:not(:has(dg-goal-picture)) {
@@ -325,18 +468,57 @@
 }
 
 .done dg-goal-picture {
-  border-radius: 0.375rem;
-  background: #fbf8ea;
+  padding: 0.25rem;
+  border-radius: 0.625rem;
+  background: linear-gradient(#fffdf2, #f3e5bd);
 }
 
-// Telefoon op zijn kant en brede schermen: de kaart links, de rest rechts.
+@keyframes ready {
+  to {
+    transform: translateY(-0.25rem);
+  }
+}
+
+// Kleine telefoon: alles iets compacter, zodat de tuin groot blijft.
+@media (max-height: 40rem) and (max-width: 34rem) {
+  .game {
+    gap: 0.375rem;
+  }
+
+  .board {
+    gap: 0.375rem;
+    padding: 0.375rem;
+  }
+
+  .pick {
+    min-block-size: 3.75rem;
+
+    dg-garden-art {
+      font-size: 1.875rem;
+    }
+  }
+
+  .goal {
+    --picture: 2.25rem;
+  }
+
+  .message {
+    font-size: 0.9375rem;
+  }
+
+  .buttons .button {
+    min-block-size: 2.75rem;
+  }
+}
+
+// Telefoon op zijn kant en brede schermen: de tuin links, de rest rechts.
 @media ((max-height: 30rem) and (min-width: 34rem)) or (min-width: 60rem) {
   .game {
     display: grid;
     grid-template-columns: minmax(0, 1.3fr) minmax(19rem, 1fr);
     grid-template-rows: auto auto minmax(0, auto) minmax(0, 1fr);
-    gap: 0.25rem 0.75rem;
-    max-width: 80rem;
+    gap: 0.5rem 0.75rem;
+    max-inline-size: 84rem;
 
     > * {
       grid-column: 2;
@@ -354,52 +536,108 @@
   }
 }
 
+@media (max-width: 24rem) {
+  .player {
+    --avatar-size: 1.5rem;
+
+    padding-inline: 0.25rem;
+  }
+}
+
 @media (max-height: 30rem) and (min-width: 34rem) {
   .game {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    gap: 0.25rem 0.625rem;
+  }
+
+  .player {
+    --avatar-size: 1.625rem;
   }
 
   .board {
     align-content: start;
     gap: 0.25rem;
+    padding: 0.375rem;
   }
 
   .talk {
-    min-height: 2.4em;
+    min-block-size: 2.2em;
   }
 
   .message {
-    font-size: 0.8125rem;
-    line-height: 1.2;
+    font-size: 0.875rem;
+    line-height: 1.15;
   }
 
   .pick {
-    min-height: 2.75rem;
+    min-block-size: 3.75rem;
+
+    dg-garden-art {
+      font-size: 2rem;
+    }
+  }
+
+  .goal {
+    --picture: 2.25rem;
+  }
+
+  .buttons .button {
+    min-block-size: 2.75rem;
   }
 }
 
 // Genoeg ruimte: alles een maat groter.
 @media (min-width: 60rem) and (min-height: 45rem) {
-  .game {
-    gap: 0.75rem 1rem;
-  }
-
   .player,
   .pick {
     font-size: 0.9375rem;
   }
 
-  .player__name,
-  .goal__points {
+  .player {
+    --avatar-size: 2.5rem;
+  }
+
+  .player__score dg-garden-art {
+    display: inline-flex;
+  }
+
+  .player__name {
     font-size: 1rem;
   }
 
   .pick {
-    min-height: 4.5rem;
+    min-block-size: 7.5rem;
+
+    dg-garden-art {
+      font-size: 4rem;
+    }
+  }
+
+  .message {
+    font-size: 1.125rem;
   }
 
   .board {
     align-content: start;
-    gap: 0.75rem;
+    gap: 0.875rem;
+    padding: 0.875rem;
+  }
+
+  .goal {
+    --picture: 4.75rem;
+
+    max-inline-size: 7rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .goal--reached {
+    animation: none;
+  }
+
+  .pick,
+  .pick dg-garden-art,
+  .goal {
+    transition: none;
   }
 }

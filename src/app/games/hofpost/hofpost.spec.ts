@@ -232,8 +232,10 @@ describe('Hofpost', () => {
 
     expect(busy()).toBe(true);
     expect(message()).toBe('Jij speelt Wachter op Anna. Gok: Baron. Mis.');
-    expect(text('.court__name')).toEqual(['Hofdame']);
+    expect(text('.hand .court__name')).toEqual(['Hofdame']);
     expect(text('.chip')).toEqual(['1']);
+    // De gespeelde kaart ligt groot in het midden.
+    expect(text('.yard__spot .court__name')).toEqual(['Wachter']);
     await advance(1700);
     expect(message()).toBe('Anna speelt Priester op jou.');
     await advance(1700);
@@ -242,9 +244,11 @@ describe('Hofpost', () => {
     await advance(1700);
     expect(message()).toBe('Anna ligt eruit met Spion.');
     expect(text('.player__note')).toEqual(['Ligt eruit']);
+    expect(text('dg-big-moment .title')).toEqual(['Van het hof!']);
     await advance(1300);
+    expect(text('dg-big-moment .title')).toEqual([]);
     expect(busy()).toBe(false);
-    expect(text('.court__name')).toEqual(['Hofdame', 'Koning']);
+    expect(text('.hand .court__name')).toEqual(['Hofdame', 'Koning']);
     expect(hand().some((card) => card.disabled)).toBe(true);
   });
 
@@ -261,7 +265,7 @@ describe('Hofpost', () => {
     );
     refresh();
 
-    expect(text('.court__name')).toEqual(['Wachter']);
+    expect(text('.hand .court__name')).toEqual(['Wachter']);
     await advance(1700);
     expect(el.querySelector('.hof__board > .sr-only')?.textContent).toBe(
       'Anna heeft Baron. Jouw kaarten: Wachter.',

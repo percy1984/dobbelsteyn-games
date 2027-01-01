@@ -94,6 +94,7 @@ export class CardFan {
     class: 'fan-card',
     '[class.fan-card--lifted]': 'lifted()',
     '[class.fan-card--dimmed]': 'dimmed()',
+    '[class.fan-card--ready]': 'ready()',
     '[style.--row]': 'place().row',
     '[style.--t]': 'place().offset',
   },
@@ -106,6 +107,8 @@ export class FanCard {
   readonly lifted = input(false);
   /** Mag nu niet gespeeld worden. */
   readonly dimmed = input(false);
+  /** Mag nu gespeeld worden: komt `--ready-up` omhoog (zonder die maat blijft hij liggen). */
+  readonly ready = input(false);
 
   protected readonly place = computed(() => this.fan.place(this.dgFanCard()));
 }

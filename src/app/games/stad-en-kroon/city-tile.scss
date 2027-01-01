@@ -1,0 +1,113 @@
+@use './city-colors';
+
+// Lijst en lucht per kleur. De naam staat op een strook perkament en is dus altijd goed te lezen.
+:host {
+  --frame: #b98209;
+  --sky: #ffd977;
+  --sky-low: #fff3cf;
+  --hill: #a9a33c;
+
+  display: block;
+  min-inline-size: 0;
+  container-type: size;
+}
+
+:host(.tile-blue) {
+  --frame: #1f5a99;
+  --sky: #6fb2f2;
+  --sky-low: #dcefff;
+  --hill: #5d9a63;
+}
+
+:host(.tile-green) {
+  --frame: #22692f;
+  --sky: #9bd8b0;
+  --sky-low: #f0f8d4;
+  --hill: #6ca546;
+}
+
+:host(.tile-red) {
+  --frame: #9a231b;
+  --sky: #f19a72;
+  --sky-low: #ffe3c2;
+  --hill: #8f8b45;
+}
+
+:host(.tile-purple) {
+  --frame: #5b3390;
+  --sky: #8d72d8;
+  --sky-low: #f2c9e6;
+  --hill: #5c7f6b;
+}
+
+.tile {
+  position: relative;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: hidden;
+  border: 3cqmin solid var(--frame);
+  border-radius: 9cqmin;
+  background:
+    radial-gradient(120% 34% at 30% 88%, var(--hill) 98%, transparent) no-repeat,
+    linear-gradient(var(--sky), var(--sky-low) 72%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.45);
+}
+
+.tile__art {
+  position: absolute;
+  inset: 12% 4% 23%;
+  display: grid;
+  place-items: end center;
+
+  dg-city-building {
+    inline-size: min(100%, 74cqmin);
+    filter: drop-shadow(0.06em 0.06em 0 rgb(0 0 0 / 0.22));
+  }
+}
+
+.tile__coin {
+  position: absolute;
+  inset: 3cqmin auto auto 3cqmin;
+  display: grid;
+  place-items: center;
+  inline-size: 30cqmin;
+  block-size: 30cqmin;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff3b5, #ffcf3f 55%, #e39c0c);
+  box-shadow:
+    inset 0 0 0 1.5cqmin #b87400,
+    0 1.5cqmin 0 rgb(0 0 0 / 0.3);
+  color: #3a2200;
+  font-family: var(--dg-display);
+  font-size: 20cqmin;
+  line-height: 1;
+}
+
+.tile__emblem {
+  position: absolute;
+  inset: 4cqmin 4cqmin auto auto;
+  padding: 3.5cqmin;
+  border-radius: 50%;
+  background: var(--frame);
+  color: #fff;
+  font-size: 15cqmin;
+}
+
+.tile__name {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  place-content: center start;
+  min-block-size: 23cqh;
+  padding: 0 3cqw 1cqh 5cqw;
+  background: linear-gradient(#fff8e2, #f3dfb0);
+  box-shadow: 0 -1px 0 rgb(0 0 0 / 0.25);
+  color: #33210a;
+  font-size: clamp(0.625rem, 12.6cqw, 1.25rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  text-align: start;
+  white-space: nowrap;
+}

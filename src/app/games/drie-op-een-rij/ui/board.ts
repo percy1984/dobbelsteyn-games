@@ -5,7 +5,13 @@ import { samePos } from '../engine/board';
 import { MECH } from '../engine/config';
 import { WALL_BOTTOM, WALL_LEFT, WALL_RIGHT, WALL_TOP, type BlockPiece } from '../engine/types';
 import { GameTexts } from '../i18n/game-texts';
-import { mechanicImage, specialImage, tileImage, tileLabel, type ThemeManifest } from '../themes/themes';
+import {
+  mechanicImage,
+  specialImage,
+  tileImage,
+  tileLabel,
+  type ThemeManifest,
+} from '../themes/themes';
 
 interface CellView {
   readonly r: number;
@@ -32,6 +38,7 @@ interface PieceView {
   readonly state: string;
   readonly opacity: number;
   readonly selected: boolean;
+  readonly hinted: boolean;
   readonly lit: boolean;
 }
 
@@ -158,6 +165,7 @@ export class Board {
     const s = this.state();
     const theme = this.theme();
     const sel = this.selected();
+    const hint = this.hint();
     const out: PieceView[] = [];
     s.cells.forEach((cell, i) => {
       const piece = cell.piece;
@@ -175,6 +183,7 @@ export class Board {
         state: m.state,
         opacity,
         selected: !!sel && sel.r === r && sel.c === c,
+        hinted: !!hint && [hint.a, hint.b].some((p) => p.r === r && p.c === c),
       };
       if (piece.kind === 'tile') {
         const img =
@@ -196,7 +205,8 @@ export class Board {
           kind: 'tile',
           img,
           overlay,
-          specialImg: piece.special && piece.special !== 'ster' ? specialImage(theme, piece.special) : null,
+          specialImg:
+            piece.special && piece.special !== 'ster' ? specialImage(theme, piece.special) : null,
           colorImg: null,
           badge: piece.mech === 'tijdbom' ? String(piece.counter) : null,
           lit: false,
@@ -232,22 +242,20 @@ export class Board {
   /** Muren, portalen, banden en het pad van de reiziger per vakje. */
   protected readonly marks = computed<MarkView[]>(() => {
     const s = this.state();
-    const views = s.cells.map(
-      (cell, i): MarkView => ({
-        key: i,
-        walls: [
-          (cell.walls & WALL_TOP) !== 0,
-          (cell.walls & WALL_RIGHT) !== 0,
-          (cell.walls & WALL_BOTTOM) !== 0,
-          (cell.walls & WALL_LEFT) !== 0,
-        ],
-        portalIn: null,
-        portalOut: null,
-        belt: null,
-        path: false,
-        exit: false,
-      }),
-    );
+    const views = s.cells.map((cell, i): MarkView => ({
+      key: i,
+      walls: [
+        (cell.walls & WALL_TOP) !== 0,
+        (cell.walls & WALL_RIGHT) !== 0,
+        (cell.walls & WALL_BOTTOM) !== 0,
+        (cell.walls & WALL_LEFT) !== 0,
+      ],
+      portalIn: null,
+      portalOut: null,
+      belt: null,
+      path: false,
+      exit: false,
+    }));
     const at = (p: Pos) => p.r * s.cols + p.c;
     const set = (p: Pos, change: Partial<MarkView>) => {
       views[at(p)] = { ...views[at(p)], ...change };
@@ -259,7 +267,10 @@ export class Board {
     for (const belt of s.belts) {
       const n = belt.cells.length;
       belt.cells.forEach((p, k) => {
-        const dir = k < n - 1 || belt.loop ? direction(p, belt.cells[(k + 1) % n]) : direction(belt.cells[k - 1] ?? p, p);
+        const dir =
+          k < n - 1 || belt.loop
+            ? direction(p, belt.cells[(k + 1) % n])
+            : direction(belt.cells[k - 1] ?? p, p);
         set(p, { belt: dir });
       });
     }
@@ -345,7 +356,9 @@ export class Board {
       case 'stekelbol':
         return [t.t(piece.dir === 0 ? 'cel.stekelRij' : 'cel.stekelKolom')];
       case 'grootBlok': {
-        const variant = t.t((['cel.taart', 'cel.emmer', 'cel.doos'] as const)[piece.dir] ?? 'cel.taart');
+        const variant = t.t(
+          (['cel.taart', 'cel.emmer', 'cel.doos'] as const)[piece.dir] ?? 'cel.taart',
+        );
         if (piece.dir === 1) return [variant, t.t('cel.lagen', { n: piece.layers })];
         if (piece.dir === 2) return [variant, t.t('cel.nogStenen', { n: piece.layers })];
         return [variant];

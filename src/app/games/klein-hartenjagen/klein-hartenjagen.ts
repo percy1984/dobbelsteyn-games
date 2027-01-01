@@ -13,11 +13,14 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { Fx } from '../../core/fx/fx';
 import { GameEventFeed } from '../../core/games/game-event-feed';
 import { logEvents } from '../../core/games/game-log';
 import { GamePlayback } from '../../core/games/game-playback';
 import { I18n } from '../../core/i18n/i18n';
 import { GameEvent, GameResult, SeatView } from '../../core/lobby/lobby.models';
+import { Avatar } from '../../shared/avatar/avatar';
+import { BigMoment, Moment } from '../cards/big-moment';
 import { CardBackFan } from '../cards/card-back-fan';
 import { CardFlights } from '../cards/card-flights';
 import { CardHand } from '../cards/card-hand';
@@ -81,40 +84,111 @@ const TRICK_MS = 1400;
 const PIT_MS = 2200;
 /** Na een vlucht heb je de kaart al zien komen. */
 const AFTER_FLIGHT_MS = 200;
+/** Een kaart spelen, en een slag die in één veeg naar de winnaar gaat. */
+const THROW = { duration: 480 };
+const SWEEP = { duration: 460, stagger: 55 };
+/** Vanaf zoveel strafpunten in een slag is het echt raak. */
+const BIG_TRICK = 5;
+
+/** De plekken aan tafel, met de klok mee vanaf jou. */
+type Place = 'me' | 'left' | 'top' | 'right';
+const PLACES: Readonly<Record<number, readonly Place[]>> = {
+  2: ['me', 'top'],
+  3: ['me', 'left', 'right'],
+};
+const ALL_PLACES: readonly Place[] = ['me', 'left', 'top', 'right'];
 
 /** De tafel van Klein Hartenjagen. Kaarten worden een voor een afgespeeld uit de zetlog. */
 @Component({
   selector: 'dg-klein-hartenjagen',
-  imports: [CardBackFan, CardFlights, CardHand, PlayingCard, RoundSummary],
+  imports: [Avatar, BigMoment, CardBackFan, CardFlights, CardHand, PlayingCard, RoundSummary],
   styleUrl: './klein-hartenjagen.scss',
   template: `
     @if (state(); as state) {
       <div class="harten" [class.harten--summary]="summary()">
         <dg-card-flights />
         <p class="harten__meta">{{ metaText() }}</p>
-        <ul class="players" [attr.aria-label]="i18n.t('game.klein-hartenjagen.players')">
-          @for (player of players(); track player.seat) {
-            <li
-              class="player"
-              [attr.data-spot]="'player-' + player.seat"
-              [class.player--me]="player.me"
-              [class.player--turn]="player.turn"
-              [attr.aria-current]="player.turn ? 'true' : null"
+        <div class="table" [class.table--three]="players().length === 3">
+          <ul class="players" [attr.aria-label]="i18n.t('game.klein-hartenjagen.players')">
+            @for (player of players(); track player.seat) {
+              <li
+                class="player"
+                [attr.data-place]="player.place"
+                [class.player--me]="player.me"
+                [class.player--turn]="player.turn"
+                [class.player--winner]="player.winner"
+                [attr.aria-current]="player.turn ? 'true' : null"
+              >
+                <span class="player__face" [attr.data-spot]="'player-' + player.seat">
+                  <dg-avatar [name]="player.name" [bot]="player.bot" [seat]="player.seat" />
+                </span>
+                <span class="player__name">{{ player.name }}</span>
+                <span class="player__points">
+                  {{ player.points }}
+                  <span class="player__round" aria-hidden="true">{{ player.round }}</span>
+                </span>
+                <dg-card-back-fan [attr.data-spot]="'seat-' + player.seat" [count]="player.cards" />
+                <span class="sr-only">{{
+                  i18n.t('game.klein-hartenjagen.thisRound', { points: player.signed })
+                }}</span>
+                @if (player.winner && gain() > 0) {
+                  <span class="player__gain" aria-hidden="true">+{{ gain() }}</span>
+                }
+              </li>
+            }
+          </ul>
+          @if (!summary()) {
+            <div
+              #trickArea
+              class="trick"
+              role="group"
+              tabindex="-1"
+              [attr.aria-label]="i18n.t('game.klein-hartenjagen.trick')"
             >
-              <span class="player__name">{{ player.name }}</span>
-              <span class="player__points">
-                {{ player.points }}
-                <span class="player__round" aria-hidden="true">{{ player.round }}</span>
-              </span>
-              <dg-card-back-fan [attr.data-spot]="'seat-' + player.seat" [count]="player.cards" />
-              <span class="sr-only">{{
-                i18n.t('game.klein-hartenjagen.thisRound', { points: player.signed })
-              }}</span>
-            </li>
+              @for (played of table().trick; track played.card) {
+                <div
+                  class="trick__card"
+                  [attr.data-place]="placeOf(played.seat)"
+                  [class.trick__card--winner]="table().winner === played.seat"
+                  [class.trick__card--beaten]="
+                    table().winner !== null && table().winner !== played.seat
+                  "
+                >
+                  <dg-card
+                    [attr.data-spot]="'trick-' + played.card"
+                    [style.visibility]="arriving() === played.card ? 'hidden' : null"
+                    [card]="played.card"
+                  />
+                  <span class="trick__name">{{ nameOf(played.seat) }}</span>
+                </div>
+              } @empty {
+                <p class="trick__empty">{{ emptyText() }}</p>
+              }
+            </div>
           }
-        </ul>
+          @if (moment(); as moment) {
+            <dg-big-moment [moment]="moment" [seats]="seats()" />
+          }
+        </div>
 
-        <p class="harten__message" aria-live="polite">{{ message() }}</p>
+        <div class="prompt">
+          <p
+            class="harten__message"
+            [class.harten__message--button]="playText() !== ''"
+            aria-live="polite"
+          >
+            {{ message() }}
+          </p>
+          @if (playText(); as text) {
+            <button
+              type="button"
+              class="button button--big button--wide"
+              (click)="play(selected()!)"
+            >
+              {{ text }}
+            </button>
+          }
+        </div>
 
         @if (summary(); as summary) {
           <dg-round-summary
@@ -130,27 +204,6 @@ const AFTER_FLIGHT_MS = 200;
             }
           </dg-round-summary>
         } @else {
-          <div
-            #trickArea
-            class="trick"
-            role="group"
-            tabindex="-1"
-            [attr.aria-label]="i18n.t('game.klein-hartenjagen.trick')"
-          >
-            @for (played of table().trick; track played.card) {
-              <div class="trick__card" [class.trick__card--winner]="table().winner === played.seat">
-                <dg-card
-                  [attr.data-spot]="'trick-' + played.card"
-                  [style.visibility]="arriving() === played.card ? 'hidden' : null"
-                  [card]="played.card"
-                />
-                <span class="trick__name">{{ nameOf(played.seat) }}</span>
-              </div>
-            } @empty {
-              <p class="trick__empty">{{ emptyText() }}</p>
-            }
-          </div>
-
           @if (choosingPit()) {
             <div class="pit">
               <button
@@ -178,6 +231,7 @@ const AFTER_FLIGHT_MS = 200;
 
           <dg-card-hand
             class="harten__hand"
+            [class.harten__hand--many]="state.hand.length > 8"
             data-spot="hand"
             [attr.aria-label]="i18n.t('game.klein-hartenjagen.hand')"
             [cards]="hideHand() ? [] : state.hand"
@@ -188,18 +242,20 @@ const AFTER_FLIGHT_MS = 200;
           />
         }
 
-        @if (lastTrick(); as last) {
-          <details class="harten__more">
-            <summary>{{ i18n.t('game.klein-hartenjagen.lastTrick') }}</summary>
-            <p>{{ last }}</p>
-          </details>
-        }
-        <details class="harten__more">
-          <summary>{{ i18n.t('game.klein-hartenjagen.help') }}</summary>
-          @for (line of help(); track line) {
-            <p>{{ line }}</p>
+        <div class="harten__extra">
+          @if (lastTrick(); as last) {
+            <details class="harten__more">
+              <summary>{{ i18n.t('game.klein-hartenjagen.lastTrick') }}</summary>
+              <p>{{ last }}</p>
+            </details>
           }
-        </details>
+          <details class="harten__more">
+            <summary>{{ i18n.t('game.klein-hartenjagen.help') }}</summary>
+            @for (line of help(); track line) {
+              <p>{{ line }}</p>
+            }
+          </details>
+        </div>
       </div>
     }
   `,
@@ -221,6 +277,10 @@ export class KleinHartenjagen {
   private readonly flights = viewChild(CardFlights);
   /** De kaart die nog onderweg is naar de tafel. */
   protected readonly arriving = signal<string | null>(null);
+  /** De punten van de slag die net gepakt is. */
+  protected readonly gain = signal(0);
+  protected readonly moment = signal<Moment | null>(null);
+  private readonly fx = inject(Fx);
   private readonly injector = inject(Injector);
   private readonly playback = inject(GamePlayback, { optional: true });
   private readonly feed = new GameEventFeed(logEvents((event) => this.textOf(event)));
@@ -268,6 +328,9 @@ export class KleinHartenjagen {
       return {
         seat,
         name: this.nameOf(seat),
+        bot: this.seats().find((other) => other.seatNo === seat)?.kind === 'bot',
+        place: this.placeOf(seat),
+        winner: table.winner === seat,
         me: seat === this.mySeatNo(),
         turn: !this.shown() && this.state()?.turnSeat === seat,
         points: table.points.get(seat) ?? 0,
@@ -366,6 +429,14 @@ export class KleinHartenjagen {
       : this.i18n.t('game.klein-hartenjagen.discard', { suit: name });
   });
 
+  /** De tekst op de grote knop zodra er een kaart gekozen is. */
+  protected readonly playText = computed(() => {
+    const card = this.selected();
+    return this.canPlay() && card !== null
+      ? this.i18n.t('game.klein-hartenjagen.play', { card: cardLabel(this.i18n, card) })
+      : '';
+  });
+
   protected readonly emptyText = computed(() => {
     const state = this.state();
     return !this.shown() && state?.phase === 'play' && state.turnSeat !== null
@@ -449,6 +520,14 @@ export class KleinHartenjagen {
     } else if (this.myTurn()) {
       await this.send({ type: 'pit', option }, () => this.choosingPit());
     }
+  }
+
+  /** Waar een speler zit, met de klok mee vanaf jou. */
+  protected placeOf(seat: number): Place {
+    const order = (this.state()?.players ?? []).map((player) => player.seat);
+    const mine = Math.max(0, order.indexOf(this.mySeatNo()));
+    const places = PLACES[order.length] ?? ALL_PLACES;
+    return places[(order.indexOf(seat) - mine + order.length) % order.length] ?? 'me';
   }
 
   protected nextRound(): void {
@@ -574,9 +653,10 @@ export class KleinHartenjagen {
         if (flights && flying) {
           const from = seat === this.mySeatNo() ? flights.own(card) : flights.box(`seat-${seat}`);
           await flights.rendered();
-          await flights.fly([{ card, from, to: flights.box(`trick-${card}`) }]);
+          await flights.fly([{ card, from, to: flights.box(`trick-${card}`) }], THROW);
           this.arriving.set(null);
         }
+        this.fx.play('card');
         await sleep(flying ? AFTER_FLIGHT_MS : PLAY_MS);
         break;
       }
@@ -586,6 +666,8 @@ export class KleinHartenjagen {
         roundPoints.set(seat, (roundPoints.get(seat) ?? 0) + points);
         this.shown.set({ ...table, winner: seat, roundPoints });
         this.announcement.set(this.takenText({ seat, points }));
+        this.gain.set(points);
+        this.fx.play(points >= BIG_TRICK ? 'boom' : points > 0 ? 'bad' : 'pop');
         await sleep(TRICK_MS);
         if (this.flights()?.ready() === true) {
           await this.collect(seat);
@@ -594,7 +676,15 @@ export class KleinHartenjagen {
       }
       case 'pit':
         this.announcement.set(this.textOf(event));
+        this.fx.play('magic');
+        this.moment.set({
+          tone: 'gold',
+          title: this.i18n.t('game.klein-hartenjagen.pit.title'),
+          sub: this.textOf(event),
+          seat: event['seat'] as number,
+        });
         await sleep(PIT_MS);
+        this.moment.set(null);
         break;
       case 'roundEnded':
         await this.showRound(event);
@@ -612,10 +702,10 @@ export class KleinHartenjagen {
     if (!flights?.ready() || !table) {
       return;
     }
-    const to = flights.box(`seat-${seat}`) ?? flights.box(`player-${seat}`);
+    const to = flights.box(`player-${seat}`);
     const list = table.trick.map(({ card }) => ({ card, from: flights.box(`trick-${card}`), to }));
     this.shown.set({ ...table, trick: [], winner: null });
-    await flights.fly(list);
+    await flights.fly(list, SWEEP);
   }
 
   /** Toont de tussenstand tot de speler verder gaat. Na de laatste ronde toont het speelscherm de uitslag. */

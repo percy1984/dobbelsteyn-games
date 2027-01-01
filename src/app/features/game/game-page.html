@@ -1,11 +1,55 @@
-<main class="page">
-  <h1>{{ i18n.gameName(slug()) }}</h1>
+<main class="world game" [attr.data-game]="slug()">
+  <header class="hero">
+    @if (game()?.image; as image) {
+      <div class="hero__art"><img [ngSrc]="image" width="300" height="300" alt="" priority /></div>
+    }
+    <div class="hero__text">
+      <h1>{{ i18n.gameName(slug()) }}</h1>
+      <p>{{ players() }}</p>
+    </div>
+  </header>
+
+  <dg-game-intro class="intro" [slug]="slug()" />
+
+  @if (bots(); as bots) {
+    <section class="card quick" aria-labelledby="quick-title">
+      <button
+        class="button button--big button--wide"
+        type="button"
+        [disabled]="quickBusy()"
+        (click)="quickPlay()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M7 4l13 8-13 8z" fill="currentColor" />
+        </svg>
+        <span id="quick-title">{{ i18n.t(quickBusy() ? 'quick.busy' : 'quick.title') }}</span>
+      </button>
+      <p class="quick__hint">
+        {{ i18n.t(bots === 1 ? 'quick.hint.one' : 'quick.hint', { count: bots }) }}
+      </p>
+      <div class="segments" role="group" [attr.aria-label]="i18n.t('quick.strength')">
+        @for (strength of strengths; track strength) {
+          <button
+            type="button"
+            class="segment"
+            [attr.aria-pressed]="prefs.strength() === strength"
+            (click)="prefs.setStrength(strength)"
+          >
+            {{ i18n.text('quick.' + strength) }}
+          </button>
+        }
+      </div>
+      @if (quickError()) {
+        <p class="alert" role="alert">{{ quickError() }}</p>
+      }
+    </section>
+  }
 
   <dg-lobby-list class="list" [game]="slug()" />
 
   <div class="columns">
     <section class="card" aria-labelledby="create-title">
-      <h2 id="create-title">{{ i18n.t('create.title') }}</h2>
+      <h2 id="create-title">{{ i18n.t('friends.title') }}</h2>
       <form class="form" (submit)="createLobby($event)" novalidate>
         <div class="field">
           <label for="create-name">{{ i18n.t('field.name') }}</label>
@@ -22,13 +66,13 @@
           }
         </div>
 
-        <fieldset class="field">
-          <legend>{{ i18n.t('create.visibility') }}</legend>
-          <label class="choice">
+        <fieldset class="field segments">
+          <legend class="sr-only">{{ i18n.t('create.visibility') }}</legend>
+          <label class="segment">
             <input type="radio" value="public" [formField]="createForm.visibility" />
             {{ i18n.t('create.public') }}
           </label>
-          <label class="choice">
+          <label class="segment">
             <input type="radio" value="private" [formField]="createForm.visibility" />
             {{ i18n.t('create.private') }}
           </label>
@@ -50,7 +94,7 @@
         @if (error()) {
           <p class="alert" role="alert">{{ error() }}</p>
         }
-        <button class="button" type="submit">{{ i18n.t('create.submit') }}</button>
+        <button class="button button--wide" type="submit">{{ i18n.t('create.submit') }}</button>
       </form>
     </section>
 

@@ -4,6 +4,9 @@
   aspect-ratio: 5 / 7;
   /* De kaart schaalt mee met de breedte die de omgeving geeft. */
   inline-size: 100%;
+  /* Rond als een echte kaart, met een dun randje licht en een schaduw op tafel. */
+  border-radius: 6% / 4.3%;
+  box-shadow: 0 0.0625rem 0.1875rem rgb(0 0 0 / 0.4);
 }
 
 img,
@@ -13,6 +16,7 @@ img,
   inset: 0;
   inline-size: 100%;
   block-size: 100%;
+  border-radius: inherit;
 }
 
 img {

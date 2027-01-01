@@ -10,58 +10,81 @@ export const EN: Record<GameTextKey, string> = {
   'cat.verlies': 'Losing rules',
 
   'mech.goud.naam': 'Gold',
-  'mech.goud.uitleg': 'Gold lies under the stones. Make a match on top of the gold or blow it up. Clear all the gold.',
+  'mech.goud.uitleg':
+    'Gold lies under the stones. Make a match on top of the gold or blow it up. Clear all the gold.',
   'mech.zilver.naam': 'Silver',
   'mech.zilver.uitleg': 'Silver needs two hits. First it turns into gold, then it is gone.',
   'mech.amulet.naam': 'Amulet',
-  'mech.amulet.uitleg': 'An amulet falls with the stones. Bring it to the bottom row to collect it.',
+  'mech.amulet.uitleg':
+    'An amulet falls with the stones. Bring it to the bottom row to collect it.',
   'mech.verborgenSchat.naam': 'Hidden treasure',
-  'mech.verborgenSchat.uitleg': 'A treasure lies under a small patch of gold. Clear all the gold above it and the treasure appears.',
+  'mech.verborgenSchat.uitleg':
+    'A treasure lies under a small patch of gold. Clear all the gold above it and the treasure appears.',
   'mech.reiziger.naam': 'Traveller',
-  'mech.reiziger.uitleg': 'A little figure with a path to the exit. Make a match on the next square of the path and it takes a step.',
+  'mech.reiziger.uitleg':
+    'A little figure with a path to the exit. Make a match on the next square of the path and it takes a step.',
   'mech.grootBlok.naam': 'Big block',
-  'mech.grootBlok.uitleg': 'A big block covering several squares. Make matches next to it until it disappears.',
+  'mech.grootBlok.uitleg':
+    'A big block covering several squares. Make matches next to it until it disappears.',
   'mech.ketting.naam': 'Chain',
-  'mech.ketting.uitleg': 'A chained stone cannot swap or fall. Make a match that includes the stone to remove one link.',
+  'mech.ketting.uitleg':
+    'A chained stone cannot swap or fall. Make a match that includes the stone to remove one link.',
   'mech.rotsblok.naam': 'Rock',
-  'mech.rotsblok.uitleg': 'A rock takes up a square. Make a match next to it or blow it up. The number shows how many hits are left.',
+  'mech.rotsblok.uitleg':
+    'A rock takes up a square. Make a match next to it or blow it up. The number shows how many hits are left.',
   'mech.muntblok.naam': 'Coin block',
   'mech.muntblok.uitleg': 'Works like a rock. Break it for extra points and a faster hammer.',
   'mech.kleurblok.naam': 'Colour block',
-  'mech.kleurblok.uitleg': 'A block with a colour. Only a match next to it in that colour, or the hammer, can hit it.',
+  'mech.kleurblok.uitleg':
+    'A block with a colour. Only a match next to it in that colour, or the hammer, can hit it.',
   'mech.hars.naam': 'Resin',
-  'mech.hars.uitleg': 'Resin sticks to a stone. Make a match with the stone in it: first the resin goes, the stone stays.',
+  'mech.hars.uitleg':
+    'Resin sticks to a stone. Make a match with the stone in it: first the resin goes, the stone stays.',
   'mech.veer.naam': 'Feather',
-  'mech.veer.uitleg': 'A feather falls with the stones. One match next to it or an explosion blows it away.',
+  'mech.veer.uitleg':
+    'A feather falls with the stones. One match next to it or an explosion blows it away.',
   'mech.schild.naam': 'Shield',
-  'mech.schild.uitleg': 'A shield stops everything except a bomb, a cross or the strong hammer. Then it turns into a rock.',
+  'mech.schild.uitleg':
+    'A shield stops everything except a bomb, a cross or the strong hammer. Then it turns into a rock.',
   'mech.muur.naam': 'Wall',
-  'mech.muur.uitleg': 'A wall stands between two squares. You cannot swap across it and stones do not fall through it.',
+  'mech.muur.uitleg':
+    'A wall stands between two squares. You cannot swap across it and stones do not fall through it.',
   'mech.olie.naam': 'Oil',
-  'mech.olie.uitleg': 'Oil takes up a square. If a move clears no oil, the oil creeps to a square next to it.',
+  'mech.olie.uitleg':
+    'Oil takes up a square. If a move clears no oil, the oil creeps to a square next to it.',
   'mech.oliebron.naam': 'Oil well',
   'mech.oliebron.uitleg': 'An oil well keeps making new oil. The well itself never goes away.',
   'mech.goudzakje.naam': 'Gold bag',
-  'mech.goudzakje.uitleg': 'Sometimes a gold bag falls in. Match three gold bags and gold appears underneath. More work, more points.',
+  'mech.goudzakje.uitleg':
+    'Sometimes a gold bag falls in. Match three gold bags and gold appears underneath. More work, more points.',
   'mech.portaal.naam': 'Portal',
-  'mech.portaal.uitleg': 'Stones that fall into a portal come out at the portal with the same colour and number.',
+  'mech.portaal.uitleg':
+    'Stones that fall into a portal come out at the portal with the same colour and number.',
   'mech.lopendeBand.naam': 'Conveyor',
-  'mech.lopendeBand.uitleg': 'After each move, everything on the conveyor moves one square in the direction of the arrows.',
+  'mech.lopendeBand.uitleg':
+    'After each move, everything on the conveyor moves one square in the direction of the arrows.',
   'mech.altaar.naam': 'Altar',
-  'mech.altaar.uitleg': 'Make a match next to the altar in its colour. After your move, the eight squares around it explode.',
+  'mech.altaar.uitleg':
+    'Make a match next to the altar in its colour. After your move, the eight squares around it explode.',
   'mech.stekelbol.naam': 'Spike ball',
-  'mech.stekelbol.uitleg': 'Make a match next to it in its colour and the whole row or column explodes. It turns after every move.',
+  'mech.stekelbol.uitleg':
+    'Make a match next to it in its colour and the whole row or column explodes. It turns after every move.',
   'mech.pers.naam': 'Press',
-  'mech.pers.uitleg': 'Matches next to it in its colour fill the press. When full, all stones of that colour disappear.',
+  'mech.pers.uitleg':
+    'Matches next to it in its colour fill the press. When full, all stones of that colour disappear.',
   'mech.waterklok.naam': 'Water clock',
-  'mech.waterklok.uitleg': 'Matches next to it in its colour fill the clock. When full, three stones take on its colour.',
+  'mech.waterklok.uitleg':
+    'Matches next to it in its colour fill the clock. When full, three stones take on its colour.',
   'mech.tijdbom.naam': 'Time bomb',
-  'mech.tijdbom.uitleg': 'After each move the time bomb counts down by one. Remove it before it reaches zero, or you lose the level.',
+  'mech.tijdbom.uitleg':
+    'After each move the time bomb counts down by one. Remove it before it reaches zero, or you lose the level.',
   'mech.klimmer.naam': 'Climber',
-  'mech.klimmer.uitleg': 'After each move the climber goes up one square. Catch it with a match before it reaches the top row.',
+  'mech.klimmer.uitleg':
+    'After each move the climber goes up one square. Catch it with a match before it reaches the top row.',
 
-  'titel': 'Match Three',
-  'start.intro': 'Swap two stones that lie next to each other. Three or more of the same in a row disappear. Clear all the gold to finish the level.',
+  titel: 'Match Three',
+  'start.intro':
+    'Swap two stones that lie next to each other. Three or more of the same in a row disappear. Clear all the gold to finish the level.',
   'start.nieuw': 'New game',
   'start.vandaag': 'Board of the day',
   'start.uitleg': 'How does it work?',
@@ -70,6 +93,9 @@ export const EN: Record<GameTextKey, string> = {
   'hud.beurten': 'Moves left: {n}',
   'hud.tijd': 'Time: {t}',
   'hud.bord': 'Board number: {nummer}',
+  'hud.puntenKort': 'Points',
+  'hud.beurtenKort': 'Moves',
+  'hud.tijdKort': 'Time',
   'hud.kopieer': 'Copy',
   'hud.gekopieerd': 'Copied',
   'hud.bezig': 'Please wait',
@@ -85,7 +111,8 @@ export const EN: Record<GameTextKey, string> = {
   'doel.grootBlok': 'Big blocks: {done} of {target}',
   'doel.klimmer': 'Climbers: {done} of {target}',
   'bord.label': 'Game board, {rows} rows and {cols} columns',
-  'bord.uitleg': 'Choose a stone, then a stone next to it to swap. Use the arrow keys to move over the board and Enter or space to choose.',
+  'bord.uitleg':
+    'Choose a stone, then a stone next to it to swap. Use the arrow keys to move over the board and Enter or space to choose.',
   'cel.positie': 'row {r}, column {c}',
   'cel.leeg': 'empty',
   'cel.gat': 'no square',
@@ -109,6 +136,13 @@ export const EN: Record<GameTextKey, string> = {
   'melding.geenMatch': 'No match, the stones slide back.',
   'melding.vergrendeld': 'Please wait until everything has stopped moving.',
   'melding.geschud': 'No moves left, the board is being shuffled.',
+  'combo.2': 'Nice!',
+  'combo.3': 'Great!',
+  'combo.4': 'Fantastic!',
+  'combo.5': 'Unbelievable!',
+  'combo.6': 'Legendary!',
+  'combo.doel': 'Goal reached!',
+  'combo.level': 'Level complete!',
   'melding.cascade': 'Chain reaction!',
   'melding.gewonnen': 'You won!',
   'melding.verloren': 'Sorry, not this time.',
@@ -181,8 +215,10 @@ export const EN: Record<GameTextKey, string> = {
   'invoer.label': 'Moves while stones are still falling',
   'invoer.locked': 'Locked',
   'invoer.unlocked': 'Unlocked',
-  'invoer.locked.uitleg': 'You wait until all stones have stopped. Then you make your next move. Calm and clear.',
-  'invoer.unlocked.uitleg': 'You keep playing while stones are still falling. Your new move has its own effects and cascades. Faster, but busier.',
+  'invoer.locked.uitleg':
+    'You wait until all stones have stopped. Then you make your next move. Calm and clear.',
+  'invoer.unlocked.uitleg':
+    'You keep playing while stones are still falling. Your new move has its own effects and cascades. Faster, but busier.',
   'start.verder': 'Continue',
   'start.verderUitleg': 'Level {level}, board number {nummer}',
   'inst.titel': 'Settings',
@@ -198,8 +234,10 @@ export const EN: Record<GameTextKey, string> = {
   'bordkeuze.nummerHint': 'For example v1-papa, or just a word.',
   'bordkeuze.nummerFout': 'The game cannot read this board number.',
   'thema.label': 'Theme',
+  'groep.bord': 'Board and theme',
   'groep.elementen': 'Game elements',
-  'groep.elementenUitleg': 'Choose what may appear in the levels. New items are briefly explained the first time.',
+  'groep.elementenUitleg':
+    'Choose what may appear in the levels. New items are briefly explained the first time.',
   'preset.label': 'Choose a set',
   'preset.standaard': 'Standard (calm)',
   'preset.klassiek': 'Classic',
@@ -245,9 +283,11 @@ export const EN: Record<GameTextKey, string> = {
   'schakelaar.aan': 'On',
   'schakelaar.uit': 'Off',
   'credits.titel': 'Credits',
-  'credits.intro': 'Who made what. Everything is stored on this website; the game loads nothing from other websites.',
+  'credits.intro':
+    'Who made what. Everything is stored on this website; the game loads nothing from other websites.',
   'credits.tekeningen': 'Stones and game elements: drawn ourselves (SVG), own work.',
-  'credits.lettertype': 'Font: Atkinson Hyperlegible, Braille Institute of America (SIL Open Font License 1.1).',
+  'credits.lettertype':
+    'Font: Atkinson Hyperlegible, Braille Institute of America (SIL Open Font License 1.1).',
   'credits.geluid': 'Sound: soft tones, made in the browser with Web Audio.',
   'cel.hars': 'with resin',
   'cel.tijdbom': 'time bomb, {n} turns left',

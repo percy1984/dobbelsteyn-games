@@ -16,6 +16,9 @@ import { WolvenuurView } from './wolvenuur.models';
     }
 
     summary {
+      padding-inline: 0.875rem;
+      border-radius: 1.125rem;
+      background: rgb(0 0 0 / 0.26);
       min-block-size: 2.75rem;
       padding-block: 0.625rem;
       box-sizing: border-box;
@@ -25,8 +28,8 @@ import { WolvenuurView } from './wolvenuur.models';
 
     .scroll {
       overflow-x: auto;
-      border: 2px solid var(--dg-border);
-      border-radius: 0.75rem;
+      border-radius: 1rem;
+      background: var(--dg-surface);
     }
 
     summary:focus-visible,
@@ -72,8 +75,13 @@ import { WolvenuurView } from './wolvenuur.models';
       font-weight: 400;
     }
 
+    details[open] summary {
+      margin-block-end: 0.375rem;
+    }
+
     .hit {
-      font-weight: 700;
+      color: #ffc2b5;
+      font-weight: 800;
     }
   `,
   template: `

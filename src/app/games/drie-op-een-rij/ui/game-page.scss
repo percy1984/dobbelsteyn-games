@@ -1,139 +1,274 @@
+@use '../../../../styles/game';
+
+// Paarser dan de wereldkleuren van zichzelf zijn: vellen en knoppen horen bij de stenen.
+:host[data-game] {
+  --dg-surface: #2b1563;
+  --dg-raised: #4c2b9f;
+}
+
 :host {
   display: block;
+  min-block-size: 100dvh;
+  overflow: hidden;
   font-family: 'Atkinson Hyperlegible', system-ui, sans-serif;
   font-size: 1.125rem;
 }
 
+// Level en doelen boven, het bord zo groot mogelijk, het dashboard bij de duim.
 .game {
+  position: relative;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  gap: 0.75rem;
-  height: calc(100dvh - var(--dg-bar-height));
-  padding: 0.5rem 1rem 1rem;
+  grid-template: 'top' auto 'board' minmax(0, 1fr) 'dock' auto / minmax(0, 1fr);
+  gap: 0.5rem;
+  box-sizing: border-box;
+  height: 100dvh;
+  padding: calc(0.625rem + env(safe-area-inset-top)) 0.5rem
+    calc(0.625rem + env(safe-area-inset-bottom));
 }
 
-// Breed scherm (pc): de HUD naast het bord, zodat het bord zo groot mogelijk wordt.
+// Breed of liggend scherm: balk en dashboard in een kolom naast het bord.
 @media (min-aspect-ratio: 5 / 4) {
   .game {
-    grid-template-rows: minmax(0, 1fr);
-    grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
-    padding: 1rem 1.5rem 1.5rem;
-  }
-
-  .game__hud {
-    overflow-y: auto;
+    grid-template:
+      'top board' minmax(0, 1fr)
+      'dock board' minmax(0, 1fr) / minmax(17.5rem, 24rem) minmax(0, 1fr);
+    gap: 1rem 1.25rem;
+    padding-inline: calc(1rem + env(safe-area-inset-left))
+      calc(0.75rem + env(safe-area-inset-right));
   }
 }
 
-// Groot scherm: geen bovenbalk, weinig rand en een smalle HUD-balk boven het bord.
-.game--groot {
-  grid-template-rows: auto minmax(0, 1fr);
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.5rem;
-  height: 100dvh;
-  padding: 0.5rem;
+@media (min-aspect-ratio: 5 / 4) and (max-height: 30rem) {
+  .game {
+    row-gap: 0.5rem;
+  }
 }
 
-// Liggend scherm: de smalle balk als kolom naast het bord.
-@media (min-aspect-ratio: 5 / 4) {
-  .game--groot {
-    grid-template-rows: minmax(0, 1fr);
-    grid-template-columns: minmax(9rem, 13rem) minmax(0, 1fr);
-    padding: 0.5rem 1rem;
-  }
+// Buiten het raster, anders schuift het dashboard op als het feest begint.
+dg-confetti {
+  position: absolute;
 }
 
 .game__board {
   position: relative;
+  grid-area: board;
   min-height: 0;
 }
 
 .game__banner {
   position: absolute;
   inset: auto 1rem 45%;
+  z-index: 6;
   margin: 0;
   padding: 1rem 1.5rem;
-  border: 3px solid #fff;
-  border-radius: 1rem;
-  background: rgb(0 0 0 / 85%);
-  color: #fff;
+  border-radius: 1.25rem;
+  background: linear-gradient(#ffe17a, #ffbf2e);
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.6),
+    0 0.375rem 0 #a86400,
+    0 1rem 2rem rgb(0 0 0 / 0.5);
+  color: var(--dg-on-accent);
+  font-family: var(--dg-display);
   font-size: 1.5rem;
-  font-weight: 700;
+  line-height: 1.15;
   text-align: center;
+  text-wrap: balance;
   pointer-events: none;
+  animation: banner 420ms var(--dg-spring);
+}
+
+@keyframes banner {
+  from {
+    opacity: 0;
+    transform: scale(0.5) rotate(-4deg);
+  }
 }
 
 .visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+  @include game.sr-only;
 }
 
+// ---- Dialogen ----
 .dialog__stack {
   display: grid;
   gap: 0.75rem;
   margin-top: 1rem;
 }
 
-.dialog__actions {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 1rem;
-}
-
-.dialog__big {
-  margin: 0;
-  font-size: 1.5rem;
-  font-weight: 700;
-}
-
 .dialog__text {
   margin: 0.5rem 0 0;
-  font-size: 1.25rem;
-}
-
-.button {
-  min-height: 3rem;
-  font-size: 1.25rem;
+  font-size: 1.125rem;
 }
 
 .dialog__group {
   display: grid;
   gap: 0.5rem;
-  margin: 1rem 0 0;
-  padding: 0.75rem 1rem 1rem;
-  border: 2px solid var(--dg-border);
-  border-radius: 1rem;
+  min-inline-size: 0;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  border: 0;
 }
 
 .dialog__group legend {
-  padding: 0 0.25rem;
+  margin-bottom: 0.5rem;
+  padding: 0;
+  font-family: var(--dg-display);
   font-size: 1.125rem;
-  font-weight: 700;
 }
 
+.dialog__themes {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 0.5rem;
+}
+
+// Keuzes als vlakken: gekozen is gevuld én heeft een vinkje.
 .dialog__choice {
+  position: relative;
   display: flex;
   gap: 0.75rem;
-  align-items: flex-start;
-  margin-top: 0.5rem;
-  font-size: 1.125rem;
+  align-items: center;
+  min-block-size: 3rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 0.08);
+  box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.25);
   cursor: pointer;
+
+  input {
+    flex: none;
+    width: 1.375rem;
+    height: 1.375rem;
+    margin: 0;
+    accent-color: var(--dg-accent);
+  }
+
+  &:has(input:checked) {
+    background: color-mix(in oklab, var(--dg-accent), transparent 82%);
+    box-shadow: inset 0 0 0 2px var(--dg-accent);
+  }
 }
 
-.dialog__choice input {
-  flex: none;
-  width: 1.5rem;
-  height: 1.5rem;
-  margin-top: 0.15rem;
-  accent-color: var(--dg-accent);
+.dialog__choice--theme {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  padding: 0.625rem 0.25rem;
+  font-size: 1rem;
+  text-align: center;
+
+  img {
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
+  }
+}
+
+.dialog__choice--sound {
+  margin-top: 1.25rem;
 }
 
 .dialog__hint {
   display: block;
   margin: 0;
   color: var(--dg-muted);
+  font-size: 1rem;
+}
+
+// ---- Uitslag ----
+.result {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  overflow: hidden;
+  padding: 1rem 0 0.25rem;
+  text-align: center;
+}
+
+.result__gems {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 11rem;
+  block-size: 6.5rem;
+
+  // Lichtstralen achter de stenen.
+  &::before {
+    position: absolute;
+    inset: 50% auto auto 50%;
+    inline-size: 22rem;
+    block-size: 22rem;
+    margin: -11rem;
+    background: repeating-conic-gradient(rgb(255 214 90 / 0.34) 0 11deg, transparent 11deg 30deg);
+    content: '';
+    mask: radial-gradient(#000 15%, transparent 62%);
+    animation: rays 24s linear infinite;
+  }
+
+  img {
+    position: relative;
+    inline-size: 3.75rem;
+    block-size: 3.75rem;
+    margin-inline: -0.375rem;
+    animation: gem-in 620ms var(--dg-spring) both;
+  }
+
+  img:nth-child(2) {
+    z-index: 1;
+    inline-size: 5.5rem;
+    block-size: 5.5rem;
+    animation-delay: 120ms;
+  }
+
+  img:nth-child(3) {
+    animation-delay: 240ms;
+  }
+}
+
+.result--lost .result__gems {
+  filter: grayscale(0.75) brightness(0.8);
+
+  &::before {
+    content: none;
+  }
+}
+
+.result__score {
+  position: relative;
+  margin: 0.75rem 0 0;
+  color: var(--dg-accent);
+  font-family: var(--dg-display);
+  font-size: 2.25rem;
+  line-height: 1.1;
+}
+
+.result__rank {
+  position: relative;
+  margin: 0.625rem 0 0;
+  padding: 0.375rem 1rem;
+  border-radius: 999px;
+  background: #1c6b3d;
+  font-weight: 700;
+}
+
+@keyframes rays {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes gem-in {
+  from {
+    opacity: 0;
+    transform: translateY(3rem) scale(0.2) rotate(-90deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game__banner,
+  .result__gems::before,
+  .result__gems img {
+    animation: none;
+  }
 }

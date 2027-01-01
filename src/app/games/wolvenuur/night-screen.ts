@@ -9,21 +9,25 @@ import {
   viewChild,
 } from '@angular/core';
 import { I18n } from '../../core/i18n/i18n';
+import { Avatar } from '../../shared/avatar/avatar';
 import { AwakeView } from './wolvenuur.models';
 
 /**
  * Het scherm in de nacht. Wie slaapt ziet een donker scherm, voor iedereen hetzelfde. Word je geroepen, dan
  * staat er vanzelf wat je kunt doen, en je tikt gewoon een naam aan; is je beurt voorbij, dan is het weer
  * donker. De anderen hebben dan hun ogen dicht. Er staat geen melding voor schermlezers in, want die zou
- * een geheim hardop voorlezen.
+ * een geheim hardop voorlezen. Om dezelfde reden staat het klikgeluid van het platform hier uit
+ * (`data-fx="off"`): een tik of trilling zou verraden dat jij wakker bent.
  */
 @Component({
   selector: 'dg-night-screen',
+  imports: [Avatar],
   styleUrl: './night-screen.scss',
   template: `
     <dialog
       #dialog
       class="night"
+      data-fx="off"
       [attr.aria-label]="i18n.t('game.wolvenuur.night.title')"
       (cancel)="$event.preventDefault()"
     >
@@ -63,13 +67,28 @@ import { AwakeView } from './wolvenuur.models';
                 [attr.aria-pressed]="awake.pick === seat"
                 (click)="pick.emit(seat)"
               >
+                <dg-avatar [name]="name(seat)" [bot]="bots().has(seat)" [seat]="seat" />
                 {{ name(seat) }}
               </button>
             }
           </div>
         } @else {
-          <svg class="night__moon" viewBox="0 0 48 48" aria-hidden="true">
-            <path d="M30 6a18 18 0 1012 26A15 15 0 0130 6z" fill="#3a4568" />
+          <svg class="night__sky" viewBox="0 0 240 200" aria-hidden="true">
+            <g fill="#27304f">
+              <circle cx="30" cy="36" r="1.5" />
+              <circle cx="62" cy="14" r="1" />
+              <circle cx="84" cy="52" r="1.2" />
+              <circle cx="170" cy="20" r="1.5" />
+              <circle cx="206" cy="48" r="1" />
+              <circle cx="222" cy="16" r="1.2" />
+              <circle cx="188" cy="76" r="1" />
+              <circle cx="20" cy="82" r="1" />
+            </g>
+            <path d="M130 22a38 38 0 1 0 26 56A32 32 0 0 1 130 22z" fill="#3a4568" />
+            <path
+              fill="#10162b"
+              d="M0 200v-30l12-34 12 34 10-26 10 26h10v-16l18-16 18 16v16h8v-44l9-26 9 26v20h20l12 14v10h8v-18l16-14 16 14v18h8l12-36 12 36 10-28 10 28v30z"
+            />
           </svg>
           <p class="night__hint">{{ i18n.t('game.wolvenuur.asleep.hint') }}</p>
         }
@@ -87,6 +106,7 @@ export class NightScreen {
 
   readonly awake = input.required<AwakeView | null>();
   readonly names = input.required<ReadonlyMap<number, string>>();
+  readonly bots = input<ReadonlySet<number>>(new Set());
   /** Alleen op de telefoon met de stem, als de browser het geluid nog tegenhoudt. */
   readonly needsSound = input(false);
   readonly pick = output<number>();

@@ -31,7 +31,7 @@ Het schudden gebeurt een keer per ronde. Is de stok daarna weer leeg, dan maakt 
 | Instelling                | Keuzes         | Standaard |
 | ------------------------- | -------------- | --------- |
 | `target`                  | `4000`, `5000` | `5000`    |
-| `askPartner` (alleen 2v2) | `on`, `off`    | `on`      |
+| `askPartner` (alleen 2v2) | `on`, `off`    | `off`     |
 
 Met `askPartner` mag je een keer per beurt vragen of je uit mag. Bij "nee" kun je die beurt niet uit.
 

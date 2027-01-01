@@ -26,6 +26,8 @@ import { recordScore } from './storage/progress';
 import { themeById, tileLabel } from './themes/themes';
 
 const STEP_MS = 1000 / TICKS_PER_SECOND;
+/** Majeur: elke volgende match in een kettingreactie klinkt een trede hoger (in halve tonen). */
+const SCALE = [0, 2, 4, 5, 7, 9, 11, 12] as const;
 /** Nooit meer dan zoveel ms per frame inhalen (bijv. na een tabblad op de achtergrond). */
 const MAX_FRAME_MS = 250;
 
@@ -59,6 +61,9 @@ export class GameStore {
   /** Groot in beeld: "Geen zetten meer, het bord wordt geschud". */
   readonly banner = signal('');
 
+  /** Wat er net gebeurde, voor de effecten over het bord. Alleen uiterlijk: de state blijft de baas. */
+  readonly effects = signal<readonly GameEvent[]>([]);
+
   readonly theme = computed(() => themeById(this.setup()?.settings.theme ?? 'facet'));
   /** Invoervergrendeling actief: rustig "Even wachten" tonen. */
   readonly busy = computed(() => {
@@ -87,7 +92,8 @@ export class GameStore {
   private readonly undoStack = signal<GameState[]>([]);
   private lastSettled: GameState | null = null;
   readonly canUndo = computed(
-    () => this.setup()?.settings.mode === 'ontspannen' && this.undoStack().length > 0 && !this.result(),
+    () =>
+      this.setup()?.settings.mode === 'ontspannen' && this.undoStack().length > 0 && !this.result(),
   );
   /** Hoeveel zetten "terugnemen" tegelijk terugdraait (bij Unlocked soms meer dan één). */
   readonly undoCount = computed(() => {
@@ -141,6 +147,7 @@ export class GameStore {
     this.lastSettled = this.state();
     this.banner.set('');
     this.announcement.set('');
+    this.effects.set([]);
     this.rank.set(null);
     this.pendingOptions = null;
     this.scheduleHint();
@@ -159,7 +166,11 @@ export class GameStore {
    * bord verandert niet. Locked/Unlocked en de animatiesnelheid gaan in bij het eerstvolgende
    * rustmoment.
    */
-  changeSettings(change: Partial<Pick<GameSettings, 'theme' | 'sound' | 'volume' | 'hintSeconds' | 'input' | 'speed'>>): void {
+  changeSettings(
+    change: Partial<
+      Pick<GameSettings, 'theme' | 'sound' | 'volume' | 'hintSeconds' | 'input' | 'speed'>
+    >,
+  ): void {
     const setup = this.setup();
     if (!setup) return;
     this.setup.set({ ...setup, settings: { ...setup.settings, ...change } });
@@ -238,7 +249,9 @@ export class GameStore {
       this.selected.set(pos);
       const piece = s.cells[pos.r * s.cols + pos.c].piece;
       if (piece?.kind === 'tile') {
-        this.announce('melding.gekozen', { steen: this.texts.t(tileLabel(this.theme(), piece.type)) });
+        this.announce('melding.gekozen', {
+          steen: this.texts.t(tileLabel(this.theme(), piece.type)),
+        });
       }
     } else {
       this.selected.set(null);
@@ -278,7 +291,9 @@ export class GameStore {
       this.selected.set(null);
       this.hint.set(null);
       this.hammerMode.set(true);
-      this.announce(this.hammerLevel() === 3 ? 'hamer.kiesSteen' : 'hamer.kies', { n: this.hammerLevel() });
+      this.announce(this.hammerLevel() === 3 ? 'hamer.kiesSteen' : 'hamer.kies', {
+        n: this.hammerLevel(),
+      });
     }
   }
 
@@ -310,7 +325,9 @@ export class GameStore {
     this.stopLoop();
     this.undoStack.set(stack.slice(0, -1));
     const current = this.state();
-    const restored = current ? { ...previous, options: { ...current.options, ...this.pendingOptions } } : previous;
+    const restored = current
+      ? { ...previous, options: { ...current.options, ...this.pendingOptions } }
+      : previous;
     this.pendingOptions = null;
     this.state.set(restored);
     this.lastSettled = restored;
@@ -355,6 +372,9 @@ export class GameStore {
   }
 
   private handleEvents(events: readonly GameEvent[]): void {
+    if (events.length > 0) {
+      this.effects.set(events);
+    }
     this.playSound(events);
     for (const event of events) {
       switch (event.type) {
@@ -377,7 +397,13 @@ export class GameStore {
           this.announceGoals();
           break;
         case 'SpecialCreated':
-          this.announce(event.special === 'bom' ? 'melding.bom' : event.special === 'kruis' ? 'melding.kruis' : 'melding.ster');
+          this.announce(
+            event.special === 'bom'
+              ? 'melding.bom'
+              : event.special === 'kruis'
+                ? 'melding.kruis'
+                : 'melding.ster',
+          );
           break;
         case 'Settled':
           this.applyPendingOptions();
@@ -404,7 +430,13 @@ export class GameStore {
     ];
     const hit = order.find(([type]) => types.has(type));
     if (hit) {
-      this.sound.play(hit[1], settings.volume);
+      const depth = Math.max(
+        0,
+        ...events.map((event) => (event.type === 'Matched' ? event.depth : 0)),
+      );
+      const shift =
+        hit[1] === 'match' || hit[1] === 'special' ? SCALE[Math.min(depth, SCALE.length - 1)] : 0;
+      this.sound.play(hit[1], settings.volume, shift);
     }
   }
 
@@ -414,7 +446,12 @@ export class GameStore {
     const setup = this.setup();
     if (!s || !setup) return;
     const { mode, input, preset } = setup.settings;
-    this.rank.set(recordScore({ mode, input, preset }, { score: s.score, level: setup.level, seed: setup.seed }));
+    this.rank.set(
+      recordScore(
+        { mode, input, preset },
+        { score: s.score, level: setup.level, seed: setup.seed },
+      ),
+    );
   }
 
   private announceGoals(): void {

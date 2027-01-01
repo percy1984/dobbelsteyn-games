@@ -1,0 +1,218 @@
+@use '../../../../styles/game';
+
+:host {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.75rem;
+  min-block-size: 0;
+  padding: 0.75rem;
+  overflow: auto;
+  container-type: size;
+}
+
+.sr-only {
+  @include game.sr-only;
+}
+
+button:not(.button) {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+button:focus-visible {
+  outline: 3px solid var(--dg-focus);
+  outline-offset: 2px;
+}
+
+// De kaarten vullen het vak dat ze krijgen.
+.one,
+.me,
+.roles > *,
+.hand button {
+  display: grid;
+}
+
+.one {
+  inline-size: min(52cqh, 60cqi);
+  aspect-ratio: 0.72;
+}
+
+.roles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+  inline-size: min(100%, 104cqh, 24rem);
+
+  > * {
+    aspect-ratio: 0.78;
+    border-radius: 0.5rem;
+  }
+
+  [aria-pressed='true'] {
+    outline: 3px solid var(--dg-accent);
+    outline-offset: 1px;
+  }
+}
+
+.roles--three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  inline-size: min(100%, 130cqh, 22rem);
+}
+
+.past {
+  opacity: 0.5;
+}
+
+.now {
+  outline: 4px solid var(--dg-accent);
+  scale: 1.12;
+  z-index: 1;
+}
+
+.note {
+  display: grid;
+  place-items: center;
+  min-block-size: 3.25rem;
+  margin: 0;
+  color: #fff;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.top {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.625rem;
+  inline-size: 100%;
+}
+
+.me {
+  inline-size: min(4.5rem, 26cqh);
+  aspect-ratio: 0.72;
+}
+
+.city {
+  display: flex;
+  gap: 0.375rem;
+  padding: 0.5rem;
+  border-radius: 1rem;
+  background: linear-gradient(#35508f, #f0a35a 80%, #6d8f45 80%);
+
+  dg-city-tile {
+    inline-size: min(4rem, 24cqh, 20cqi);
+    aspect-ratio: 0.74;
+  }
+}
+
+.city--full {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+}
+
+.purse {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: #ffe08a;
+  font-family: var(--dg-display);
+  font-size: 1.75rem;
+}
+
+.purse i,
+.coins i {
+  inline-size: 1.75rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff3b5, #ffcf3f 55%, #e39c0c);
+  box-shadow: inset 0 0 0 0.1875rem #c98306;
+}
+
+.coins {
+  display: flex;
+  gap: 0.5rem;
+
+  i {
+    inline-size: 2.75rem;
+  }
+}
+
+.hand {
+  display: flex;
+  justify-content: center;
+  gap: 0.625rem;
+
+  button {
+    inline-size: min(6rem, 34cqh, 27cqi);
+    aspect-ratio: 0.74;
+    border-radius: 0.5rem;
+  }
+}
+
+.sum {
+  margin: 0;
+  color: #fff;
+  font-family: var(--dg-display);
+  font-size: 1.75rem;
+
+  b {
+    color: #ffe08a;
+    font-size: 2.5rem;
+    font-weight: 400;
+  }
+}
+
+.tap {
+  outline: 3px solid var(--dg-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tap {
+    animation: beat 1.2s ease-in-out infinite;
+  }
+
+  .one,
+  .city dg-city-tile,
+  .coins i,
+  .purse,
+  .sum {
+    animation: arrive 480ms var(--dg-spring) calc(var(--i, 0) * 70ms) backwards;
+  }
+
+  // De rollen gaan een voor een open, tot de jouwe.
+  .roles--called > :is(.past, .now) {
+    animation: flip 380ms var(--dg-out) calc(var(--i) * 160ms) backwards;
+  }
+}
+
+@keyframes beat {
+  50% {
+    scale: 1.04;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    scale: 0.5;
+  }
+}
+
+@keyframes flip {
+  from {
+    opacity: 0;
+    transform: rotateY(90deg);
+  }
+}

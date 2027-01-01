@@ -10,10 +10,13 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { Fx } from '../../core/fx/fx';
 import { I18n } from '../../core/i18n/i18n';
 import { TranslationKey } from '../../core/i18n/nl';
 import { GameEvent, GameResult, SeatView } from '../../core/lobby/lobby.models';
+import { Avatar } from '../../shared/avatar/avatar';
 import { Modal } from '../../shared/modal/modal';
+import { calm, shake } from '../chess/board-fx';
 import { ChessPiece } from '../chess/chess-piece';
 import {
   PieceColor,
@@ -24,7 +27,7 @@ import {
   squarePosition,
 } from '../chess/chess.models';
 import { TablePlayback } from '../shared/table-playback';
-import { FIGHT_MS, Fight, FightScene } from './fight';
+import { FIGHT_MS, Fight, FightScene, HIT_MS } from './fight';
 
 interface MoveEntry {
   readonly piece: PieceKind;
@@ -64,16 +67,30 @@ interface Table {
   readonly turnSeat: number | null;
   /** Het stuk dat bij een kort gevecht van het bord verdwijnt. */
   readonly dying: string | null;
+  /** Het stuk dat nu schuift: dat tilt op en ploft neer. */
+  readonly moving: string | null;
+}
+
+/** Een zet die onderweg is naar de server; het stuk staat in beeld alvast op zijn nieuwe veld. */
+interface SentMove {
+  readonly from: string;
+  readonly to: string;
+  /** Losgelaten na slepen: het stuk ligt daar al en hoeft niet meer te schuiven. */
+  readonly dropped: boolean;
 }
 
 const PROMOTIONS: readonly PieceKind[] = ['q', 'n', 'r', 'b'];
 const VALUE: Readonly<Record<PieceKind, number>> = { q: 5, r: 4, b: 3, n: 2, p: 1, k: 0 };
 const SLIDE_MS = 450;
+/** Wanneer een schuivend stuk het bord raakt. */
+const LAND_MS = 330;
+/** Zo ver moet je vinger bewegen voordat het slepen is, en niet tikken. */
+const DRAG_PX = 8;
 
 /** Het bord van Vechtschaak: gewoon schaken, en elke slag is een gevecht. */
 @Component({
   selector: 'dg-vechtschaak',
-  imports: [ChessPiece, FightScene, Modal],
+  imports: [Avatar, ChessPiece, FightScene, Modal],
   styleUrls: ['../chess/chess-board.scss', './vechtschaak.scss'],
   template: `
     @if (state(); as state) {
@@ -83,7 +100,7 @@ const SLIDE_MS = 450;
             <span aria-hidden="true">?</span>
             <span class="sr-only">{{ i18n.t('game.vechtschaak.help') }}</span>
           </button>
-          <p class="message" aria-live="polite">{{ message() }}</p>
+          <p class="message" [class.message--turn]="myTurn()" aria-live="polite">{{ message() }}</p>
         </div>
 
         @for (player of players(); track player.color) {
@@ -93,7 +110,14 @@ const SLIDE_MS = 450;
             [class.player--turn]="player.turn"
             [attr.aria-current]="player.turn ? 'true' : null"
           >
-            <span class="player__color player__color--{{ player.color }}" aria-hidden="true"></span>
+            <span class="player__face" aria-hidden="true">
+              <dg-avatar [name]="player.name" [bot]="player.bot" [seat]="player.seat" />
+              <dg-chess-piece
+                class="player__color player__color--{{ player.color }}"
+                kind="k"
+                [color]="player.color"
+              />
+            </span>
             <span class="player__name">{{ player.name }}</span>
             <span class="sr-only">{{ player.spoken }}</span>
             <span class="player__captured" aria-hidden="true">
@@ -111,6 +135,10 @@ const SLIDE_MS = 450;
           tabindex="-1"
           [attr.aria-label]="i18n.t('game.vechtschaak.board')"
           (keydown)="moveFocus($event)"
+          (pointerdown)="startDrag($event)"
+          (pointermove)="dragTo($event)"
+          (pointerup)="endDrag($event)"
+          (pointercancel)="stopDrag()"
         >
           <div class="squares">
             @for (square of squares(); track square.name) {
@@ -124,24 +152,31 @@ const SLIDE_MS = 450;
                 [class.square--capture]="square.target && square.occupied"
                 [class.square--check]="square.check"
                 [attr.data-square]="square.name"
+                [attr.data-rank]="square.rank"
+                [attr.data-file]="square.file"
                 [attr.aria-pressed]="square.selected ? 'true' : null"
                 [attr.tabindex]="square.name === focused() ? 0 : -1"
                 (focus)="focused.set(square.name)"
-                (click)="choose(square.name)"
+                (click)="tap(square.name)"
               >
                 <span class="sr-only">{{ square.label }}</span>
               </button>
             }
           </div>
           @for (piece of pieces(); track piece.id) {
-            <dg-chess-piece
+            <div
               class="piece"
               [class.piece--dying]="table().dying === piece.id"
-              [kind]="piece.kind"
-              [color]="piece.color"
+              [class.piece--moving]="piece.moving"
+              [class.piece--still]="piece.still"
+              [class.piece--held]="piece.held"
               [style.--column]="piece.column"
               [style.--row]="piece.row"
-            />
+              [style.--dx.px]="piece.drag?.x"
+              [style.--dy.px]="piece.drag?.y"
+            >
+              <dg-chess-piece [kind]="piece.kind" [color]="piece.color" />
+            </div>
           }
           @if (fight(); as fight) {
             <dg-fight [fight]="fight" />
@@ -268,6 +303,7 @@ export class Vechtschaak {
 
   private readonly board = viewChild<ElementRef<HTMLElement>>('board');
   private readonly injector = inject(Injector);
+  private readonly fx = inject(Fx);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   protected readonly promotions = PROMOTIONS;
@@ -276,6 +312,12 @@ export class Vechtschaak {
   protected readonly resigning = signal(false);
   protected readonly fight = signal<Fight | null>(null);
   private skipFight: (() => void) | null = null;
+  private readonly sent = signal<SentMove | null>(null);
+
+  /** Het slepen: welke vinger, welk veld en waar die begon. */
+  private drag: { pointer: number; from: string; x: number; y: number } | null = null;
+  private readonly dragged = signal<{ from: string; x: number; y: number } | null>(null);
+  private justDragged = false;
 
   protected readonly state = computed(() => this.view() as VechtschaakView | undefined);
   /** De kleur onderaan het bord: je eigen kleur. */
@@ -293,13 +335,17 @@ export class Vechtschaak {
       last: last ? [last.from, last.to] : [],
       turnSeat: state?.turnSeat ?? null,
       dying: null,
+      moving: null,
     };
   });
   private readonly playback = new TablePlayback<Table>(
     this.events,
     this.current,
     (event) => this.playEvent(event),
-    () => this.announcement.set(''),
+    () => {
+      this.announcement.set('');
+      this.sent.set(null);
+    },
   );
   protected readonly table = this.playback.table;
 
@@ -331,12 +377,24 @@ export class Vechtschaak {
     computation: (side) => (side === 'w' ? 'e2' : 'e7'),
   });
 
-  protected readonly pieces = computed(() =>
-    this.table().pieces.map((piece) => ({
-      ...piece,
-      ...squarePosition(piece.square, this.side()),
-    })),
-  );
+  protected readonly pieces = computed(() => {
+    const { pieces, moving } = this.table();
+    const sent = this.sent();
+    const dragged = this.dragged();
+    const selected = this.selected();
+    return pieces.map((piece) => {
+      const ahead = sent !== null && piece.square === sent.from;
+      const mine = ahead || (sent !== null && piece.id === sent.from);
+      return {
+        ...piece,
+        ...squarePosition(ahead ? sent.to : piece.square, this.side()),
+        moving: (ahead || moving === piece.id) && !(mine && sent?.dropped),
+        still: mine && !!sent?.dropped,
+        held: !ahead && piece.square === selected,
+        drag: dragged?.from === piece.square ? dragged : null,
+      };
+    });
+  });
 
   protected readonly squares = computed(() => {
     const table = this.table();
@@ -350,7 +408,7 @@ export class Vechtschaak {
             (piece) => piece.kind === 'k' && piece.color === (this.whiteToMove() ? 'w' : 'b'),
           )?.square
         : null;
-    return boardSquares(this.side()).map((name) => {
+    return boardSquares(this.side()).map((name, index) => {
       const piece = bySquare.get(name);
       const target = targets.includes(name);
       const notes = [
@@ -361,6 +419,8 @@ export class Vechtschaak {
       ];
       return {
         name,
+        rank: index % 8 === 0 ? name[1] : null,
+        file: index >= 56 ? name[0] : null,
         dark: (name.charCodeAt(0) + Number(name[1])) % 2 === 0,
         last: table.last.includes(name),
         selected: name === selected,
@@ -380,11 +440,14 @@ export class Vechtschaak {
     const table = this.table();
     const list = (['w', 'b'] as const).map((color, index) => {
       const seat = (color === 'w' ? state?.white : state?.black) ?? -1;
+      const who = this.seats().find((other) => other.seatNo === seat);
       const captured = [...table.captured[index]].sort((a, b) => VALUE[b] - VALUE[a]);
       const taken = captured.map((kind) => this.pieceName(kind)).join(', ');
       return {
         color,
-        name: this.nameOf(seat),
+        name: who?.name ?? '',
+        seat,
+        bot: who?.kind === 'bot',
         turn: table.turnSeat === seat,
         captured,
         spoken: this.i18n.t(
@@ -453,7 +516,61 @@ export class Vechtschaak {
     });
   }
 
-  protected choose(square: string): void {
+  /** Een tik op een veld; de klik die de browser na het slepen nog stuurt telt niet. */
+  protected tap(square: string): void {
+    if (this.justDragged) {
+      this.justDragged = false;
+      return;
+    }
+    this.choose(square);
+  }
+
+  protected startDrag(event: PointerEvent): void {
+    this.justDragged = false;
+    const from = squareOf(event.target);
+    const mine = this.myTurn() && this.state()?.offerSeat === null && !this.promoting();
+    this.drag =
+      from && mine && this.state()?.legal[from]
+        ? { pointer: event.pointerId, from, x: event.clientX, y: event.clientY }
+        : null;
+  }
+
+  protected dragTo(event: PointerEvent): void {
+    const drag = this.drag;
+    if (drag?.pointer !== event.pointerId) {
+      return;
+    }
+    const x = event.clientX - drag.x;
+    const y = event.clientY - drag.y;
+    if (this.dragged() || Math.hypot(x, y) > DRAG_PX) {
+      this.selected.set(drag.from);
+      this.dragged.set({ from: drag.from, x, y });
+    }
+  }
+
+  protected endDrag(event: PointerEvent): void {
+    if (this.drag?.pointer !== event.pointerId) {
+      return;
+    }
+    const dragged = this.dragged();
+    this.stopDrag();
+    if (!dragged) {
+      return;
+    }
+    this.justDragged = true;
+    setTimeout(() => (this.justDragged = false));
+    const to = squareOf(document.elementFromPoint(event.clientX, event.clientY));
+    if (to && this.selected() === dragged.from && this.state()?.legal[dragged.from]?.includes(to)) {
+      this.choose(to, true);
+    }
+  }
+
+  protected stopDrag(): void {
+    this.drag = null;
+    this.dragged.set(null);
+  }
+
+  private choose(square: string, dropped = false): void {
     const state = this.state();
     if (!this.myTurn() || !state || state.offerSeat !== null) {
       return;
@@ -467,14 +584,17 @@ export class Vechtschaak {
         this.focusAfterRender('.promotion__option');
         return;
       }
-      void this.send({ type: 'move', from, to: square });
+      void this.sendMove({ type: 'move', from, to: square }, { from, to: square, dropped });
       return;
     }
     this.selected.set(square !== from && state.legal[square] ? square : null);
   }
 
   protected promote(to: string, promotion: PieceKind): void {
-    void this.send({ type: 'move', from: this.selected(), to, promotion });
+    const from = this.selected();
+    if (from) {
+      void this.sendMove({ type: 'move', from, to, promotion }, { from, to, dropped: false });
+    }
   }
 
   protected cancelPromotion(): void {
@@ -494,6 +614,23 @@ export class Vechtschaak {
       await this.submit()({ type: 'resign' });
       this.keepFocus();
     }
+  }
+
+  /** Het stuk staat alvast op zijn nieuwe veld; lukt de zet niet, dan gaat het terug. */
+  private async sendMove(move: unknown, sent: SentMove): Promise<void> {
+    if (!this.myTurn()) {
+      return;
+    }
+    this.sent.set(sent);
+    await this.send(move);
+    afterNextRender(
+      () => {
+        if (!this.playback.playing()) {
+          this.sent.set(null);
+        }
+      },
+      { injector: this.injector },
+    );
   }
 
   protected async send(move: unknown): Promise<void> {
@@ -561,17 +698,18 @@ export class Vechtschaak {
 
   /** Hoe een slag in beeld komt. Wie minder beweging wil, ziet geen gevechten. */
   private fightStyle(): 'full' | 'short' | 'off' {
-    const calm =
-      typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    return calm ? 'off' : (this.state()?.settings.fights ?? 'off');
+    return calm() ? 'off' : (this.state()?.settings.fights ?? 'off');
   }
 
   private async showFight(fight: Fight): Promise<void> {
     this.fight.set(fight);
+    this.fx.play('go');
+    const hit = setTimeout(() => this.fx.play('boom'), HIT_MS);
     await Promise.race([
       this.playback.pause(FIGHT_MS),
       new Promise<void>((resolve) => (this.skipFight = resolve)),
     ]);
+    clearTimeout(hit);
     this.skipFight = null;
     this.fight.set(null);
   }
@@ -611,6 +749,11 @@ export class Vechtschaak {
     }
   }
 
+  private slam(): void {
+    this.fx.play('boom');
+    shake(this.board()?.nativeElement);
+  }
+
   private async playMove(
     move: GameEvent & MoveEntry,
     seat: number,
@@ -635,6 +778,7 @@ export class Vechtschaak {
       await this.showFight({ attacker: move.piece, victim: captured, color });
     }
     const victim = this.table().pieces.find((piece) => piece.square === victimSquare)?.id ?? null;
+    const mover = this.table().pieces.find((piece) => piece.square === from)?.id ?? null;
     const slide = (table: Table): readonly PlacedPiece[] =>
       table.pieces.map((piece) => {
         if (piece.square === from) {
@@ -651,14 +795,18 @@ export class Vechtschaak {
         last: [from, to],
         turnSeat: seat,
         dying: victim,
+        moving: mover,
         pieces: slide(table),
       }));
-      await this.playback.pause(700);
+      await this.playback.pause(250);
+      this.slam();
+      await this.playback.pause(450);
     }
     update((table) => ({
       last: [from, to],
       turnSeat: seat,
       dying: null,
+      moving: mover,
       pieces: (style === 'short' ? table.pieces : slide(table)).filter(
         (piece) => !captured || piece.id !== victim,
       ),
@@ -668,14 +816,33 @@ export class Vechtschaak {
           ) as unknown as Table['captured'])
         : table.captured,
     }));
-    await this.playback.pause(SLIDE_MS + (seat === this.mySeatNo() ? 0 : 350));
+    // Je eigen stuk staat er al bijna: dat ging al op weg toen je losliet.
+    const own = seat === this.mySeatNo();
+    const land = style === 'short' ? 0 : own ? LAND_MS / 3 : LAND_MS;
+    await this.playback.pause(land);
+    if (captured && style === 'off') {
+      this.slam();
+    } else if (style !== 'short') {
+      this.fx.play('place');
+    }
+    await this.playback.pause(SLIDE_MS + (own ? 0 : 350) - land);
+    if (move.check) {
+      this.fx.play('bad');
+    }
     if (move.promotion) {
       const kind = move.promotion;
       update((table) => ({
         pieces: table.pieces.map((piece) => (piece.square === to ? { ...piece, kind } : piece)),
       }));
+      this.fx.play('magic');
       tell('promoted', { piece: this.pieceName(kind) });
       await this.playback.pause(700);
     }
   }
+}
+
+function squareOf(target: EventTarget | null): string | null {
+  return target instanceof Element
+    ? (target.closest<HTMLElement>('[data-square]')?.dataset['square'] ?? null)
+    : null;
 }

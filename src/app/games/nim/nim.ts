@@ -2,13 +2,16 @@ import {
   Component,
   ElementRef,
   computed,
+  effect,
   inject,
   input,
   linkedSignal,
   viewChild,
 } from '@angular/core';
+import { Fx } from '../../core/fx/fx';
 import { I18n } from '../../core/i18n/i18n';
 import { GameEvent, GameResult, SeatView } from '../../core/lobby/lobby.models';
+import { Avatar } from '../../shared/avatar/avatar';
 
 /** Jouw kijk op het spel, zoals `Nim::view()` op de server hem geeft. */
 export interface NimView {
@@ -41,15 +44,35 @@ interface Slot {
  */
 @Component({
   selector: 'dg-nim',
+  imports: [Avatar],
   styleUrl: './nim.scss',
   template: `
     @if (state(); as state) {
-      <div class="nim">
+      <div class="nim" [class.nim--done]="result()">
+        <ul class="duel">
+          @for (player of players(); track player.seat) {
+            <li
+              class="duel__side"
+              [class.duel__side--turn]="player.turn"
+              [attr.aria-current]="player.turn ? 'true' : null"
+            >
+              <dg-avatar [name]="player.name" [bot]="player.bot" [seat]="player.seat" />
+              <span class="duel__name"
+                >{{ player.name }}
+                @if (player.me) {
+                  <span class="duel__you">({{ i18n.t('lobby.you') }})</span>
+                }
+              </span>
+            </li>
+          }
+        </ul>
+
         <p class="nim__rule">{{ rule() }}</p>
 
         <div
           #board
           class="nim__board"
+          [class.nim__board--lit]="selection()"
           role="group"
           tabindex="-1"
           [attr.aria-label]="i18n.t('game.nim.board')"
@@ -60,6 +83,7 @@ interface Slot {
               class="row"
               role="group"
               [class.row--long]="row.length > 7"
+              [style.--n]="row.length"
               [attr.aria-label]="
                 i18n.t('game.nim.row', { row: rowNo + 1, count: state.rows[rowNo] })
               "
@@ -77,15 +101,25 @@ interface Slot {
                     "
                     (click)="select(rowNo, slot)"
                   >
-                    <span class="match__stick" aria-hidden="true"></span>
+                    <span class="match__stick" aria-hidden="true">
+                      @if (isSelected(rowNo, slot)) {
+                        <span class="flame"></span>
+                      }
+                    </span>
                   </button>
                 } @else {
                   <span
                     class="match match--gone"
                     [class.match--just-taken]="slot.state === 'just-taken'"
                     aria-hidden="true"
+                    [style.--i]="slot.index - state.rows[rowNo]"
                   >
-                    <span class="match__stick"></span>
+                    <span class="match__stick">
+                      @if (slot.state === 'just-taken') {
+                        <span class="flame"></span>
+                        <span class="smoke"></span>
+                      }
+                    </span>
                   </span>
                 }
               }
@@ -98,7 +132,7 @@ interface Slot {
         @if (!result()) {
           <button
             type="button"
-            class="button nim__take"
+            class="button button--big nim__take"
             [disabled]="!selection() || !myTurn()"
             (click)="take()"
           >
@@ -168,6 +202,33 @@ export class Nim {
       }));
     });
   });
+
+  protected readonly players = computed(() =>
+    this.seats().map((seat) => ({
+      seat: seat.seatNo,
+      name: seat.name,
+      bot: seat.kind === 'bot',
+      me: seat.seatNo === this.mySeatNo(),
+      turn: !this.result() && this.state()?.turnSeat === seat.seatNo,
+    })),
+  );
+
+  constructor() {
+    // Genomen lucifers vlammen op, ook die van de ander.
+    const fx = inject(Fx);
+    let before: number | null = null;
+    effect(() => {
+      const left = this.state()?.rows.reduce((sum, row) => sum + row, 0);
+      if (left === undefined) {
+        return;
+      }
+      if (before !== null && left < before) {
+        fx.play('card');
+        fx.play(left === 0 ? 'boom' : 'place');
+      }
+      before = left;
+    });
+  }
 
   protected readonly rule = computed(() => {
     const state = this.state();

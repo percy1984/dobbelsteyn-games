@@ -1,0 +1,106 @@
+:host {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+canvas {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.points,
+.word {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
+  font-family: var(--dg-display);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+// Punten stijgen op vanaf de match.
+.points {
+  color: #fff;
+  font-size: 1.625rem;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.3125rem #2a0f63;
+  animation: points 900ms var(--dg-out) both;
+}
+
+.points--big {
+  color: #ffe477;
+  font-size: 2.25rem;
+}
+
+@keyframes points {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -20%) scale(0.4);
+  }
+
+  25% {
+    opacity: 1;
+    transform: translate(-50%, -60%) scale(1.15);
+  }
+
+  70% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+    transform: translate(-50%, -190%) scale(1);
+  }
+}
+
+// Het grote woord bij een kettingreactie: knalt erin, blijft even staan en zweeft weg.
+.word {
+  display: grid;
+  justify-items: center;
+  color: #ffdf4f;
+  font-size: calc(2.25rem + var(--power) * 0.3rem);
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.625rem #31106f;
+  filter: drop-shadow(0 0.25rem 0 #1b0745) drop-shadow(0 0 1.25rem rgb(255 190 60 / 0.55));
+  animation: word 1150ms both;
+
+  small {
+    color: #fff;
+    font-size: 0.62em;
+  }
+}
+
+.word--level {
+  font-size: clamp(2.5rem, 12vmin, 5rem);
+  animation-duration: 1700ms;
+}
+
+@keyframes word {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(-10deg) scale(0.2);
+    animation-timing-function: var(--dg-out);
+  }
+
+  16% {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(-5deg) scale(1.22);
+  }
+
+  28%,
+  72% {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(-4deg) scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: translate(-50%, -115%) rotate(-3deg) scale(1.06);
+  }
+}

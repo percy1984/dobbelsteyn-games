@@ -1,0 +1,212 @@
+:host {
+  display: grid;
+  min-block-size: 0;
+  container-type: size;
+}
+
+.scene {
+  position: relative;
+  display: grid;
+  // De krans mag uitsteken zonder het midden te verschuiven.
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  min-block-size: 0;
+  perspective: 50rem;
+
+  > * {
+    grid-area: 1 / 1;
+  }
+}
+
+.figure {
+  --h: min(94cqh, 60cqi, 18rem);
+
+  z-index: 1;
+  inline-size: calc(var(--h) * 0.74);
+  block-size: var(--h);
+  filter: drop-shadow(0 0.75rem 1rem rgb(0 0 0 / 0.45));
+}
+
+.figure--back {
+  rotate: -9deg;
+  translate: -18% 0;
+}
+
+// Een krans van licht achter de kaart.
+.rays {
+  inline-size: min(150cqh, 120cqi);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: repeating-conic-gradient(rgb(255 208 87 / 0.34) 0deg 9deg, transparent 9deg 22.5deg);
+  mask: radial-gradient(closest-side, #000 20%, transparent);
+  opacity: 0;
+}
+
+.scene--call .rays,
+.scene--crown .rays,
+.scene--built .rays {
+  opacity: 1;
+}
+
+.scene--role .rays {
+  background: radial-gradient(closest-side, rgb(120 160 255 / 0.35), transparent);
+  opacity: 1;
+}
+
+.scene--murder .rays,
+.scene--destroyed .rays {
+  background: radial-gradient(closest-side, rgb(255 60 40 / 0.55), transparent);
+  opacity: 1;
+}
+
+.slash {
+  z-index: 2;
+  inline-size: min(90cqh, 70cqi);
+  block-size: min(90cqh, 70cqi);
+  fill: #fff;
+  filter: drop-shadow(0 0 0.5rem #ff3b28) drop-shadow(0 0 0.25rem #ff3b28);
+}
+
+.crown {
+  z-index: 1;
+  color: #ffd057;
+  font-size: min(70cqh, 9rem);
+  filter: drop-shadow(0 0.5rem 0 #8f5a00) drop-shadow(0 0 1.5rem rgb(255 208 87 / 0.7));
+}
+
+.coins {
+  position: relative;
+  z-index: 2;
+  display: block;
+  inline-size: 3.25rem;
+  block-size: 3.25rem;
+
+  i {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff3b5, #ffcf3f 55%, #e39c0c);
+    box-shadow:
+      inset 0 0 0 0.25rem #c98306,
+      0 0.25rem 0 rgb(0 0 0 / 0.3);
+    translate: calc((var(--i) - 3) * 1.35rem) calc(abs(var(--i) - 3) * 0.5rem);
+  }
+}
+
+.scene--steal .coins {
+  align-self: end;
+}
+
+.amount {
+  z-index: 3;
+  color: #ffe08a;
+  font-family: var(--dg-display);
+  font-size: min(44cqh, 5rem);
+  font-weight: 400;
+  line-height: 1;
+  text-shadow:
+    0 0.25rem 0 #5a3500,
+    0 0 1.5rem rgb(0 0 0 / 0.7);
+}
+
+.scene--gold .amount {
+  align-self: start;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rays {
+    animation: turn 16s linear infinite;
+  }
+
+  .scene--role .figure,
+  .scene--cards .figure {
+    animation: land 320ms var(--dg-spring) backwards;
+  }
+
+  // De rol draait om: dit is het moment waarop iedereen ziet wie het is.
+  .scene--call .figure {
+    animation: reveal 560ms var(--dg-out) backwards;
+  }
+
+  .scene--built .figure {
+    animation: land 420ms var(--dg-spring) backwards;
+  }
+
+  .scene--murder .figure,
+  .scene--destroyed .figure {
+    animation: shake 420ms 200ms linear;
+  }
+
+  .slash {
+    animation: slash 260ms 120ms ease-in backwards;
+  }
+
+  .crown {
+    animation: reveal 620ms var(--dg-spring) backwards;
+  }
+
+  .coins i {
+    animation: toss 460ms calc(var(--i) * 45ms) var(--dg-spring) backwards;
+  }
+
+  .amount {
+    animation: land 380ms 160ms var(--dg-spring) backwards;
+  }
+}
+
+@keyframes turn {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: translateY(-2.5rem) scale(1.25) rotate(4deg);
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: rotateY(160deg) scale(0.5);
+  }
+  60% {
+    opacity: 1;
+    transform: rotateY(-14deg) scale(1.08);
+  }
+}
+
+@keyframes shake {
+  20% {
+    transform: translate(0.5rem, -0.25rem) rotate(4deg);
+  }
+  45% {
+    transform: translate(-0.5rem, 0.125rem) rotate(-5deg);
+  }
+  70% {
+    transform: translate(0.25rem, 0) rotate(2deg);
+  }
+}
+
+@keyframes slash {
+  from {
+    opacity: 0;
+    transform: translate(-60%, 50%) scale(0.2);
+  }
+}
+
+@keyframes toss {
+  from {
+    opacity: 0;
+    transform: translateY(-4rem) rotateX(300deg);
+  }
+}
+
+// Geen ruimte over (kleine telefoon, volle tafel): dan vertelt de melding het alleen.
+@container (max-height: 3.5rem) {
+  .scene {
+    display: none;
+  }
+}

@@ -13,7 +13,7 @@ import { LobbyView } from '../../core/lobby/lobby.models';
   styleUrl: './lobby-settings.scss',
   template: `
     @if (lobby().settingsSchema?.length) {
-      <section class="settings" aria-labelledby="settings-title">
+      <section class="card settings" aria-labelledby="settings-title">
         <h2 id="settings-title">{{ i18n.t('settings.title') }}</h2>
 
         @for (field of lobby().settingsSchema; track field.key) {

@@ -10,9 +10,13 @@
 .view {
   block-size: 100%;
   overflow: hidden;
-  border: 1px solid var(--dg-border);
-  border-radius: 0.5rem;
-  background: #e6e2cf;
+  border-radius: 1.5rem;
+  background: #3c7f35;
+  box-shadow:
+    inset 0 0 0 2px rgb(255 255 255 / 0.12),
+    0 0.375rem 0 #1c3a1b,
+    0 0.75rem 1.5rem rgb(0 0 0 / 0.4);
+  scrollbar-width: none;
 
   // Ruimte boven de tuin: elk perceel is onder de zoomknoppen vandaan te schuiven.
   &--zoomed {
@@ -27,112 +31,242 @@
   }
 }
 
+// Zacht licht van boven, donkerder naar de randen.
+:host::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 1.5rem;
+  background:
+    radial-gradient(110% 90% at 50% 30%, rgb(255 250 200 / 0.14), transparent 45%),
+    radial-gradient(120% 110% at 50% 45%, transparent 60%, rgb(6 30 12 / 0.55));
+  content: '';
+  pointer-events: none;
+}
+
 svg {
   display: block;
   max-width: none;
 }
 
-.pond {
-  fill: #7db9e8;
-  stroke: $water;
+.shadow {
+  fill: rgb(10 34 10 / 0.35);
+  transform: translateY(15px);
+}
+
+.pond__rim {
+  fill: #b9a27c;
+  stroke: #8b7654;
   stroke-width: 3;
+}
+
+.pond {
+  fill: url('#garden-pond');
+  stroke: #1c5d9c;
+  stroke-width: 2.5;
 }
 
 .ripple {
   fill: none;
-  stroke: #fff;
-  stroke-width: 3;
+  stroke: rgb(255 255 255 / 0.75);
+  stroke-linecap: round;
+  stroke-width: 2.5;
+  animation: drift 4s ease-in-out infinite alternate;
 }
 
-.plot > polygon {
-  stroke: #5f6b50;
+.koi {
+  animation: swim 14s linear infinite;
+}
+
+.plot {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: land 420ms var(--dg-spring) backwards;
+}
+
+.soil {
+  fill: #6b4423;
+  stroke: #4a2d14;
   stroke-width: 2;
+  transform: translateY(9px);
+}
+
+.edge {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.5);
+  stroke-width: 2;
+}
+
+.ground {
+  stroke: #5c7a3c;
+  stroke-width: 1.5;
 }
 
 @each $name, $fill in $plots {
   .plot--#{$name} {
-    > polygon {
-      fill: $fill;
-    }
-
     .stalk,
-    .mark {
+    .mark,
+    .leaves {
       fill: map.get($bamboo, $name);
     }
 
-    .mark {
+    .stalk {
+      stroke: color-mix(in oklab, map.get($bamboo, $name), black 45%);
+    }
+
+    .leaves {
+      fill: color-mix(in oklab, map.get($bamboo, $name), map.get($bamboo-light, $name) 40%);
+      stroke: color-mix(in oklab, map.get($bamboo, $name), black 45%);
+    }
+
+    .shine {
+      fill: map.get($bamboo-light, $name);
+      stroke: none;
+    }
+
+    .mark,
+    .tufts {
       stroke: map.get($bamboo, $name);
     }
   }
 }
 
 .mark {
+  stroke-linecap: round;
   stroke-width: 0;
 }
 
 .plot--pink .mark {
-  stroke-width: 5;
+  stroke-width: 5.5;
 }
 
-// Zonder water: bleek, met een stippelrand.
-.plot--dry > polygon {
-  fill-opacity: 0.4;
-  stroke-dasharray: 6 5;
+.tufts,
+.cracks {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.5;
+  opacity: 0.55;
 }
 
+.cracks {
+  stroke: #5b4630;
+  stroke-width: 2;
+  opacity: 0.8;
+}
+
+// Zonder water: bleek en gebarsten, met een stippelrand.
+.plot--dry {
+  .ground {
+    filter: saturate(0.35) brightness(0.86);
+  }
+
+  .edge {
+    stroke: #4b3a28;
+    stroke-dasharray: 6 5;
+  }
+}
+
+// Waar je niet heen kunt, gaat een tint terug; de keuzes blijven helder.
+.garden--aim {
+  .plot:not(.plot--target),
+  .growth:not(.plot--target) {
+    filter: brightness(0.62) saturate(0.7);
+  }
+}
+
+.base {
+  fill: rgb(40 30 10 / 0.3);
+}
+
+// Elk stuk bamboe schiet uit het vorige omhoog.
 .stalk {
-  stroke: $ink;
-  stroke-width: 1;
+  stroke-width: 1.5;
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: grow 460ms var(--dg-spring) backwards;
+}
+
+.leaves {
+  stroke-width: 1.5;
+  transition: transform 380ms var(--dg-spring);
+}
+
+.sign {
+  fill: #fff8e4;
+  stroke: #7d5228;
+  stroke-width: 3;
+}
+
+.count {
+  circle {
+    fill: #1c2418;
+    stroke: #fff;
+    stroke-width: 2;
+  }
+
+  &--none circle {
+    fill: rgb(28 36 24 / 0.75);
+    stroke: none;
+  }
 }
 
 text {
-  fill: $ink;
-  font-size: 26px;
-  font-weight: 800;
+  fill: #fff;
+  font-family: var(--dg-display);
+  font-size: 20px;
+  text-anchor: middle;
 }
 
-.icon {
-  fill: $ink;
+.canal {
+  animation: fill-up 500ms ease-out backwards;
 }
 
-.bank {
-  stroke: #fff;
+.canal__bank {
+  stroke: #8b6b45;
   stroke-linecap: round;
-  stroke-width: 13;
+  stroke-width: 17;
 }
 
-.channel {
-  stroke: $water;
+.canal__water {
+  stroke: #2f95e0;
   stroke-linecap: round;
-  stroke-width: 8;
+  stroke-width: 11;
+}
+
+.canal__flow {
+  stroke: #c3ecff;
+  stroke-dasharray: 9 14;
+  stroke-linecap: round;
+  stroke-width: 3;
 }
 
 .figure {
-  transition: transform 0.4s ease;
+  transition: transform 560ms cubic-bezier(0.45, 0.05, 0.35, 1);
   pointer-events: none;
-
-  path {
-    fill: #fff;
-  }
 }
 
-.figure__disc {
-  stroke: #fff;
-  stroke-width: 2;
+.figure__shadow {
+  fill: rgb(0 20 0 / 0.35);
+}
 
-  &--panda {
-    fill: #1b1b1f;
+.figure__body {
+  transform-box: fill-box;
+  transform-origin: bottom;
+
+  &--odd {
+    animation: hop-odd 560ms ease-out;
   }
 
-  &--gardener {
-    fill: #8a3b12;
+  &--even {
+    animation: hop-even 560ms ease-out;
   }
 }
 
 .spotlight {
-  fill: none;
-  stroke: #c2410c;
+  fill: rgb(255 240 150 / 0.35);
+  stroke: #ffe14d;
   stroke-width: 6;
+  animation: glow 700ms ease-in-out infinite alternate;
   pointer-events: none;
 }
 
@@ -142,65 +276,79 @@ text {
 
   polygon,
   circle {
-    fill: rgb(255 255 255 / 0.3);
-    stroke: #1a3d99;
-    stroke-dasharray: 8 5;
-    stroke-width: 4;
+    fill: transparent;
+    stroke: #fff;
+    stroke-dasharray: 9 6;
+    stroke-linecap: round;
+    stroke-width: 5;
+
+    animation: glow 900ms ease-in-out infinite alternate;
   }
 
   circle {
-    fill: #fff;
+    fill: #2f95e0;
     stroke-dasharray: none;
-    stroke-width: 3;
+    stroke-width: 4;
   }
 
   line {
-    stroke: #1a3d99;
+    stroke: #fff;
     stroke-linecap: round;
-    stroke-width: 7;
+    stroke-width: 9;
   }
 
   &:focus-visible {
     polygon,
     circle {
-      stroke: #000;
+      stroke: #10241a;
       stroke-dasharray: none;
-      stroke-width: 7;
+      stroke-width: 8;
+      animation: none;
     }
   }
 
   &--selected {
     polygon,
     circle {
-      fill: rgb(26 61 153 / 0.45);
+      fill: rgb(255 214 64 / 0.5);
+      stroke: #ffd640;
       stroke-dasharray: none;
-      stroke-width: 7;
+      stroke-width: 8;
+      animation: none;
     }
 
     circle {
-      fill: #1a3d99;
+      fill: #ffd640;
+      stroke: #fff;
     }
   }
 }
 
 .zoom {
   position: absolute;
-  top: 0.25rem;
-  right: 0.25rem;
+  z-index: 1;
+  top: 0.5rem;
+  right: 0.5rem;
   display: flex;
   flex-direction: row-reverse;
-  gap: 0.25rem;
+  gap: 0.375rem;
 
   button {
+    display: grid;
+    place-items: center;
     inline-size: 2.75rem;
     block-size: 2.75rem;
-    border: 2px solid var(--dg-border);
-    border-radius: 0.5rem;
-    background: var(--dg-surface);
-    color: var(--dg-text);
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: #1c3a1b;
+    box-shadow:
+      inset 0 0 0 2px rgb(255 255 255 / 0.35),
+      0 0.1875rem 0 #0c1f0d;
+    color: #fff;
     font: inherit;
     font-size: 1.5rem;
-    font-weight: 700;
+    font-weight: 800;
     line-height: 1;
     cursor: pointer;
 
@@ -210,14 +358,108 @@ text {
     }
 
     &:disabled {
-      opacity: 0.4;
+      opacity: 0.45;
       cursor: default;
     }
   }
 }
 
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: translateY(-46px) scale(1.15);
+  }
+}
+
+@keyframes grow {
+  from {
+    opacity: 0;
+    transform: scaleY(0);
+  }
+}
+
+@keyframes fill-up {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes glow {
+  from {
+    opacity: 0.6;
+  }
+}
+
+@keyframes drift {
+  to {
+    transform: translateX(8px);
+  }
+}
+
+@keyframes swim {
+  from {
+    transform: rotate(0) translateY(-22px);
+  }
+
+  to {
+    transform: rotate(360deg) translateY(-22px);
+  }
+}
+
+// Twee keer dezelfde sprong: wisselen van naam laat hem opnieuw beginnen.
+@keyframes hop-odd {
+  0%,
+  100% {
+    transform: none;
+  }
+
+  15% {
+    transform: scale(1.1, 0.86);
+  }
+
+  55% {
+    transform: translateY(-26px) scale(0.96, 1.06);
+  }
+
+  88% {
+    transform: scale(1.14, 0.84);
+  }
+}
+
+@keyframes hop-even {
+  0%,
+  100% {
+    transform: none;
+  }
+
+  15% {
+    transform: scale(1.1, 0.86);
+  }
+
+  55% {
+    transform: translateY(-26px) scale(0.96, 1.06);
+  }
+
+  88% {
+    transform: scale(1.14, 0.84);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .figure {
+  .figure,
+  .leaves {
     transition: none;
+  }
+
+  .figure__body,
+  .plot,
+  .stalk,
+  .canal,
+  .koi,
+  .ripple,
+  .spotlight,
+  .target polygon,
+  .target circle {
+    animation: none;
   }
 }
