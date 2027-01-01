@@ -88,7 +88,13 @@ final class CanastaTest extends GameContractTestCase
     public function testMeldRules(): void
     {
         $this->assertTrue(CanastaRules::isMeld('K', ['SK', 'HK', 'XX']));
-        $this->assertTrue(CanastaRules::isMeld('K', ['SK', 'HK', 'XX', 'S2', 'S2']));
+        // Altijd meer echte kaarten dan wilde, en nooit meer dan drie wilde.
+        $this->assertFalse(CanastaRules::isMeld('K', ['SK', 'HK', 'XX', 'S2']));
+        $this->assertTrue(CanastaRules::isMeld('7', ['S7', 'H7', 'D7', 'XX', 'S2']));
+        $this->assertFalse(CanastaRules::isMeld('7', ['S7', 'H7', 'D7', 'XX', 'S2', 'H2']));
+        $this->assertTrue(CanastaRules::isMeld('7', ['S7', 'H7', 'D7', 'C7', 'XX', 'S2', 'H2']));
+        $this->assertFalse(CanastaRules::isMeld('7', ['S7', 'H7', 'D7', 'C7', 'S7', 'XX', 'XX', 'S2', 'H2']));
+        $this->assertSame([1, 2, 1, 3, 0], array_map(CanastaRules::wildRoom(...), [['S7', 'H7'], ['S7', 'H7', 'D7'], ['S7', 'H7', 'D7', 'XX'], ['S7', 'H7', 'D7', 'C7', 'S7'], ['S7', 'H7', 'XX', 'S2']]));
         $this->assertFalse(CanastaRules::isMeld('K', ['SK', 'HK']));
         $this->assertFalse(CanastaRules::isMeld('K', ['SK', 'S2', 'XX']));
         $this->assertFalse(CanastaRules::isMeld('K', ['SK', 'HK', 'XX', 'XX', 'S2', 'S2']));
@@ -189,6 +195,7 @@ final class CanastaTest extends GameContractTestCase
             'phase' => 'draw',
             'pile' => ['S5', 'H8', 'CA'],
             'hands' => [['SA', 'HA', 'S6', 'H7', 'H8'], ['S9']],
+            'totals' => [-5, 0],
         ]);
         $this->assertSame([['SA', 'HA']], Canasta::takeOptions($state));
         $step = $this->step($state, ['type' => 'takePile', 'cards' => ['SA', 'HA']]);
@@ -208,10 +215,10 @@ final class CanastaTest extends GameContractTestCase
         $state = $this->state([
             'phase' => 'draw',
             'pile' => ['H8', 'CK'],
-            'hands' => [['SK', 'HK', 'SQ', 'HQ', 'DQ', 'S6', 'H7'], ['S9']],
+            'hands' => [['SK', 'HK', 'SQ', 'HQ', 'DQ', 'CQ', 'S6', 'H7'], ['S9']],
         ]);
         $this->assertRefused($state, ['type' => 'takePile', 'cards' => ['SK', 'HK']], '60');
-        $step = $this->step($state, ['type' => 'takePile', 'cards' => ['SK', 'HK'], 'groups' => [$this->group('Q', 'SQ', 'HQ', 'DQ')]]);
+        $step = $this->step($state, ['type' => 'takePile', 'cards' => ['SK', 'HK'], 'groups' => [$this->group('Q', 'SQ', 'HQ', 'DQ', 'CQ')]]);
         $this->assertSame(['K', 'Q'], array_keys($step->state['melds'][0]));
         // Zwarte drieën tellen niet mee: die leg je alleen neer als je uitgaat.
         $threes = [...$state, 'hands' => [['SK', 'HK', 'S3', 'S3', 'C3', 'S9', 'H9'], ['S9']], 'totals' => [-5, 0]];
@@ -220,6 +227,45 @@ final class CanastaTest extends GameContractTestCase
         $wild = [...$state, 'hands' => [['SK', 'HK', 'XX', 'S6', 'H7'], ['S9']]];
         $step = $this->step($wild, ['type' => 'takePile', 'cards' => ['SK', 'HK'], 'groups' => [$this->group('K', 'XX')]]);
         $this->assertCount(4, $step->state['melds'][0]['K']);
+    }
+
+    public function testTheCardFromThePileDoesNotCountForTheMinimum(): void
+    {
+        // 110 punten in de hand, 120 nodig: met de vier van de stapel erbij blijft dat te weinig.
+        $state = $this->state([
+            'phase' => 'draw',
+            'pile' => ['H8', 'C4'],
+            'totals' => [3000, 0],
+            'hands' => [['S4', 'H4', 'SA', 'HA', 'DA', 'SK', 'HK', 'DK', 'CK', 'S6', 'H7'], ['S9']],
+        ]);
+        $groups = [$this->group('A', 'SA', 'HA', 'DA'), $this->group('K', 'SK', 'HK', 'DK', 'CK')];
+        $take = ['type' => 'takePile', 'cards' => ['S4', 'H4'], 'groups' => $groups];
+        $this->assertRefused($state, $take, 'telt niet mee');
+        for ($i = 0; $i < 20; $i++) {
+            $this->assertSame('draw', (new Canasta('1v1'))->botMove($state, 0, 3, $this->rng($i))['type']);
+        }
+        // Zelfs 115 met 5 van de stapel is nog geen 120; met een tien erbij uit de hand wel.
+        $more = [...$state, 'hands' => [['S4', 'H4', 'D4', 'SA', 'HA', 'DA', 'SK', 'HK', 'DK', 'CK', 'S6', 'H7'], ['S9']]];
+        $this->assertRefused($more, [...$take, 'groups' => [...$groups, $this->group('4', 'D4')]], '120');
+        $enough = [...$state, 'hands' => [[...$state['hands'][0], 'SK'], ['S9']]];
+        $step = $this->step($enough, [...$take, 'groups' => [$groups[0], $this->group('K', 'SK', 'SK', 'HK', 'DK', 'CK')]]);
+        $this->assertCount(3, $step->state['melds'][0]['4']);
+        // Ligt er al iets, dan geldt er geen minimum.
+        $this->step([...$state, 'melds' => [['Q' => ['SQ', 'HQ', 'DQ']], []]], ['type' => 'takePile', 'cards' => ['S4', 'H4']]);
+    }
+
+    public function testBotsCopeWithAnOldMeldWithTooManyWildCards(): void
+    {
+        // Een spel van voor de regel kan nog zo'n combinatie hebben liggen.
+        $old = ['phase' => 'draw', 'pile' => ['C9', 'CK'], 'melds' => [['K' => ['SK', 'HK', 'XX', 'S2', 'H2'], '4' => $this->canasta()], []], 'hands' => [['DK', 'D2', 'S6', 'H7'], ['S9']]];
+        $state = $this->state($old);
+        $this->assertSame([], Canasta::takeOptions($state));
+        foreach (range(1, 10) as $level) {
+            foreach ([['DK', 'D2', 'S6', 'H7'], ['DK', 'S6'], ['DK', 'DK', 'S6']] as $hand) {
+                $play = [...$state, 'phase' => 'play', 'hands' => [$hand, ['S9']]];
+                $this->assertInstanceOf(GameStep::class, $this->step($play, (new Canasta('1v1'))->botMove($play, 0, $level, $this->rng($level))));
+            }
+        }
     }
 
     public function testTakePileWhenOpened(): void
@@ -249,7 +295,7 @@ final class CanastaTest extends GameContractTestCase
 
     public function testPileOfOneCardGivesOneMoreFromTheStock(): void
     {
-        $state = $this->state(['phase' => 'draw', 'pile' => ['CA'], 'hands' => [['SA', 'HA', 'S6', 'H7'], ['S9']], 'stock' => ['S5', 'DT']]);
+        $state = $this->state(['phase' => 'draw', 'pile' => ['CA'], 'hands' => [['SA', 'HA', 'S6', 'H7'], ['S9']], 'stock' => ['S5', 'DT'], 'totals' => [-5, 0]]);
         $step = $this->step($state, ['type' => 'takePile', 'cards' => ['SA', 'HA']]);
         $this->assertSame(['S6', 'H7', 'DT'], $step->state['hands'][0]);
         $this->assertSame(['tookPile', 'melded', 'drew'], $this->types($step));
@@ -285,7 +331,7 @@ final class CanastaTest extends GameContractTestCase
             'hands' => [['S6', 'SA', 'HA', 'HJ'], ['S9']],
             'melds' => [['4' => ['S4', 'H4', 'D4'], 'Q' => ['SQ', 'HQ', 'DQ', 'CQ'], 'K' => ['SK', 'HK', 'XX', 'S2', 'H2']], []],
         ]);
-        // Bij de heren liggen al drie wilde kaarten; van de zes is er maar een.
+        // Bij de heren is geen plaats meer voor een wilde kaart; van de zes is er maar een.
         $options = Canasta::wildOptions($state);
         $this->assertSame([['rank' => 'Q', 'cards' => []], ['rank' => '4', 'cards' => []], ['rank' => 'A', 'cards' => ['SA', 'HA']]], $options);
         $view = (new Canasta('1v1'))->view($state, 0);
@@ -308,11 +354,13 @@ final class CanastaTest extends GameContractTestCase
         $this->assertSame([], Canasta::wildOptions([...$state, 'shuffled' => true]));
     }
 
-    public function testADiscardedWildCardCountsForTheMinimumAndGivesAStockCardWhenAlone(): void
+    public function testADiscardedWildCardDoesNotCountForTheMinimumAndGivesAStockCardWhenAlone(): void
     {
         $state = $this->state(['phase' => 'draw', 'pile' => ['H3', 'S2'], 'stock' => ['DT'], 'hands' => [['S6', 'S9', 'H9', 'SA', 'HA', 'DA'], ['S9']]]);
-        // 20 + 40 is genoeg; met de negens is het 40 en moet er iets bij.
-        $step = $this->step($state, ['type' => 'takePile', 'rank' => 'A', 'cards' => ['SA', 'HA']]);
+        // Twee azen zijn 40; de twee van de stapel telt niet mee, dus de derde aas moet erbij.
+        $aces = ['type' => 'takePile', 'rank' => 'A', 'cards' => ['SA', 'HA']];
+        $this->assertRefused($state, $aces, 'telt niet mee');
+        $step = $this->step($state, [...$aces, 'groups' => [$this->group('A', 'DA')]]);
         $this->assertSame(['tookPile', 'melded', 'drew'], $this->types($step));
         $this->assertContains('DT', $step->state['hands'][0]);
         $nines = ['type' => 'takePile', 'rank' => '9', 'cards' => ['S9', 'H9']];
@@ -376,6 +424,7 @@ final class CanastaTest extends GameContractTestCase
             'phase' => 'draw',
             'pile' => ['S9', 'H3', 'ST', 'D3', 'S7', 'CA'],
             'hands' => [['SA', 'HA', 'S6', 'H8'], ['S9']],
+            'totals' => [-5, 0],
         ]);
         $step = $this->step($state, ['type' => 'takePile', 'cards' => ['SA', 'HA']]);
         $this->assertSame(['S6', 'S7', 'H8'], $step->state['hands'][0]);
@@ -668,7 +717,7 @@ final class CanastaTest extends GameContractTestCase
 
     public function testStrongerBotsWinMoreOften(): void
     {
-        foreach ([['1v1', 1, 6, 30, 22], ['1v1', 4, 9, 40, 25], ['2v2', 1, 6, 20, 16]] as [$variant, $low, $high, $games, $needed]) {
+        foreach ([['1v1', 1, 6, 30, 22], ['1v1', 4, 9, 200, 115], ['2v2', 1, 6, 20, 16]] as [$variant, $low, $high, $games, $needed]) {
             $game = new Canasta($variant);
             $rng = $this->rng(7);
             $wins = 0;

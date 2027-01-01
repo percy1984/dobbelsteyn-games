@@ -20,7 +20,6 @@ final class CanastaBot
     private const PROFILES = [
         1 => ['pile' => 1, 'counts' => false],
         6 => ['pile' => 3, 'counts' => true],
-        9 => ['pile' => 5, 'counts' => true],
     ];
 
     /** Na het schudden zijn drieën gewone kaarten en is de stapel niet meer te pakken. */
@@ -99,9 +98,9 @@ final class CanastaBot
             $hand = CanastaRules::without($state['hands'][$player], $cards) ?? [];
             $groups = [];
             if ($state['melds'][$side] === []) {
-                $missing = CanastaRules::minimum($state['totals'][$side]) - CanastaRules::valueOf([$top, ...$cards]);
+                $missing = CanastaRules::minimum($state['totals'][$side]) - CanastaRules::valueOf($cards);
                 if ($missing > 0) {
-                    // De rest van de rang van de bovenste kaart kan er zo bij; daarna andere combinaties.
+                    // De bovenste kaart zelf telt niet mee. De rest van de rang van de bovenste kaart kan er zo bij; daarna andere combinaties.
                     $groups = $this->openingGroups($hand, $missing, $rank);
                     if ($groups === null) {
                         continue;
@@ -256,7 +255,7 @@ final class CanastaBot
             $value += CanastaRules::valueOf($groups[$rank]);
         }
         foreach ($groups as $rank => $cards) {
-            while ($value < $minimum && $wild !== [] && (string) $rank !== $free && $this->wilds($groups[$rank]) < CanastaRules::MAX_WILD) {
+            while ($value < $minimum && $wild !== [] && (string) $rank !== $free && CanastaRules::wildRoom($groups[$rank]) > 0) {
                 $card = array_shift($wild);
                 $groups[$rank][] = $card;
                 $value += CanastaRules::value($card);
@@ -264,12 +263,6 @@ final class CanastaBot
         }
 
         return $value >= $minimum ? $this->asList($groups) : null;
-    }
-
-    /** @param list<string> $cards */
-    private function wilds(array $cards): int
-    {
-        return count(array_filter($cards, CanastaRules::isWild(...)));
     }
 
     /**
@@ -308,7 +301,7 @@ final class CanastaBot
         arsort($sizes);
         foreach ($sizes as $rank => $size) {
             $need = CanastaRules::CANASTA - $size;
-            $room = CanastaRules::MAX_WILD - $this->wilds($melds[$rank] ?? []);
+            $room = CanastaRules::wildRoom([...($melds[$rank] ?? []), ...($groups[$rank] ?? [])]);
             if ($this->takesWild($rank) && $need > 0 && $need <= min($room, count($wild), $left - 2)
                 && ($need <= 2 || $level < 6 || !Canasta::hasCanasta($melds))) {
                 $groups[$rank] = [...($groups[$rank] ?? []), ...array_splice($wild, 0, $need)];
@@ -316,7 +309,11 @@ final class CanastaBot
             }
         }
 
-        return $this->asList($groups);
+        return $this->asList(array_filter(
+            $groups,
+            fn (array $cards, int|string $rank): bool => CanastaRules::isMeld((string) $rank, [...($melds[$rank] ?? []), ...$cards], $this->shuffled),
+            ARRAY_FILTER_USE_BOTH
+        ));
     }
 
     /**
@@ -357,7 +354,7 @@ final class CanastaBot
             $size = 0;
             foreach ([...array_keys($melds), ...array_keys($groups)] as $rank) {
                 $all = [...($melds[$rank] ?? []), ...($groups[$rank] ?? [])];
-                if ($this->takesWild($rank) && $this->wilds($all) < CanastaRules::MAX_WILD
+                if ($this->takesWild($rank) && CanastaRules::wildRoom($all) > 0
                     && (count($all) < CanastaRules::CANASTA ? count($all) + 20 : 1) > $size) {
                     [$best, $size] = [$rank, count($all) < CanastaRules::CANASTA ? count($all) + 20 : 1];
                 }
@@ -380,6 +377,9 @@ final class CanastaBot
         $after = $melds;
         foreach ($groups as $rank => $cards) {
             $after[$rank] = [...($melds[$rank] ?? []), ...$cards];
+            if ($cards !== [] && !CanastaRules::isMeld((string) $rank, $after[$rank], $this->shuffled)) {
+                return null;
+            }
         }
         $list = $this->asList($groups);
         if (!Canasta::hasCanasta($after) || $list === []

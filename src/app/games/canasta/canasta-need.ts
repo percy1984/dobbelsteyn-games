@@ -41,7 +41,7 @@ export class CanastaNeed {
 
   readonly points = input.required<number>();
   readonly minimum = input.required<number>();
-  /** Telt de stapel mee, met de kaarten die je daarvoor gebruikt? */
+  /** Gaat het om het pakken van de stapel? Dan tellen alleen de kaarten uit je hand. */
   readonly withPile = input(false);
 
   protected readonly left = computed(() => Math.max(this.minimum() - this.points(), 0));

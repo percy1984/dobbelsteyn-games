@@ -127,6 +127,10 @@ describe('regels van Canasta', () => {
     expect(valueOf(['XX', 'HA', 'S2', 'CK', 'D8', 'S7', 'H3'])).toBe(120);
     expect(isMeld('K', ['SK', 'HK', 'XX'])).toBe(true);
     expect(isMeld('K', ['SK', 'XX', 'S2'])).toBe(false);
+    // Altijd meer echte kaarten dan wilde.
+    expect(isMeld('K', ['SK', 'HK', 'XX', 'S2'])).toBe(false);
+    expect(isMeld('7', ['S7', 'H7', 'D7', 'XX', 'S2'])).toBe(true);
+    expect(isMeld('7', ['S7', 'H7', 'D7', 'XX', 'S2', 'H2'])).toBe(false);
     expect(isMeld('K', ['SK', 'HK', 'XX', 'XX', 'S2', 'S2'])).toBe(false);
     expect(isMeld('3', ['S3', 'S3', 'C3'])).toBe(true);
     expect(isMeld('3', ['H3', 'S3', 'C3'])).toBe(false);
@@ -299,7 +303,7 @@ describe('Canasta', () => {
     );
     expect(button('Pak 2 kaarten')).toBeDefined();
     expect(button('Pak de stapel (2)')!.disabled).toBe(true);
-    expect(message()).toContain('eerst meer combinaties klaarleggen');
+    expect(message()).toContain('eerst genoeg punten uit je hand klaarleggen');
     await tap('aas', 3);
     await press('Klaarleggen');
     await press('Pak de stapel (2)');
@@ -640,14 +644,14 @@ describe('Canasta', () => {
     expect(need(el)).toBeUndefined();
   });
 
-  it('telt de stapel mee in de punten die je nog nodig hebt', async () => {
+  it('telt voor de stapel alleen de kaarten uit je hand', async () => {
     const { el, tap, press } = await render(
       view({ phase: 'draw', hand: ['S5', 'S6', 'S9', 'H9', 'XX'], takeOptions: [['S9', 'H9']] }),
     );
-    expect(need(el)).toBe('Met de stapel: 30 van 60 punten, nog 30 nodig');
+    expect(need(el)).toBe('Voor de stapel, uit je hand: 20 van 60 punten, nog 40 nodig');
     await tap('joker');
     await press('Klaarleggen');
-    expect(need(el)).toBe('Met de stapel: 80 van 60 punten, genoeg');
+    expect(need(el)).toBe('Voor de stapel, uit je hand: 70 van 60 punten, genoeg');
   });
 
   it('pakt de stapel met een weggegooide joker, bij de combinatie die je kiest', async () => {

@@ -26,8 +26,8 @@ export const valueOf = (cards: readonly string[]): number =>
 export const wildCount = (cards: readonly string[]): number => cards.filter(isWild).length;
 
 /**
- * Minstens drie kaarten, waarvan twee echte, en hooguit drie wilde; zwarte drieën zonder wilde. Na het
- * schudden (`plainThrees`) zijn drieën gewone kaarten.
+ * Minstens drie kaarten, met meer echte dan wilde en hooguit drie wilde; zwarte drieën zonder wilde. Na
+ * het schudden (`plainThrees`) zijn drieën gewone kaarten.
  */
 export function isMeld(rank: string, cards: readonly string[], plainThrees = false): boolean {
   const wild = wildCount(cards);
@@ -39,7 +39,7 @@ export function isMeld(rank: string, cards: readonly string[], plainThrees = fal
   }
   return rank === '3' && !plainThrees
     ? wild === 0 && natural >= 3
-    : natural >= 2 && wild <= MAX_WILD && cards.length >= 3;
+    : natural > wild && wild <= MAX_WILD && cards.length >= 3;
 }
 
 /** Een canasta zonder wilde kaarten, met wilde kaarten, of (nog) geen canasta. */
