@@ -19,7 +19,7 @@ describe('Home', () => {
 
     const tiles = (fixture.nativeElement as HTMLElement).querySelectorAll('dg-game-tile');
     expect(tiles.length).toBe(GAMES.length);
-    expect(GAMES.length).toBe(21);
+    expect(GAMES.length).toBe(22);
   });
 
   it('begint met de favorieten en gaat daarna op alfabet', async () => {

@@ -1,0 +1,551 @@
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+// De tafel vult het scherm (zie `WIDE_GAMES`). Alleen de combinaties scrollen als er veel ligt, zodat de
+// knoppen en je hand altijd in beeld blijven.
+:host {
+  display: block;
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+.jokeren {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  block-size: 100%;
+  overflow-y: auto;
+
+  > :not(.table) {
+    flex: none;
+  }
+
+  &--summary {
+    max-width: 40rem;
+    margin-inline: auto;
+  }
+}
+
+// Rechts blijft ruimte vrij voor het tandwiel en de chatknop, links voor de terugknop (zie GameStage).
+.bar {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr) 5.75rem;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 2.75rem;
+  padding-inline-start: var(--stage-lead, 0);
+}
+
+.bar__help {
+  block-size: 2.75rem;
+  border: 0;
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 0.14);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18);
+  color: var(--dg-text);
+  font-family: var(--dg-display);
+  font-size: 1.375rem;
+  cursor: pointer;
+}
+
+.meta {
+  margin: 0;
+  color: var(--dg-text);
+  font-size: 0.9375rem;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.players {
+  --back: 0.875rem;
+  --fan: 1.5rem;
+  --avatar-size: 1.625rem;
+
+  display: grid;
+  grid-auto-columns: minmax(0, 12rem);
+  grid-auto-flow: column;
+  justify-content: center;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.player {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0 0.25rem;
+  padding: 0.25rem 0.375rem;
+  border: 2px solid transparent;
+  border-radius: 0.875rem;
+  background: rgb(0 0 0 / 0.32);
+  font-size: 0.8125rem;
+  line-height: 1.3;
+
+  &--turn {
+    border-color: var(--dg-accent);
+    font-weight: 700;
+  }
+}
+
+.player__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player__total {
+  grid-column: 1 / -1;
+  justify-self: center;
+  white-space: nowrap;
+  font-family: var(--dg-display);
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+dg-card-back-fan,
+.player__cards {
+  grid-row: 2;
+  grid-column: 1 / -1;
+}
+
+.player__open {
+  position: absolute;
+  inset: -0.25rem -0.1875rem auto auto;
+  inline-size: 1.125rem;
+  border-radius: 50%;
+  background: #35c46a;
+  color: #06210f;
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 1.125rem;
+  text-align: center;
+}
+
+.table {
+  position: relative;
+  display: grid;
+  flex: 1 1 0;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.375rem;
+  min-block-size: 11rem;
+  padding: 0.375rem;
+  border: 0.375rem solid #6d3f1f;
+  border-radius: 1.5rem;
+  background: radial-gradient(90% 80% at 50% 30%, #1f7d55, #0c3b2a);
+  box-shadow:
+    inset 0 0 1.5rem rgb(0 0 0 / 0.5),
+    0 0.375rem 1rem rgb(0 0 0 / 0.4);
+
+  &:focus-visible {
+    outline: 3px solid var(--dg-focus);
+    outline-offset: 2px;
+  }
+}
+
+.melds {
+  --meld: clamp(2.125rem, min(9vw, 10vh), 5.5rem);
+
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  justify-content: center;
+  gap: 0.5rem 0.625rem;
+  min-block-size: 0;
+  padding: 0.375rem;
+  overflow-y: auto;
+  border-radius: 1rem;
+
+  &:focus-visible {
+    outline: 3px solid var(--dg-focus);
+    outline-offset: -3px;
+  }
+}
+
+.melds__empty {
+  align-self: center;
+  max-inline-size: 18rem;
+  margin: auto;
+  color: #ffffff;
+  text-align: center;
+}
+
+.meld {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  padding: 0.1875rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: none;
+  color: #ffffff;
+  font: inherit;
+  text-align: start;
+
+  &--staged {
+    outline: 2px dashed #ffffff;
+    outline-offset: 1px;
+  }
+
+  &--fresh {
+    background: rgb(255 255 255 / 0.22);
+  }
+
+  &--target {
+    box-shadow: 0 0 0 3px var(--dg-accent);
+    cursor: pointer;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--dg-focus);
+    outline-offset: 3px;
+  }
+}
+
+.meld__owner {
+  max-inline-size: 100%;
+  overflow: hidden;
+  font-size: 0.75rem;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meld__do {
+  position: absolute;
+  inset: auto 50% 0;
+  inline-size: max-content;
+  padding-inline: 0.5rem;
+  border-radius: 1rem;
+  background: var(--dg-accent);
+  color: var(--dg-on-accent);
+  font-size: 0.8125rem;
+  font-weight: 800;
+  translate: -50% 15%;
+}
+
+.stacks {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.stack {
+  min-inline-size: 4.25rem;
+  padding: 0.25rem 0;
+  border: 0;
+  border-radius: 0.75rem;
+  background: none;
+  color: #ffffff;
+  font: inherit;
+
+  &--ready {
+    background: rgb(255 255 255 / 0.14);
+    box-shadow: 0 0 0 3px var(--dg-accent);
+    cursor: pointer;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--dg-focus);
+    outline-offset: 3px;
+  }
+}
+
+// Wat een ander nu doet.
+.act {
+  position: absolute;
+  z-index: 2;
+  inset: auto 0.5rem 0.5rem;
+  inline-size: fit-content;
+  margin: 0 auto;
+  padding: 0.25rem 0.75rem;
+  border-radius: 1rem;
+  background: #fff9ea;
+  box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 0.4);
+  color: #1d1a2b;
+  font-size: 0.9375rem;
+  font-weight: 800;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.need {
+  position: relative;
+  margin: 0;
+  padding: 0.25rem 0.75rem 0.375rem;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  background: rgb(0 0 0 / 0.35);
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+
+  &--enough {
+    box-shadow: inset 0 0 0 2px var(--dg-accent);
+  }
+}
+
+.need__bar {
+  position: absolute;
+  inset: auto auto 0 0;
+  block-size: 0.25rem;
+  background: var(--dg-accent);
+  transition: inline-size 250ms ease-out;
+}
+
+.foot {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.message {
+  min-height: 2.6em;
+  margin: 0;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.actions {
+  display: flex;
+  gap: 0.375rem;
+  min-height: 3rem;
+
+  .button {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0.125rem 0.5rem;
+    font-size: 1rem;
+    line-height: 1.15;
+  }
+}
+
+.sort {
+  flex: none;
+  max-inline-size: 5.5rem;
+  margin-inline-start: auto;
+  padding: 0.25rem 0.625rem;
+  border: 2px solid var(--dg-border);
+  border-radius: 1rem;
+  background: var(--dg-surface);
+  color: var(--dg-text);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.bar__help,
+.sort {
+  &:focus-visible {
+    outline: 3px solid var(--dg-focus);
+    outline-offset: 2px;
+  }
+}
+
+.hand dg-card-fan {
+  --card: clamp(3.5rem, min(15vw, 11vh), 7.5rem);
+  --spread: 0.6;
+  --peek: 0.5;
+}
+
+// De kaart die je net pakte.
+.card--new {
+  box-shadow: 0 0 0 3px #4fe08a;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .meld--fresh {
+    animation: land 350ms var(--dg-spring);
+  }
+}
+
+@keyframes land {
+  from {
+    scale: 1.12;
+  }
+}
+
+@media (min-width: 48rem) and (min-height: 30.01rem) {
+  .player__total {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
+  }
+
+  .foot {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.25rem 1rem;
+  }
+
+  .need {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+
+  .message {
+    min-height: 0;
+    font-size: 1.125rem;
+  }
+
+  .actions .button {
+    padding-inline: 1.25rem;
+    white-space: nowrap;
+  }
+
+  .stacks {
+    flex-direction: row;
+    align-items: center;
+    padding-inline: 1rem;
+  }
+}
+
+@media (max-height: 40rem) and (max-width: 47.99rem) {
+  .actions .button {
+    padding-inline: 0.25rem;
+    font-size: 0.8125rem;
+    white-space: nowrap;
+  }
+
+  .players:not(.players--many) {
+    --avatar-size: 1.25rem;
+    --back: 0.75rem;
+    --fan: 1.25rem;
+  }
+
+  .player {
+    padding-block: 0.125rem;
+    line-height: 1.15;
+  }
+
+  .player__total {
+    font-size: 0.875rem;
+  }
+
+  .hand dg-card-fan {
+    --card: 3rem;
+  }
+
+  .stacks {
+    gap: 0.25rem;
+  }
+
+  .stack {
+    padding-block: 0.125rem;
+  }
+
+  .message {
+    min-height: 1.3em;
+    font-size: 0.875rem;
+  }
+}
+
+// Met vijf of zes spelers is op een telefoon alleen nog plek voor naam, kaarten en punten.
+@media (max-width: 47.99rem), (max-height: 30rem) {
+  .players--many {
+    --back: 0.625rem;
+    --fan: 0.625rem;
+
+    .player {
+      padding-inline: 0.125rem;
+      border-radius: 0.625rem;
+    }
+
+    dg-avatar {
+      display: none;
+    }
+
+    .player__name {
+      grid-column: 1 / -1;
+      font-size: 0.75rem;
+      text-align: center;
+    }
+
+    dg-card-back-fan {
+      justify-self: center;
+    }
+
+    .player__total {
+      font-size: 0.8125rem;
+    }
+  }
+}
+
+// Telefoon op zijn kant: tafel links, hand en knoppen rechts.
+@media (max-height: 30rem) and (min-width: 34rem) {
+  .jokeren:not(.jokeren--summary) {
+    display: grid;
+    grid-template: auto auto auto minmax(0, 1fr) / minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 0.25rem 0.5rem;
+
+    > * {
+      grid-column: 2;
+    }
+
+    .table {
+      grid-row: 2 / -1;
+      grid-column: 1;
+      min-block-size: 0;
+    }
+
+    .players {
+      grid-row: 1;
+      grid-column: 1;
+      padding-inline-start: 3.25rem;
+    }
+
+    .bar {
+      grid-row: 1;
+    }
+  }
+
+  .bar {
+    padding-inline-start: 0;
+  }
+
+  .actions .button {
+    font-size: 0.875rem;
+  }
+
+  .sort {
+    font-size: 0.75rem;
+    padding-inline: 0.375rem;
+    max-inline-size: 4.75rem;
+  }
+
+  .players:not(.players--many) {
+    --avatar-size: 1.25rem;
+    --back: 0.75rem;
+    --fan: 1.25rem;
+  }
+
+  .player {
+    padding-block: 0.125rem;
+    line-height: 1.15;
+  }
+
+  .player__name {
+    font-size: 0.75rem;
+  }
+
+  .hand dg-card-fan {
+    --card: 2.75rem;
+  }
+
+  .message {
+    min-height: 0;
+    font-size: 0.875rem;
+  }
+}

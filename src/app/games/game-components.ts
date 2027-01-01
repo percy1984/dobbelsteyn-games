@@ -37,6 +37,7 @@ export const GAME_COMPONENTS: Readonly<Record<string, () => Promise<Type<unknown
   'zesde-kaart': () => import('./zesde-kaart/zesde-kaart').then((m) => m.ZesdeKaart),
   'klein-hartenjagen': () =>
     import('./klein-hartenjagen/klein-hartenjagen').then((m) => m.KleinHartenjagen),
+  jokeren: () => import('./jokeren/jokeren').then((m) => m.Jokeren),
   hofpost: () => import('./hofpost/hofpost').then((m) => m.Hofpost),
   blufpoker: () => import('./blufpoker/blufpoker').then((m) => m.Blufpoker),
   maxxen: () => import('./maxxen/maxxen').then((m) => m.Maxxen),
@@ -59,6 +60,7 @@ export const GAME_COMPONENTS: Readonly<Record<string, () => Promise<Type<unknown
  */
 export const GAME_PREFERENCES: Readonly<Record<string, () => Promise<Type<unknown>>>> = {
   '31-en': () => import('./cards/card-preferences-panel').then((m) => m.CardPreferencesPanel),
+  jokeren: () => import('./cards/card-preferences-panel').then((m) => m.CardPreferencesPanel),
   'klein-hartenjagen': () =>
     import('./cards/card-preferences-panel').then((m) => m.CardPreferencesPanel),
   'zesde-kaart': () => import('./cards/card-back-preferences').then((m) => m.CardBackPreferences),
@@ -74,6 +76,7 @@ export const OWN_PREFERENCES_BUTTON: ReadonlySet<string> = new Set(['31-en']);
 
 /** Kaartspellen: op een breed scherm staat het log met alle meldingen naast het spel. */
 export const CARD_GAMES: ReadonlySet<string> = new Set([
+  'jokeren',
   '31-en',
   'canasta-1v1',
   'canasta-2v2',
@@ -95,6 +98,7 @@ export const TEAM_GAMES: ReadonlySet<string> = new Set(['canasta-2v2']);
  * op een groot scherm). Alle andere games staan in de smalle kolom.
  */
 export const WIDE_GAMES: ReadonlySet<string> = new Set([
+  'jokeren',
   '31-en',
   'canasta-1v1',
   'canasta-2v2',
