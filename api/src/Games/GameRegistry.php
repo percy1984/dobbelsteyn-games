@@ -44,6 +44,7 @@ final class GameRegistry
             new PandaGarden(),
             new Commander(),
             new Wolvenuur(),
+            new Jokeren(),
         ]);
     }
 

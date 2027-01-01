@@ -7,8 +7,8 @@ Canasta met huisregels, in drie varianten met dezelfde regels: 1v1 (issue #26), 
 - Twee pakken met vier jokers: 108 kaarten. Tweeën en jokers zijn wild. Iedereen krijgt 13 kaarten.
 - Punten: joker 50, aas en twee 20, acht tot en met heer 10, vier tot en met zeven en drieën 5.
 - Een beurt: pak twee kaarten of de aflegstapel, leg combinaties neer en gooi een kaart weg. Een stapel van een kaart levert ook een kaart van de stok op.
-- Een combinatie is minstens drie kaarten van een rang, met minstens twee echte en hooguit drie wilde. Vanaf zeven kaarten is het een canasta: 700 extra zonder wilde kaarten, 300 met.
-- De eerste combinaties van een ronde zijn samen minstens 60 punten, 90 vanaf 1500, 120 vanaf 3000, of 15 bij een negatieve stand. Dit telt per zet.
+- Een combinatie is minstens drie kaarten van een rang, met altijd meer echte dan wilde kaarten en hooguit drie wilde. Bij twee echte mag er dus een wilde, bij drie echte mogen er twee en vanaf vier echte drie. Vanaf zeven kaarten is het een canasta: 700 extra zonder wilde kaarten, 300 met.
+- De eerste combinaties van een ronde zijn samen minstens 60 punten, 90 vanaf 1500, 120 vanaf 3000, of 15 bij een negatieve stand. Dit telt per zet, en alleen met kaarten uit je eigen hand: de kaart die je van de stapel pakt telt niet mee.
 - De stapel pakken mag als je de bovenste kaart meteen neerlegt: met twee echte kaarten van die rang uit je hand, of bij een combinatie van je partij die er al ligt. Een echte kaart met een wilde kaart is niet genoeg. Zit er een wilde kaart in wat je kunt pakken, dan kan het alleen met twee echte kaarten. Ligt er een joker of twee bovenop, dan mag je de stapel pakken als je die kaart meteen gebruikt: bij een combinatie van je partij, of met twee echte kaarten van een rang uit je hand. Zelf jokers of tweeën hebben hoeft niet, en een wilde kaart in de stapel maakt dan niet uit. Een drie, rood of zwart, zit vast met alles eronder: je pakt alleen wat erboven ligt.
 - Uitgaan kan alleen door je laatste kaart weg te gooien, met minstens een canasta. Dat is altijd 100 punten, maar niets meer als de stapel deze ronde geschud is. Zwarte drieën leg je alleen neer in de beurt waarin je uitgaat.
 - Kaarten in de hand gaan van de score af. Een rode drie telt daar als 5.
@@ -41,7 +41,7 @@ De speelvelden liggen boven elkaar: die van de tegenstanders boven (met drie spe
 
 Een combinatie ligt als een kolom: jokers en tweeën bovenaan, de echte kaarten er telkens iets lager overheen, met het aantal eronder. Bij een tegenstander ligt alles andersom. Een canasta is een stapeltje met een kaart in zicht: een rode bij een zuivere (aantal in goud), een zwarte bij een gemengde (aantal in blauw). De combinaties liggen op volgorde van rang. Je hand is een waaier van laag naar hoog, met de tweeën en jokers achteraan; elke kaart kies je apart.
 
-Zolang je partij nog niets heeft liggen, staat in je speelveld hoeveel punten er nodig zijn, hoeveel er klaarligt en hoeveel er nog bij moet. Kun je de stapel pakken, dan telt die mee. Bij een tegenstander staat het aantal in het lege veld. Kan een joker of twee van de stapel naar meer combinaties, dan kies je naast de knop welke het wordt.
+Zolang je partij nog niets heeft liggen, staat in je speelveld hoeveel punten er nodig zijn, hoeveel er klaarligt en hoeveel er nog bij moet. Kun je de stapel pakken, dan tellen de kaarten mee die je daarvoor uit je hand gebruikt, maar de kaart van de stapel niet. Bij een tegenstander staat het aantal in het lege veld. Kan een joker of twee van de stapel naar meer combinaties, dan kies je naast de knop welke het wordt.
 
 Zetten van anderen worden rustig nagespeeld: de kaarten vliegen, de melding staat in het veld van die speler en de stok of stapel waar het om gaat licht op. Staat bewegen uit op het apparaat (`prefers-reduced-motion`), dan blijft elke zet langer staan en biedt een knop bovenaan aan het bewegen aan te zetten (ook bij de kaartvoorkeuren).
 
@@ -75,14 +75,14 @@ Gebeurtenissen: `dealt`, `drew` (alleen het aantal), `reshuffled`, `tookPile`, `
 | 1-2    | Legt neer wat kan, gooit willekeurig weg                                                                                            |
 | 3-5    | Bewaart paren, gebruikt zwarte drieën om een grote stapel te sluiten                                                                |
 | 6-8    | Pakt de stapel pas vanaf drie kaarten en let bij het wegleggen op welke kaarten al gezien zijn en wat een ander van de stapel pakte |
-| 9-10   | Pakt de stapel pas vanaf vijf kaarten en weegt af of uitgaan nu genoeg oplevert                                                     |
+| 9-10   | Als 6-8, en weegt af of uitgaan nu genoeg oplevert                                                                                  |
 
-De foutkans (`BotErrors`) neemt per niveau af. Gemeten met bots tegen elkaar, ruim duizend spellen per regel:
+De foutkans (`BotErrors`) neemt per niveau af. Gemeten met bots tegen elkaar, duizenden spellen per regel:
 
 | Niveaus    | 1v1 | 2v2 | 1v1v1 (een sterke tegen twee zwakke) |
 | ---------- | --- | --- | ------------------------------------ |
-| 4 tegen 1  | 74% | 90% | 77%                                  |
-| 7 tegen 4  | 73% | 68% | 50%                                  |
-| 10 tegen 7 | 60% | 53% | 40%                                  |
+| 4 tegen 1  | 81% | 90% | 78%                                  |
+| 7 tegen 4  | 66% | 57% | 37%                                  |
+| 10 tegen 7 | 52% | 52% | 35%                                  |
 
 Bij drie spelers is 33% gelijkwaardig.

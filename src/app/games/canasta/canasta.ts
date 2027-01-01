@@ -642,7 +642,8 @@ export class Canasta {
       return null;
     }
     const { rank, cards } = option;
-    const points = valueOf([top, ...cards, ...this.stagedCards()]);
+    // De bovenste kaart telt niet mee: de punten komen uit je eigen hand.
+    const points = valueOf([...cards, ...this.stagedCards()]);
     const base = [top, ...cards];
     // De rest van de stapel; bij een stapel van een kaart nog een van de stok, als die er is.
     const drawn = state.pile.reachable - 1 || Math.min(1, state.stock + state.pile.blocked);

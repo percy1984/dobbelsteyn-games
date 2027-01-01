@@ -75,8 +75,21 @@ final class CanastaRules
     }
 
     /**
-     * Is dit een geldige combinatie van deze rang? Minstens drie kaarten, waarvan twee echte, en hooguit
-     * drie wilde. Zwarte drieën alleen zonder wilde kaarten, tenzij drieën gewone kaarten zijn (`$plainThrees`,
+     * Hoeveel wilde kaarten er nog bij deze combinatie mogen: er liggen altijd meer echte kaarten dan
+     * wilde, en nooit meer dan drie wilde.
+     *
+     * @param list<string> $cards
+     */
+    public static function wildRoom(array $cards): int
+    {
+        $wild = count(array_filter($cards, self::isWild(...)));
+
+        return max(0, min(self::MAX_WILD, count($cards) - $wild - 1) - $wild);
+    }
+
+    /**
+     * Is dit een geldige combinatie van deze rang? Minstens drie kaarten, met meer echte dan wilde, en
+     * hooguit drie wilde. Zwarte drieën alleen zonder wilde kaarten, tenzij drieën gewone kaarten zijn (`$plainThrees`,
      * na het schudden van de stapel).
      *
      * @param list<string> $cards
@@ -97,7 +110,7 @@ final class CanastaRules
             return $wild === 0 && $natural >= 3;
         }
 
-        return ($rank === self::BLACK_THREE || in_array($rank, self::RANKS, true)) && $natural >= 2 && $wild <= self::MAX_WILD && $natural + $wild >= 3;
+        return ($rank === self::BLACK_THREE || in_array($rank, self::RANKS, true)) && $natural > $wild && $wild <= self::MAX_WILD && $natural + $wild >= 3;
     }
 
     /**
