@@ -384,5 +384,6 @@ const sets = fs
   .readdirSync(outRoot, { withFileTypes: true })
   .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(outRoot, entry.name, 'manifest.json')))
   .map((entry) => entry.name)
-  .sort();
+  // De eerste set is de standaard: die met grote letters.
+  .sort((a, b) => Number(b === 'large-print') - Number(a === 'large-print') || a.localeCompare(b));
 fs.writeFileSync(path.join(outRoot, 'index.json'), JSON.stringify({ sets }, null, 2) + '\n');
